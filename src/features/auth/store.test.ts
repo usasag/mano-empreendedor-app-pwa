@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useAuthStore } from './store';
-import { signInWithPopup } from 'firebase/auth';
-import { getDoc, setDoc } from 'firebase/firestore';
+import { signInWithPopup, UserCredential, User } from 'firebase/auth';
+import { getDoc, setDoc, DocumentSnapshot } from 'firebase/firestore';
+import type { UserProfile } from '@/types';
 
 // Mock firebase/auth
 vi.mock('firebase/auth', async (importOriginal) => {
@@ -53,17 +54,34 @@ describe('useAuthStore', () => {
 
   describe('signInWithGoogle', () => {
     it('should login successfully with existing profile', async () => {
-        const mockUser = { uid: '123', email: 'test@example.com', displayName: 'Test User', photoURL: 'http://example.com/photo.jpg' };
-        const mockProfile = { uid: '123', role: 'member', ...mockUser };
+        const mockUser: Partial<User> = {
+            uid: '123',
+            email: 'test@example.com',
+            displayName: 'Test User',
+            photoURL: 'http://example.com/photo.jpg'
+        };
+        const mockProfile: UserProfile = {
+            uid: '123',
+            role: 'member',
+            email: 'test@example.com',
+            displayName: 'Test User',
+            photoURL: 'http://example.com/photo.jpg',
+            region: 'Sudeste',
+            nucleo_local: '',
+            badges: [],
+            createdAt: new Date(),
+            updatedAt: new Date()
+        };
 
         // Mock signInWithPopup
-        vi.mocked(signInWithPopup).mockResolvedValue({ user: mockUser } as any);
+        vi.mocked(signInWithPopup).mockResolvedValue({ user: mockUser as User } as UserCredential);
 
         // Mock getDoc for existing profile
-        vi.mocked(getDoc).mockResolvedValue({
+        const mockDocSnapshot = {
             exists: () => true,
             data: () => mockProfile,
-        } as any);
+        } as unknown as DocumentSnapshot;
+        vi.mocked(getDoc).mockResolvedValue(mockDocSnapshot);
 
         await useAuthStore.getState().signInWithGoogle();
 
@@ -77,15 +95,21 @@ describe('useAuthStore', () => {
     });
 
     it('should create a new profile if one does not exist', async () => {
-        const mockUser = { uid: 'new123', email: 'new@example.com', displayName: 'New User', photoURL: 'http://example.com/new.jpg' };
+        const mockUser: Partial<User> = {
+            uid: 'new123',
+            email: 'new@example.com',
+            displayName: 'New User',
+            photoURL: 'http://example.com/new.jpg'
+        };
 
         // Mock signInWithPopup
-        vi.mocked(signInWithPopup).mockResolvedValue({ user: mockUser } as any);
+        vi.mocked(signInWithPopup).mockResolvedValue({ user: mockUser as User } as UserCredential);
 
         // Mock getDoc for non-existing profile
-        vi.mocked(getDoc).mockResolvedValue({
+        const mockDocSnapshot = {
             exists: () => false,
-        } as any);
+        } as unknown as DocumentSnapshot;
+        vi.mocked(getDoc).mockResolvedValue(mockDocSnapshot);
 
         await useAuthStore.getState().signInWithGoogle();
 
@@ -115,16 +139,32 @@ describe('useAuthStore', () => {
         expect(useAuthStore.getState().user).toBe(null);
     });
 
+    it('should handle unknown errors during login', async () => {
+        const error = "Unknown error";
+        vi.mocked(signInWithPopup).mockRejectedValue(error);
+
+        try {
+            await useAuthStore.getState().signInWithGoogle();
+        } catch (e) {
+            // Ignore the re-thrown error
+        }
+
+        expect(useAuthStore.getState().loading).toBe(false);
+        expect(useAuthStore.getState().error).toBe("Erro ao fazer login com Google");
+        expect(useAuthStore.getState().user).toBe(null);
+    });
+
     it('should create a new profile with fallback values if user details are missing', async () => {
-        const mockUser = { uid: 'missingDetails', email: null, displayName: null, photoURL: null };
+        const mockUser: Partial<User> = { uid: 'missingDetails', email: null, displayName: null, photoURL: null };
 
         // Mock signInWithPopup
-        vi.mocked(signInWithPopup).mockResolvedValue({ user: mockUser } as any);
+        vi.mocked(signInWithPopup).mockResolvedValue({ user: mockUser as User } as UserCredential);
 
         // Mock getDoc for non-existing profile
-        vi.mocked(getDoc).mockResolvedValue({
+         const mockDocSnapshot = {
             exists: () => false,
-        } as any);
+        } as unknown as DocumentSnapshot;
+        vi.mocked(getDoc).mockResolvedValue(mockDocSnapshot);
 
         await useAuthStore.getState().signInWithGoogle();
 
