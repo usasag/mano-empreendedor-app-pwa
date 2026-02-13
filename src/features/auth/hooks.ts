@@ -11,7 +11,7 @@ export function useAuth() {
 }
 
 export function useRequireAuth(redirectTo = "/login") {
-    const { user, loading, initialized } = useAuthStore();
+    const { user, profile, loading, initialized } = useAuthStore();
     const router = useRouter();
 
     useEffect(() => {
@@ -20,7 +20,14 @@ export function useRequireAuth(redirectTo = "/login") {
         }
     }, [user, loading, initialized, router, redirectTo]);
 
-    return { user, loading, initialized };
+    // Redirect to complete-profile if profile is incomplete
+    useEffect(() => {
+        if (initialized && !loading && user && profile && !profile.profileComplete) {
+            router.replace("/complete-profile");
+        }
+    }, [user, profile, loading, initialized, router]);
+
+    return { user, profile, loading, initialized };
 }
 
 export function useRequireRole(roles: UserRole[], redirectTo = "/") {
@@ -31,6 +38,8 @@ export function useRequireRole(roles: UserRole[], redirectTo = "/") {
         if (initialized && !loading) {
             if (!user) {
                 router.replace("/login");
+            } else if (profile && !profile.profileComplete) {
+                router.replace("/complete-profile");
             } else if (profile && !roles.includes(profile.role)) {
                 router.replace(redirectTo);
             }

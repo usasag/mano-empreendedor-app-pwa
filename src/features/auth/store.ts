@@ -12,7 +12,7 @@ import {
     updateProfile,
     type User,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import type { UserProfile, UserRole, BrazilRegion } from "@/types";
 
@@ -27,9 +27,10 @@ interface AuthState {
     initialize: () => () => void;
     signIn: (email: string, password: string) => Promise<void>;
     signUp: (data: SignUpData) => Promise<void>;
-    signInWithGoogle: () => Promise<void>;
+    signInWithGoogle: () => Promise<{ needsProfileCompletion: boolean }>;
     signOut: () => Promise<void>;
     resetPassword: (email: string) => Promise<void>;
+    completeProfile: (data: CompleteProfileData) => Promise<void>;
     clearError: () => void;
 }
 
@@ -37,6 +38,14 @@ export interface SignUpData {
     email: string;
     password: string;
     displayName: string;
+    phone: string;
+    region: BrazilRegion;
+    nucleo_local: string;
+}
+
+export interface CompleteProfileData {
+    displayName: string;
+    phone: string;
     region: BrazilRegion;
     nucleo_local: string;
 }
@@ -60,10 +69,13 @@ async function createUserProfile(
         email: data.email || "",
         displayName: data.displayName || "",
         photoURL: data.photoURL || "",
+        phone: data.phone || "",
         role: "member" as UserRole,
         region: data.region || "Sudeste",
         nucleo_local: data.nucleo_local || "",
         badges: [],
+        profileComplete: data.profileComplete ?? false,
+        authProvider: data.authProvider || "email",
         createdAt: new Date(),
         updatedAt: new Date(),
     };
@@ -127,8 +139,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             const profile = await createUserProfile(cred.user.uid, {
                 email: data.email,
                 displayName: data.displayName,
+                phone: data.phone,
                 region: data.region,
                 nucleo_local: data.nucleo_local,
+                profileComplete: true,
+                authProvider: "email",
             });
             set({ user: cred.user, profile, loading: false });
         } catch (err: unknown) {
@@ -145,16 +160,49 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             const cred = await signInWithPopup(auth, googleProvider);
             let profile = await fetchUserProfile(cred.user.uid);
             if (!profile) {
+                // First-time Google sign-in: create incomplete profile
                 profile = await createUserProfile(cred.user.uid, {
                     email: cred.user.email || "",
                     displayName: cred.user.displayName || "",
                     photoURL: cred.user.photoURL || "",
+                    profileComplete: false,
+                    authProvider: "google",
                 });
             }
             set({ user: cred.user, profile, loading: false });
+            return { needsProfileCompletion: !profile.profileComplete };
         } catch (err: unknown) {
             const message =
                 err instanceof Error ? err.message : "Erro ao fazer login com Google";
+            set({ loading: false, error: message });
+            throw err;
+        }
+    },
+
+    completeProfile: async (data) => {
+        const { user } = get();
+        if (!user) throw new Error("Usuário não autenticado");
+
+        set({ loading: true, error: null });
+        try {
+            await updateProfile(user, { displayName: data.displayName });
+
+            const docRef = doc(db, "users", user.uid);
+            const updates = {
+                displayName: data.displayName,
+                phone: data.phone,
+                region: data.region,
+                nucleo_local: data.nucleo_local,
+                profileComplete: true,
+                updatedAt: serverTimestamp(),
+            };
+            await updateDoc(docRef, updates);
+
+            const profile = await fetchUserProfile(user.uid);
+            set({ profile, loading: false });
+        } catch (err: unknown) {
+            const message =
+                err instanceof Error ? err.message : "Erro ao completar perfil";
             set({ loading: false, error: message });
             throw err;
         }

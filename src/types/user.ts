@@ -7,10 +7,13 @@ export interface UserProfile {
     email: string;
     displayName: string;
     photoURL?: string;
+    phone?: string;
     role: UserRole;
     region: BrazilRegion;
     nucleo_local: string;
     badges: string[];
+    profileComplete: boolean;
+    authProvider?: "email" | "google" | string;
     createdAt: Date;
     updatedAt: Date;
 }

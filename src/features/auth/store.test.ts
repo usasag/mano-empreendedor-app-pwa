@@ -24,6 +24,7 @@ vi.mock('firebase/firestore', async () => {
         doc: vi.fn(),
         setDoc: vi.fn(),
         getDoc: vi.fn(),
+        updateDoc: vi.fn(),
         serverTimestamp: vi.fn(),
     };
 });
@@ -51,6 +52,7 @@ describe('Auth Store - SignUp', () => {
             email: 'test@example.com',
             password: 'password123',
             displayName: 'Test User',
+            phone: '11999998888',
             region: 'Sudeste' as const,
             nucleo_local: 'Test Nucleo',
         };
@@ -109,6 +111,7 @@ describe('Auth Store - SignUp', () => {
             email: 'test@example.com',
             password: 'password123',
             displayName: 'Test User',
+            phone: '11999998888',
             region: 'Sudeste' as const,
             nucleo_local: 'Test Nucleo',
         };
@@ -132,6 +135,7 @@ describe('Auth Store - SignUp', () => {
             email: 'test@example.com',
             password: 'password123',
             displayName: 'Test User',
+            phone: '11999998888',
             region: 'Sudeste' as const,
             nucleo_local: 'Test Nucleo',
         };

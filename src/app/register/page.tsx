@@ -12,6 +12,7 @@ import {
     LuMail,
     LuLock,
     LuUser,
+    LuPhone,
     LuMapPin,
     LuEye,
     LuEyeOff,
@@ -28,6 +29,7 @@ const MotionBox = motion.create(Box);
 const step1Schema = z.object({
     displayName: z.string().min(3, "Mínimo 3 caracteres"),
     email: z.string().email("Email inválido"),
+    phone: z.string().min(10, "Telefone inválido (mín. 10 dígitos)").max(15, "Telefone inválido"),
     password: z.string().min(6, "Mínimo 6 caracteres"),
     confirmPassword: z.string().min(6, "Confirme sua senha"),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -74,6 +76,7 @@ export default function RegisterPage() {
             email: step1Data.email,
             password: step1Data.password,
             displayName: step1Data.displayName,
+            phone: step1Data.phone,
             region: selectedRegion,
             nucleo_local: nucleo,
         };
@@ -213,6 +216,38 @@ export default function RegisterPage() {
                                     {errors.email && (
                                         <Text fontSize="xs" color="error" mt="4px" ml="4px">
                                             {errors.email.message}
+                                        </Text>
+                                    )}
+                                </Box>
+
+                                {/* Phone */}
+                                <Box>
+                                    <Flex
+                                        align="center"
+                                        bg="bg.panel"
+                                        borderRadius="14px"
+                                        border="1.5px solid"
+                                        borderColor={errors.phone ? "error" : "border.default"}
+                                        px="14px"
+                                        _focusWithin={{ borderColor: "brand.secondary" }}
+                                    >
+                                        <Icon as={LuPhone} boxSize="20px" color="fg.muted" mr="10px" />
+                                        <Input
+                                            {...register("phone")}
+                                            type="tel"
+                                            placeholder="Telefone (ex: 11999998888)"
+                                            border="none"
+                                            bg="transparent"
+                                            py="13px"
+                                            px="0"
+                                            _focus={{ outline: "none", boxShadow: "none" }}
+                                            _placeholder={{ color: "fg.muted" }}
+                                            color="fg.default"
+                                        />
+                                    </Flex>
+                                    {errors.phone && (
+                                        <Text fontSize="xs" color="error" mt="4px" ml="4px">
+                                            {errors.phone.message}
                                         </Text>
                                     )}
                                 </Box>

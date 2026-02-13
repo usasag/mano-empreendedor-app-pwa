@@ -38,7 +38,12 @@ export default function LoginPage() {
     const onSubmit = async (data: LoginForm) => {
         try {
             await signIn(data.email, data.password);
-            router.push("/");
+            const profile = useAuthStore.getState().profile;
+            if (profile && !profile.profileComplete) {
+                router.push("/complete-profile");
+            } else {
+                router.push("/");
+            }
         } catch {
             toaster.error({
                 title: "Erro ao fazer login",
@@ -49,8 +54,12 @@ export default function LoginPage() {
 
     const handleGoogleSignIn = async () => {
         try {
-            await signInWithGoogle();
-            router.push("/");
+            const result = await signInWithGoogle();
+            if (result.needsProfileCompletion) {
+                router.push("/complete-profile");
+            } else {
+                router.push("/");
+            }
         } catch {
             toaster.error({
                 title: "Erro ao fazer login com Google",
