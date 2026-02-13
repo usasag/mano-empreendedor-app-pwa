@@ -3,13 +3,12 @@
 import { Box, Flex, Text, Button, Icon, Spinner } from "@chakra-ui/react";
 import { useLearnStore } from "@/features/learn/store";
 import { useAuthStore } from "@/features/auth/store";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { LessonSidebar } from "@/features/learn/components/LessonSidebar";
 import { VideoPlayer } from "@/features/learn/components/VideoPlayer";
-import { MdCheckCircle, MdArrowForward, MdArrowBack } from "react-icons/md";
-import Link from "next/link";
-import { Lesson } from "@/types/course";
+import { MdCheckCircle, MdArrowBack } from "react-icons/md";
+import { toaster } from "@/components/ui/toaster";
 
 export default function LessonPage() {
     const params = useParams();
@@ -22,15 +21,10 @@ export default function LessonPage() {
         activeCourse,
         userEnrollments,
         loadingActiveCourse,
-        activeEnrollment,
         fetchCourseDetails,
         fetchUserEnrollments,
         completeLesson
     } = useLearnStore();
-
-    const [currentLesson, setCurrentLesson] = useState<Lesson | null>(null);
-    const [nextLessonId, setNextLessonId] = useState<string | null>(null);
-    const [prevLessonId, setPrevLessonId] = useState<string | null>(null);
 
     // Initial Data Fetch
     useEffect(() => {
@@ -45,32 +39,16 @@ export default function LessonPage() {
     }, [user, authLoading, courseId, activeCourse, fetchCourseDetails, fetchUserEnrollments, router, lessonId]);
 
     // Find Logic
-    useEffect(() => {
-        if (activeCourse && lessonId) {
-            let foundLesson: Lesson | null = null;
-            let allLessons: Lesson[] = [];
+    const allLessons = useMemo(() => {
+        if (!activeCourse) return [];
+        return activeCourse.modules.sort((a, b) => a.order - b.order)
+            .flatMap(m => m.lessons.sort((a, b) => a.order - b.order));
+    }, [activeCourse]);
 
-            // Flatten lessons for easy navigation
-            activeCourse.modules.forEach(m => {
-                allLessons.push(...m.lessons);
-            });
-            allLessons.sort((a, b) => a.order - b.order); // Assuming global order or sequential
-
-            // Actually, sorting by module order then lesson order is safer if only lesson order is local
-            // But let's assume flat list for navigation calculation
-            allLessons = activeCourse.modules.sort((a, b) => a.order - b.order)
-                .flatMap(m => m.lessons.sort((a, b) => a.order - b.order));
-
-            const currentIndex = allLessons.findIndex(l => l.id === lessonId);
-
-            if (currentIndex !== -1) {
-                foundLesson = allLessons[currentIndex];
-                setCurrentLesson(foundLesson);
-                setNextLessonId(allLessons[currentIndex + 1]?.id || null);
-                setPrevLessonId(allLessons[currentIndex - 1]?.id || null);
-            }
-        }
-    }, [activeCourse, lessonId]);
+    const currentIndex = allLessons.findIndex(l => l.id === lessonId);
+    const currentLesson = currentIndex !== -1 ? allLessons[currentIndex] : null;
+    const nextLessonId = currentIndex !== -1 ? allLessons[currentIndex + 1]?.id : null;
+    const prevLessonId = currentIndex !== -1 ? allLessons[currentIndex - 1]?.id : null;
 
     const handleComplete = async () => {
         if (user && courseId && lessonId) {
@@ -79,7 +57,7 @@ export default function LessonPage() {
                 router.push(`/learn/${courseId}/lesson/${nextLessonId}`);
             } else {
                 // Course finished?
-                alert("Parabéns! Você concluiu este curso.");
+                toaster.success({ title: "Parabéns! Você concluiu este curso." });
                 router.push(`/learn/${courseId}`);
             }
         }
