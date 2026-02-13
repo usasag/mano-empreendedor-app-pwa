@@ -1,0 +1,129 @@
+import {
+    collection,
+    doc,
+    setDoc,
+    updateDoc,
+    getDoc,
+    getDocs,
+    query,
+    where,
+    orderBy,
+    serverTimestamp,
+    addDoc,
+    QueryConstraint,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types/mentorship";
+import { BrazilRegion } from "@/types/user";
+
+const MENTORS_COLLECTION = "mentors";
+const REQUESTS_COLLECTION = "mentorship_requests";
+
+// --- Mentor Services ---
+
+export const createMentorProfile = async (
+    userId: string,
+    data: Omit<MentorProfile, "id" | "createdAt" | "updatedAt" | "isActive">
+): Promise<void> => {
+    const mentorData = {
+        ...data,
+        id: userId,
+        isActive: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+    await setDoc(doc(db, MENTORS_COLLECTION, userId), mentorData);
+};
+
+export const updateMentorProfile = async (
+    userId: string,
+    data: Partial<MentorProfile>
+): Promise<void> => {
+    const docRef = doc(db, MENTORS_COLLECTION, userId);
+    await updateDoc(docRef, {
+        ...data,
+        updatedAt: serverTimestamp(),
+    });
+};
+
+export const getMentorProfile = async (userId: string): Promise<MentorProfile | null> => {
+    const docRef = doc(db, MENTORS_COLLECTION, userId);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+        return docSnap.data() as MentorProfile;
+    }
+    return null;
+};
+
+export const listMentors = async (
+    region?: BrazilRegion,
+    expertise?: string
+): Promise<MentorProfile[]> => {
+    const constraints: QueryConstraint[] = [where("isActive", "==", true)];
+
+    if (region) {
+        constraints.push(where("region", "==", region));
+    }
+
+    if (expertise) {
+        constraints.push(where("expertise", "array-contains", expertise));
+    }
+
+    constraints.push(orderBy("createdAt", "desc"));
+
+    const q = query(collection(db, MENTORS_COLLECTION), ...constraints);
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => doc.data() as MentorProfile);
+};
+
+// --- Request Services ---
+
+export const createMentorshipRequest = async (
+    data: Omit<MentorshipRequest, "id" | "status" | "createdAt" | "updatedAt">
+): Promise<string> => {
+    const requestData = {
+        ...data,
+        status: "pending" as MentorshipStatus,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+    const docRef = await addDoc(collection(db, REQUESTS_COLLECTION), requestData);
+    return docRef.id;
+};
+
+export const updateMentorshipRequestStatus = async (
+    requestId: string,
+    status: MentorshipStatus
+): Promise<void> => {
+    const docRef = doc(db, REQUESTS_COLLECTION, requestId);
+    await updateDoc(docRef, {
+        status,
+        updatedAt: serverTimestamp(),
+    });
+};
+
+export const getMentorshipRequestsForMentor = async (mentorId: string): Promise<MentorshipRequest[]> => {
+    const q = query(
+        collection(db, REQUESTS_COLLECTION),
+        where("mentorId", "==", mentorId),
+        orderBy("createdAt", "desc")
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as MentorshipRequest[];
+};
+
+export const getMentorshipRequestsForMentee = async (menteeId: string): Promise<MentorshipRequest[]> => {
+    const q = query(
+        collection(db, REQUESTS_COLLECTION),
+        where("menteeId", "==", menteeId),
+        orderBy("createdAt", "desc")
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as MentorshipRequest[];
+};
