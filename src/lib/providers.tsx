@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Provider as ChakraProvider } from "@/components/layout/provider";
 import { AuthInitializer } from "@/features/auth/AuthInitializer";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { Toaster } from "@/components/ui/toaster";
 import { useState } from "react";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -24,6 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <QueryClientProvider client={queryClient}>
                 <AuthInitializer>
                     {children}
+                    <Toaster />
                     <InstallPrompt />
                 </AuthInitializer>
             </QueryClientProvider>

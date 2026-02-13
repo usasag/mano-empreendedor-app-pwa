@@ -17,6 +17,7 @@ import { Product } from "@/types/store";
 import { ImageUpload } from "./ImageUpload";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toaster } from "@/components/ui/toaster";
 
 const productSchema = z.object({
     title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
@@ -70,15 +71,21 @@ export function ProductForm({ storeId, storeName, region, initialData }: Product
 
             if (initialData) {
                 await updateProduct(initialData.id, productData);
-                alert("Produto atualizado!");
+                toaster.success({
+                    title: "Produto atualizado!",
+                });
             } else {
                 await createProduct(storeId, productData);
-                alert("Produto criado com sucesso!");
+                toaster.success({
+                    title: "Produto criado com sucesso!",
+                });
             }
             router.push("/my-store");
         } catch (error) {
             console.error(error);
-            alert("Erro ao salvar produto.");
+            toaster.error({
+                title: "Erro ao salvar produto.",
+            });
         } finally {
             setLoading(false);
         }

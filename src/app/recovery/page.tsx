@@ -9,7 +9,7 @@ import { z } from "zod";
 import { motion } from "framer-motion";
 import { MdEmail, MdArrowBack, MdCheckCircle } from "react-icons/md";
 import { useAuthStore } from "@/features/auth/store";
-import { toaster, Toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster";
 
 const MotionBox = motion.create(Box);
 
@@ -50,8 +50,6 @@ export default function RecoveryPage() {
             display="flex"
             flexDirection="column"
         >
-            <Toaster />
-
             {/* Header */}
             <MotionBox
                 initial={{ opacity: 0, y: -20 }}

@@ -20,7 +20,7 @@ import {
 } from "react-icons/md";
 import { useAuthStore, type SignUpData } from "@/features/auth/store";
 import type { BrazilRegion } from "@/types";
-import { toaster, Toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster";
 
 const MotionBox = motion.create(Box);
 
@@ -95,8 +95,6 @@ export default function RegisterPage() {
             display="flex"
             flexDirection="column"
         >
-            <Toaster />
-
             {/* Header */}
             <MotionBox
                 initial={{ opacity: 0, y: -20 }}
