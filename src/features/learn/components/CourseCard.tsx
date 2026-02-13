@@ -1,0 +1,92 @@
+import { Box, Image, Text, Flex, Badge, Button, Icon, Progress } from "@chakra-ui/react";
+import { Course, Enrollment } from "@/types/course";
+import { MdPlayArrow, MdSchool, MdAccessTime } from "react-icons/md";
+import Link from "next/link";
+
+interface CourseCardProps {
+    course: Course;
+    enrollment?: Enrollment;
+}
+
+export function CourseCard({ course, enrollment }: CourseCardProps) {
+    const isEnrolled = !!enrollment;
+    const progress = enrollment?.progress || 0;
+
+    return (
+        <Box
+            bg="white"
+            borderRadius="xl"
+            overflow="hidden"
+            boxShadow="sm"
+            transition="all 0.2s"
+            _hover={{ transform: "translateY(-4px)", boxShadow: "md" }}
+            border="1px solid"
+            borderColor="gray.100"
+        >
+            {/* Cover Image */}
+            <Box position="relative" h="160px">
+                <Image
+                    src={course.coverImage || "/images/course-placeholder.jpg"}
+                    alt={course.title}
+                    objectFit="cover"
+                    w="100%"
+                    h="100%"
+                />
+                <Badge
+                    position="absolute"
+                    top={3}
+                    right={3}
+                    colorPalette={course.level === "beginner" ? "green" : course.level === "intermediate" ? "blue" : "purple"}
+                    textTransform="capitalize"
+                >
+                    {course.level}
+                </Badge>
+            </Box>
+
+            {/* Content */}
+            <Box p={5}>
+                <Text fontSize="lg" fontWeight="bold" mb={2} lineClamp={2} h="56px">
+                    {course.title}
+                </Text>
+
+                <Flex align="center" gap={2} mb={4} opacity={0.7}>
+                    <Icon as={MdSchool} boxSize="16px" />
+                    <Text fontSize="sm">{course.instructorName}</Text>
+                </Flex>
+
+                {/* Progress Bar if enrolled */}
+                {isEnrolled && (
+                    <Box mb={4}>
+                        <Flex justify="space-between" fontSize="xs" mb={1} color="gray.600">
+                            <Text>Progresso</Text>
+                            <Text fontWeight="bold">{progress}%</Text>
+                        </Flex>
+                        <Progress.Root value={progress} size="sm" colorPalette={progress === 100 ? "green" : "brand.primary"}>
+                            <Progress.Track>
+                                <Progress.Range />
+                            </Progress.Track>
+                        </Progress.Root>
+                    </Box>
+                )}
+
+                {/* Actions */}
+                <Link href={isEnrolled ? `/learn/${course.id}/lesson/last` : `/learn/${course.id}`} passHref>
+                    <Button
+                        w="100%"
+                        colorPalette={isEnrolled ? "brand.primary" : "gray"}
+                        variant={isEnrolled ? "solid" : "outline"}
+                    >
+                        {isEnrolled ? (
+                            <>
+                                <Icon as={MdPlayArrow} mr={2} />
+                                Continuar
+                            </>
+                        ) : (
+                            "Ver Detalhes"
+                        )}
+                    </Button>
+                </Link>
+            </Box>
+        </Box>
+    );
+}

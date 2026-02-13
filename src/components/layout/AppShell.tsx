@@ -1,0 +1,36 @@
+"use client";
+
+import { Box } from "@chakra-ui/react";
+import { usePathname } from "next/navigation";
+import { BottomNav } from "./BottomNav";
+import { Sidebar } from "./Sidebar";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+    const pathname = usePathname();
+
+    // Don't show shell on auth pages
+    const isAuthPage =
+        pathname.startsWith("/login") ||
+        pathname.startsWith("/register") ||
+        pathname.startsWith("/recovery");
+
+    if (isAuthPage) {
+        return <>{children}</>;
+    }
+
+    return (
+        <>
+            <Sidebar />
+            <Box
+                as="main"
+                ml={{ base: 0, md: "240px" }}
+                pb={{ base: "80px", md: 0 }}
+                minH="100dvh"
+                bg="brand.bg"
+            >
+                {children}
+            </Box>
+            <BottomNav />
+        </>
+    );
+}

@@ -1,0 +1,273 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Box, Flex, Text, Icon, Input, Button } from "@chakra-ui/react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { motion } from "framer-motion";
+import { MdEmail, MdLock, MdVisibility, MdVisibilityOff } from "react-icons/md";
+import { FcGoogle } from "react-icons/fc";
+import { useAuthStore } from "@/features/auth/store";
+import { toaster, Toaster } from "@/components/ui/toaster";
+
+const MotionBox = motion.create(Box);
+
+const loginSchema = z.object({
+    email: z.string().email("Email inválido"),
+    password: z.string().min(6, "Mínimo 6 caracteres"),
+});
+
+type LoginForm = z.infer<typeof loginSchema>;
+
+export default function LoginPage() {
+    const router = useRouter();
+    const { signIn, signInWithGoogle, loading } = useAuthStore();
+    const [showPassword, setShowPassword] = useState(false);
+
+    const {
+        register,
+        handleSubmit,
+        formState: { errors },
+    } = useForm<LoginForm>({
+        resolver: zodResolver(loginSchema),
+    });
+
+    const onSubmit = async (data: LoginForm) => {
+        try {
+            await signIn(data.email, data.password);
+            router.push("/");
+        } catch {
+            toaster.error({
+                title: "Erro ao fazer login",
+                description: "Verifique suas credenciais e tente novamente.",
+            });
+        }
+    };
+
+    const handleGoogleSignIn = async () => {
+        try {
+            await signInWithGoogle();
+            router.push("/");
+        } catch {
+            toaster.error({
+                title: "Erro ao fazer login com Google",
+                description: "Tente novamente mais tarde.",
+            });
+        }
+    };
+
+    return (
+        <Box
+            minH="100dvh"
+            bg="linear-gradient(180deg, #1976D2 0%, #1565C0 45%, #F8F9FA 45.1%)"
+            display="flex"
+            flexDirection="column"
+        >
+            <Toaster />
+
+            {/* Header */}
+            <MotionBox
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                px="24px"
+                pt="60px"
+                pb="40px"
+                color="white"
+                textAlign="center"
+            >
+                <Text fontSize="3xl" fontWeight="900" mb="4px">
+                    Casa da União
+                </Text>
+                <Text fontSize="sm" opacity={0.8}>
+                    Marketplace & Educação para a comunidade
+                </Text>
+            </MotionBox>
+
+            {/* Card */}
+            <MotionBox
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 }}
+                mx="auto"
+                w="calc(100% - 32px)"
+                maxW="420px"
+                bg="white"
+                borderRadius="24px"
+                p="28px"
+                boxShadow="0 8px 40px rgba(0,0,0,0.10)"
+                flex="1"
+                mb="40px"
+            >
+                <Text fontSize="xl" fontWeight="800" color="gray.800" mb="4px">
+                    Entrar
+                </Text>
+                <Text fontSize="sm" color="gray.500" mb="24px">
+                    Acesse sua conta para continuar
+                </Text>
+
+                <form onSubmit={handleSubmit(onSubmit)}>
+                    <Flex direction="column" gap="16px">
+                        {/* Email */}
+                        <Box>
+                            <Flex
+                                align="center"
+                                bg="gray.50"
+                                borderRadius="14px"
+                                border="1.5px solid"
+                                borderColor={errors.email ? "red.400" : "gray.100"}
+                                px="14px"
+                                transition="border-color 0.2s"
+                                _focusWithin={{ borderColor: "brand.primary" }}
+                            >
+                                <Icon as={MdEmail} boxSize="20px" color="gray.400" mr="10px" />
+                                <Input
+                                    {...register("email")}
+                                    type="email"
+                                    placeholder="Seu email"
+                                    border="none"
+                                    bg="transparent"
+                                    py="14px"
+                                    px="0"
+                                    fontSize="md"
+                                    _focus={{ outline: "none", boxShadow: "none" }}
+                                    _placeholder={{ color: "gray.400" }}
+                                />
+                            </Flex>
+                            {errors.email && (
+                                <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                    {errors.email.message}
+                                </Text>
+                            )}
+                        </Box>
+
+                        {/* Password */}
+                        <Box>
+                            <Flex
+                                align="center"
+                                bg="gray.50"
+                                borderRadius="14px"
+                                border="1.5px solid"
+                                borderColor={errors.password ? "red.400" : "gray.100"}
+                                px="14px"
+                                transition="border-color 0.2s"
+                                _focusWithin={{ borderColor: "brand.primary" }}
+                            >
+                                <Icon as={MdLock} boxSize="20px" color="gray.400" mr="10px" />
+                                <Input
+                                    {...register("password")}
+                                    type={showPassword ? "text" : "password"}
+                                    placeholder="Sua senha"
+                                    border="none"
+                                    bg="transparent"
+                                    py="14px"
+                                    px="0"
+                                    fontSize="md"
+                                    flex="1"
+                                    _focus={{ outline: "none", boxShadow: "none" }}
+                                    _placeholder={{ color: "gray.400" }}
+                                />
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    ml="8px"
+                                    p={0}
+                                    minW="auto"
+                                >
+                                    <Icon
+                                        as={showPassword ? MdVisibilityOff : MdVisibility}
+                                        boxSize="20px"
+                                        color="gray.400"
+                                    />
+                                </Button>
+                            </Flex>
+                            {errors.password && (
+                                <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                    {errors.password.message}
+                                </Text>
+                            )}
+                        </Box>
+
+                        {/* Forgot Password */}
+                        <Flex justify="flex-end">
+                            <Link href="/recovery">
+                                <Text
+                                    fontSize="sm"
+                                    fontWeight="600"
+                                    color="brand.primary"
+                                    _hover={{ textDecoration: "underline" }}
+                                >
+                                    Esqueci minha senha
+                                </Text>
+                            </Link>
+                        </Flex>
+
+                        {/* Submit */}
+                        <Button
+                            type="submit"
+                            w="100%"
+                            bg="linear-gradient(135deg, #1976D2 0%, #2196F3 100%)"
+                            color="white"
+                            py="15px"
+                            borderRadius="14px"
+                            fontWeight="700"
+                            fontSize="md"
+                            transition="all 0.2s"
+                            _hover={{ opacity: 0.9, transform: "translateY(-1px)" }}
+                            _active={{ transform: "translateY(0)" }}
+                            loading={loading}
+                        >
+                            {!loading && "Entrar"}
+                        </Button>
+
+                        {/* Divider */}
+                        <Flex align="center" gap="12px" my="4px">
+                            <Box flex="1" h="1px" bg="gray.200" />
+                            <Text fontSize="xs" color="gray.400" fontWeight="500">
+                                ou continue com
+                            </Text>
+                            <Box flex="1" h="1px" bg="gray.200" />
+                        </Flex>
+
+                        {/* Google */}
+                        <Button
+                            type="button"
+                            onClick={handleGoogleSignIn}
+                            w="100%"
+                            bg="white"
+                            border="1.5px solid"
+                            borderColor="gray.200"
+                            py="13px"
+                            borderRadius="14px"
+                            cursor="pointer"
+                            transition="all 0.2s"
+                            _hover={{ bg: "gray.50", borderColor: "gray.300" }}
+                        >
+                            <Flex justify="center" align="center" gap="10px">
+                                <Icon as={FcGoogle} boxSize="22px" />
+                                <Text fontWeight="600" fontSize="sm" color="gray.700">
+                                    Google
+                                </Text>
+                            </Flex>
+                        </Button>
+                    </Flex>
+                </form>
+
+                {/* Register Link */}
+                <Flex justify="center" mt="24px" gap="6px">
+                    <Text fontSize="sm" color="gray.500">
+                        Não tem conta?
+                    </Text>
+                    <Link href="/register">
+                        <Text fontSize="sm" fontWeight="700" color="brand.primary">
+                            Criar conta
+                        </Text>
+                    </Link>
+                </Flex>
+            </MotionBox>
+        </Box>
+    );
+}

@@ -1,0 +1,69 @@
+export type CourseStatus = "draft" | "pending" | "approved" | "rejected";
+export type CourseLevel = "beginner" | "intermediate" | "advanced";
+
+export interface Lesson {
+    id: string;
+    title: string;
+    description: string;
+    videoUrl?: string;
+    duration: number; // in minutes
+    order: number;
+    materials: CourseMaterial[];
+}
+
+export interface CourseModule {
+    id: string;
+    title: string;
+    description: string;
+    order: number;
+    lessons: Lesson[];
+}
+
+export interface Course {
+    id: string;
+    instructorId: string;
+    instructorName: string;
+    title: string;
+    description: string;
+    coverImage?: string;
+    modules: CourseModule[];
+    status: CourseStatus;
+    level: CourseLevel;
+    tags: string[];
+    enrollmentCount: number;
+    rating_avg: number;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export interface Enrollment {
+    id: string;
+    userId: string;
+    courseId: string;
+    progress: number; // 0-100
+    completed_lessons: string[];
+    enrolledAt: Date;
+    lastAccessedAt: Date;
+}
+
+export interface CourseMaterial {
+    id: string;
+    title: string;
+    fileUrl: string;
+    fileType: "pdf" | "xlsx" | "doc" | "other";
+}
+
+export interface QuizQuestion {
+    id: string;
+    question: string;
+    options: string[];
+    correctIndex: number;
+}
+
+export interface Quiz {
+    id: string;
+    moduleId: string;
+    title: string;
+    questions: QuizQuestion[];
+    passingScore: number;
+}

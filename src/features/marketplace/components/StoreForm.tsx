@@ -1,0 +1,180 @@
+"use client";
+
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+    Box,
+    Button,
+    Input,
+    Textarea,
+    VStack,
+    Text,
+    SimpleGrid,
+} from "@chakra-ui/react";
+import { useAuthStore } from "@/features/auth/store";
+import { createStore, updateStore } from "../services";
+import { Store } from "@/types/store";
+import { ImageUpload } from "./ImageUpload";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+const storeSchema = z.object({
+    name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
+    description: z.string().min(10, "Descrição deve ter pelo menos 10 caracteres"),
+    region: z.string().min(1, "Selecione uma região"),
+    categories: z.string().min(1, "Selecione pelo menos uma categoria"), // Simplificado para string única por enquanto
+});
+
+type StoreFormData = z.infer<typeof storeSchema>;
+
+interface StoreFormProps {
+    initialData?: Store;
+}
+
+const regions = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
+const categories = [
+    "Alimentos",
+    "Artesanato",
+    "Vestuário",
+    "Serviços",
+    "Saúde",
+    "Educação",
+    "Tecnologia",
+];
+
+export function StoreForm({ initialData }: StoreFormProps) {
+    const { user } = useAuthStore();
+    const [logoUrl, setLogoUrl] = useState(initialData?.logoImage || "");
+    const [coverUrl, setCoverUrl] = useState(initialData?.coverImage || "");
+    const [loading, setLoading] = useState(false);
+    const router = useRouter();
+
+    const {
+        register,
+        handleSubmit,
+        formState: { errors },
+    } = useForm<StoreFormData>({
+        resolver: zodResolver(storeSchema),
+        defaultValues: {
+            name: initialData?.name || "",
+            description: initialData?.description || "",
+            region: initialData?.region || "",
+            categories: initialData?.categories?.[0] || "",
+        },
+    });
+
+    const onSubmit = async (data: StoreFormData) => {
+        if (!user) return;
+        setLoading(true);
+
+        try {
+            const storeData = {
+                name: data.name,
+                description: data.description,
+                region: data.region,
+                categories: [data.categories],
+                logoImage: logoUrl,
+                coverImage: coverUrl,
+            };
+
+            if (initialData) {
+                await updateStore(initialData.id, storeData);
+                alert("Loja atualizada!");
+            } else {
+                await createStore(user.uid, storeData);
+                alert("Loja criada com sucesso!");
+                router.push("/my-store");
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Erro ao salvar loja.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <VStack as="form" onSubmit={handleSubmit(onSubmit)} gap={6} align="stretch" w="100%">
+            {/* Images */}
+            <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
+                <ImageUpload
+                    label="Logotipo da Loja"
+                    path={`stores/${user?.uid}/logo`}
+                    currentImage={logoUrl}
+                    onImageUploaded={setLogoUrl}
+                />
+                <ImageUpload
+                    label="Imagem de Capa"
+                    path={`stores/${user?.uid}/cover`}
+                    currentImage={coverUrl}
+                    onImageUploaded={setCoverUrl}
+                />
+            </SimpleGrid>
+
+            {/* Basic Info */}
+            <Box>
+                <Text fontWeight="medium" mb={2}>Nome da Loja</Text>
+                <Input {...register("name")} placeholder="Ex: Artesanatos da Maria" />
+                {errors.name && <Text color="red.500" fontSize="sm" mt={1}>{errors.name.message}</Text>}
+            </Box>
+
+            <Box>
+                <Text fontWeight="medium" mb={2}>Descrição</Text>
+                <Textarea {...register("description")} placeholder="Descreva sua loja..." rows={4} />
+                {errors.description && <Text color="red.500" fontSize="sm" mt={1}>{errors.description.message}</Text>}
+            </Box>
+
+            <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
+                <Box>
+                    <Text fontWeight="medium" mb={2}>Região</Text>
+                    <Box border="1px solid" borderColor="gray.200" borderRadius="md" px={3} py={2}>
+                        <select
+                            {...register("region")}
+                            style={{ width: "100%", outline: "none", background: "transparent" }}
+                        >
+                            <option value="">Selecione a região</option>
+                            {regions.map((r) => (
+                                <option key={r} value={r}>
+                                    {r}
+                                </option>
+                            ))}
+                        </select>
+                    </Box>
+                    {errors.region && <Text color="red.500" fontSize="sm" mt={1}>{errors.region.message}</Text>}
+                </Box>
+
+                <Box>
+                    <Text fontWeight="medium" mb={2}>Categoria Principal</Text>
+                    <Box border="1px solid" borderColor="gray.200" borderRadius="md" px={3} py={2}>
+                        <select
+                            {...register("categories")}
+                            style={{ width: "100%", outline: "none", background: "transparent" }}
+                        >
+                            <option value="">Selecione uma categoria</option>
+                            {categories.map((c) => (
+                                <option key={c} value={c}>
+                                    {c}
+                                </option>
+                            ))}
+                        </select>
+                    </Box>
+                    {errors.categories && <Text color="red.500" fontSize="sm" mt={1}>{errors.categories.message}</Text>}
+                </Box>
+            </SimpleGrid>
+
+            <Button
+                type="submit"
+                colorPalette="blue"
+                size="lg"
+                loading={loading}
+                loadingText="Salvando..."
+                bg="brand.primary"
+                _hover={{ bg: "brand.primary.dark" }}
+                mt={4}
+            >
+                {initialData ? "Atualizar Loja" : "Criar Loja"}
+            </Button>
+        </VStack>
+    );
+}
