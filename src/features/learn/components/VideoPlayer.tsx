@@ -6,14 +6,14 @@ interface VideoPlayerProps {
     onEnded?: () => void;
 }
 
+const getYouTubeEmbedUrl = (url: string) => {
+    const videoId = url.split("v=")[1]?.split("&")[0] || url.split("/").pop();
+    return `https://www.youtube.com/embed/${videoId}`;
+};
+
 export function VideoPlayer({ url, poster, onEnded }: VideoPlayerProps) {
     // Simple check for YouTube URLs
     const isYouTube = url.includes("youtube.com") || url.includes("youtu.be");
-
-    const getYouTubeEmbedUrl = (url: string) => {
-        const videoId = url.split("v=")[1]?.split("&")[0] || url.split("/").pop();
-        return `https://www.youtube.com/embed/${videoId}`;
-    };
 
     return (
         <Box borderRadius="xl" overflow="hidden" bg="black" boxShadow="lg">
