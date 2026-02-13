@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { listStores } from './services';
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 
@@ -48,7 +48,7 @@ describe('Marketplace Services', () => {
         })),
       };
 
-      (getDocs as any).mockResolvedValue(mockSnapshot);
+      (getDocs as Mock).mockResolvedValue(mockSnapshot);
 
       const result = await listStores(10);
 
@@ -79,7 +79,7 @@ describe('Marketplace Services', () => {
         docs: [],
       };
 
-      (getDocs as any).mockResolvedValue(mockSnapshot);
+      (getDocs as Mock).mockResolvedValue(mockSnapshot);
 
       const result = await listStores(10);
 
@@ -91,7 +91,7 @@ describe('Marketplace Services', () => {
       const mockSnapshot = {
         docs: [],
       };
-      (getDocs as any).mockResolvedValue(mockSnapshot);
+      (getDocs as Mock).mockResolvedValue(mockSnapshot);
 
       await listStores();
 
