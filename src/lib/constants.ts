@@ -1,0 +1,27 @@
+import { BrazilRegion } from "@/types";
+
+export const REGIONS: BrazilRegion[] = [
+    "Norte",
+    "Nordeste",
+    "Centro-Oeste",
+    "Sudeste",
+    "Sul",
+];
+
+export const REGION_DETAILS: Record<BrazilRegion, { label: string; emoji: string }> = {
+    "Norte": { label: "Norte", emoji: "🌿" },
+    "Nordeste": { label: "Nordeste", emoji: "☀️" },
+    "Centro-Oeste": { label: "Centro-Oeste", emoji: "🌾" },
+    "Sudeste": { label: "Sudeste", emoji: "🏙️" },
+    "Sul": { label: "Sul", emoji: "🌲" },
+};
+
+export const CATEGORIES = [
+    "Alimentos",
+    "Artesanato",
+    "Vestuário",
+    "Serviços",
+    "Saúde",
+    "Educação",
+    "Tecnologia",
+];
