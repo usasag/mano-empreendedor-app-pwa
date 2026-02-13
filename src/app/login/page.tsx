@@ -11,7 +11,7 @@ import { motion } from "framer-motion";
 import { LuMail, LuLock, LuEye, LuEyeOff } from "react-icons/lu";
 import { FcGoogle } from "react-icons/fc";
 import { useAuthStore } from "@/features/auth/store";
-import { toaster, Toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster";
 
 const MotionBox = motion.create(Box);
 
@@ -66,8 +66,6 @@ export default function LoginPage() {
             display="flex"
             flexDirection="column"
         >
-            <Toaster />
-
             {/* Header */}
             <MotionBox
                 initial={{ opacity: 0, y: -20 }}
