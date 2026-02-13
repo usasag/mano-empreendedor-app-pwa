@@ -18,6 +18,7 @@ import { Store } from "@/types/store";
 import { ImageUpload } from "./ImageUpload";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toaster } from "@/components/ui/toaster";
 
 const storeSchema = z.object({
     name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
@@ -80,15 +81,21 @@ export function StoreForm({ initialData }: StoreFormProps) {
 
             if (initialData) {
                 await updateStore(initialData.id, storeData);
-                alert("Loja atualizada!");
+                toaster.success({
+                    title: "Loja atualizada!",
+                });
             } else {
                 await createStore(user.uid, storeData);
-                alert("Loja criada com sucesso!");
+                toaster.success({
+                    title: "Loja criada com sucesso!",
+                });
                 router.push("/my-store");
             }
         } catch (error) {
             console.error(error);
-            alert("Erro ao salvar loja.");
+            toaster.error({
+                title: "Erro ao salvar loja.",
+            });
         } finally {
             setLoading(false);
         }

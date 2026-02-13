@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Box, Flex, Text, Icon } from "@chakra-ui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-    LuHome,
+    LuHouse,
     LuStore,
     LuBookOpen,
     LuUser,
@@ -21,7 +21,7 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-    { label: "Início", href: "/", icon: LuHome },
+    { label: "Início", href: "/", icon: LuHouse },
     { label: "Marketplace", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Perfil", href: "/profile", icon: LuUser },

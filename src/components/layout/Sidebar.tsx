@@ -4,14 +4,14 @@ import { Box, Flex, Text, Icon } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
-    LuHome,
+    LuHouse,
     LuStore,
     LuBookOpen,
     LuUser,
 } from "react-icons/lu";
 
 const sidebarItems = [
-    { label: "Início", href: "/", icon: LuHome },
+    { label: "Início", href: "/", icon: LuHouse },
     { label: "Marketplace", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Perfil", href: "/profile", icon: LuUser },

@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { LuMail, LuArrowLeft, LuCheckCircle } from "react-icons/lu";
+import { LuMail, LuArrowLeft, LuCheck } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster } from "@/components/ui/toaster";
 
@@ -90,7 +90,7 @@ export default function RecoveryPage() {
             >
                 {sent ? (
                     <Flex direction="column" align="center" py="20px" textAlign="center">
-                        <Icon as={LuCheckCircle} boxSize="56px" color="success" mb="16px" />
+                        <Icon as={LuCheck} boxSize="56px" color="success" mb="16px" />
                         <Text fontSize="xl" fontWeight="700" color="fg.default" mb="8px">
                             Email enviado!
                         </Text>
