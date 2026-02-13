@@ -11,6 +11,7 @@ import {
   LuStar,
 } from "react-icons/lu";
 import Link from "next/link";
+import { REGIONS } from "@/lib/constants";
 
 const MotionBox = motion.create(Box);
 const MotionFlex = motion.create(Flex);
@@ -225,7 +226,7 @@ export default function HomePage() {
             gap="8px"
             flexWrap="wrap"
           >
-            {["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"].map(
+            {REGIONS.map(
               (region) => (
                 <Box
                   key={region}

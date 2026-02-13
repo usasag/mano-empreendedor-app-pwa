@@ -19,6 +19,7 @@ import { ImageUpload } from "./ImageUpload";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toaster";
+import { REGIONS, CATEGORIES } from "@/lib/constants";
 
 const storeSchema = z.object({
     name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
@@ -32,17 +33,6 @@ type StoreFormData = z.infer<typeof storeSchema>;
 interface StoreFormProps {
     initialData?: Store;
 }
-
-const regions = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"];
-const categories = [
-    "Alimentos",
-    "Artesanato",
-    "Vestuário",
-    "Serviços",
-    "Saúde",
-    "Educação",
-    "Tecnologia",
-];
 
 export function StoreForm({ initialData }: StoreFormProps) {
     const { user } = useAuthStore();
@@ -141,7 +131,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                             style={{ width: "100%", outline: "none", background: "transparent" }}
                         >
                             <option value="">Selecione a região</option>
-                            {regions.map((r) => (
+                            {REGIONS.map((r) => (
                                 <option key={r} value={r}>
                                     {r}
                                 </option>
@@ -159,7 +149,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                             style={{ width: "100%", outline: "none", background: "transparent" }}
                         >
                             <option value="">Selecione uma categoria</option>
-                            {categories.map((c) => (
+                            {CATEGORIES.map((c) => (
                                 <option key={c} value={c}>
                                     {c}
                                 </option>

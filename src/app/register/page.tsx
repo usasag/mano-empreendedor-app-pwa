@@ -21,6 +21,7 @@ import {
 import { useAuthStore, type SignUpData } from "@/features/auth/store";
 import type { BrazilRegion } from "@/types";
 import { toaster } from "@/components/ui/toaster";
+import { REGIONS, REGION_DETAILS } from "@/lib/constants";
 
 const MotionBox = motion.create(Box);
 
@@ -36,13 +37,13 @@ const step1Schema = z.object({
 
 type Step1Form = z.infer<typeof step1Schema>;
 
-const regions: { value: BrazilRegion; label: string; emoji: string }[] = [
-    { value: "Norte", label: "Norte", emoji: "🌿" },
-    { value: "Nordeste", label: "Nordeste", emoji: "☀️" },
-    { value: "Centro-Oeste", label: "Centro-Oeste", emoji: "🌾" },
-    { value: "Sudeste", label: "Sudeste", emoji: "🏙️" },
-    { value: "Sul", label: "Sul", emoji: "🌲" },
-];
+const regions: { value: BrazilRegion; label: string; emoji: string }[] = REGIONS.map(
+    (region) => ({
+        value: region,
+        label: REGION_DETAILS[region].label,
+        emoji: REGION_DETAILS[region].emoji,
+    })
+);
 
 export default function RegisterPage() {
     const router = useRouter();

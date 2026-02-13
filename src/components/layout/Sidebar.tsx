@@ -8,12 +8,14 @@ import {
     LuStore,
     LuBookOpen,
     LuUser,
+    LuUsers,
 } from "react-icons/lu";
 
 const sidebarItems = [
     { label: "Início", href: "/", icon: LuHouse },
     { label: "Marketplace", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
+    { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
