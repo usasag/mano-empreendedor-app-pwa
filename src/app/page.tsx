@@ -3,13 +3,13 @@
 import { Box, Flex, Text, Icon, SimpleGrid } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
-  MdStorefront,
-  MdMenuBook,
-  MdTrendingUp,
-  MdGroup,
-  MdArrowForward,
-  MdStar,
-} from "react-icons/md";
+  LuStore,
+  LuBookOpen,
+  LuTrendingUp,
+  LuUsers,
+  LuArrowRight,
+  LuStar,
+} from "react-icons/lu";
 import Link from "next/link";
 
 const MotionBox = motion.create(Box);
@@ -21,26 +21,26 @@ const fadeInUp = {
 };
 
 const stats = [
-  { label: "Membros", value: "25.000+", icon: MdGroup },
-  { label: "Lojas ativas", value: "350+", icon: MdStorefront },
-  { label: "Cursos", value: "120+", icon: MdMenuBook },
-  { label: "Avaliação média", value: "4.8", icon: MdStar },
+  { label: "Membros", value: "25.000+", icon: LuUsers },
+  { label: "Lojas ativas", value: "350+", icon: LuStore },
+  { label: "Cursos", value: "120+", icon: LuBookOpen },
+  { label: "Avaliação média", value: "4.8", icon: LuStar },
 ];
 
 const quickActions = [
   {
     label: "Marketplace",
     desc: "Explore lojas e produtos da sua região",
-    icon: MdStorefront,
+    icon: LuStore,
     href: "/marketplace",
-    gradient: "linear-gradient(135deg, #1976D2 0%, #2196F3 100%)",
+    gradient: "linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)", // Updated to new brand colors
   },
   {
     label: "Aprender",
     desc: "Cursos e capacitação para empreendedores",
-    icon: MdMenuBook,
+    icon: LuBookOpen,
     href: "/learn",
-    gradient: "linear-gradient(135deg, #00ACC1 0%, #26C6DA 100%)",
+    gradient: "linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)", // Updated to new brand colors
   },
 ];
 
@@ -52,7 +52,7 @@ export default function HomePage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.6 }}
-        bg="linear-gradient(135deg, #1976D2 0%, #1565C0 60%, #00ACC1 100%)"
+        bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 60%, #14B8A6 100%)" // Updated gradient
         color="white"
         px={{ base: "20px", md: "40px" }}
         pt={{ base: "40px", md: "60px" }}
@@ -120,14 +120,14 @@ export default function HomePage() {
               <MotionFlex
                 {...fadeInUp}
                 transition={{ delay: 0.2 + i * 0.1 }}
-                bg="white"
+                bg="bg.surface"
                 borderRadius="20px"
                 p="20px"
                 align="center"
                 gap="14px"
-                boxShadow="0 4px 20px rgba(0,0,0,0.06)"
+                boxShadow="card"
                 cursor="pointer"
-                _hover={{ boxShadow: "0 8px 30px rgba(0,0,0,0.10)" }}
+                _hover={{ boxShadow: "elevated" }}
                 role="group"
               >
                 <Flex
@@ -142,17 +142,17 @@ export default function HomePage() {
                   <Icon as={action.icon} boxSize="26px" color="white" aria-hidden="true" />
                 </Flex>
                 <Box flex="1">
-                  <Text fontWeight="700" fontSize="md" color="gray.800">
+                  <Text fontWeight="700" fontSize="md" color="fg.default">
                     {action.label}
                   </Text>
-                  <Text fontSize="sm" color="gray.500" lineHeight="1.3">
+                  <Text fontSize="sm" color="fg.muted" lineHeight="1.3">
                     {action.desc}
                   </Text>
                 </Box>
                 <Icon
-                  as={MdArrowForward}
+                  as={LuArrowRight}
                   boxSize="20px"
-                  color="gray.300"
+                  color="fg.muted"
                   transition="transform 0.2s"
                   _groupHover={{ transform: "translateX(4px)", color: "brand.primary" }}
                 />
@@ -166,8 +166,8 @@ export default function HomePage() {
       <Box px={{ base: "16px", md: "40px" }} mt="28px">
         <MotionBox {...fadeInUp} transition={{ delay: 0.4 }}>
           <Flex align="center" gap="8px" mb="16px">
-            <Icon as={MdTrendingUp} boxSize="20px" color="brand.primary" aria-hidden="true" />
-            <Text as="h2" fontWeight="700" fontSize="lg" color="gray.800">
+            <Icon as={LuTrendingUp} boxSize="20px" color="brand.primary" aria-hidden="true" />
+            <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default">
               Nossa Comunidade
             </Text>
           </Flex>
@@ -178,11 +178,11 @@ export default function HomePage() {
                 key={stat.label}
                 {...fadeInUp}
                 transition={{ delay: 0.5 + i * 0.08 }}
-                bg="white"
+                bg="bg.surface"
                 borderRadius="16px"
                 p="18px"
                 textAlign="center"
-                boxShadow="0 2px 12px rgba(0,0,0,0.04)"
+                boxShadow="card"
               >
                 <Icon
                   as={stat.icon}
@@ -191,10 +191,10 @@ export default function HomePage() {
                   aria-hidden="true"
                   mb="8px"
                 />
-                <Text fontWeight="800" fontSize="xl" color="gray.800">
+                <Text fontWeight="800" fontSize="xl" color="fg.default">
                   {stat.value}
                 </Text>
-                <Text fontSize="xs" color="gray.500" fontWeight="500">
+                <Text fontSize="xs" color="fg.muted" fontWeight="500">
                   {stat.label}
                 </Text>
               </MotionBox>
@@ -208,15 +208,15 @@ export default function HomePage() {
         <MotionBox
           {...fadeInUp}
           transition={{ delay: 0.7 }}
-          bg="white"
+          bg="bg.surface"
           borderRadius="20px"
           p="24px"
-          boxShadow="0 2px 12px rgba(0,0,0,0.04)"
+          boxShadow="card"
         >
-          <Text as="h2" fontWeight="700" fontSize="lg" color="gray.800" mb="8px">
+          <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default" mb="8px">
             🌟 Destaques da sua Região
           </Text>
-          <Text fontSize="sm" color="gray.500" lineHeight="1.5">
+          <Text fontSize="sm" color="fg.muted" lineHeight="1.5">
             Em breve, aqui você verá lojas e cursos em destaque na sua região.
             Fique ligado nas novidades!
           </Text>
@@ -232,12 +232,12 @@ export default function HomePage() {
                   px="14px"
                   py="6px"
                   borderRadius="full"
-                  bg="gray.50"
+                  bg="bg.panel"
                   fontSize="xs"
                   fontWeight="600"
-                  color="gray.600"
+                  color="fg.muted"
                   border="1px solid"
-                  borderColor="gray.100"
+                  borderColor="border.default"
                 >
                   {region}
                 </Box>

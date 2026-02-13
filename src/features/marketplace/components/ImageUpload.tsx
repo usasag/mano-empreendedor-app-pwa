@@ -3,7 +3,7 @@
 import { Box, Flex, Text, Icon, Image, Spinner } from "@chakra-ui/react";
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { MdCloudUpload, MdDelete } from "react-icons/md";
+import { LuUpload } from "react-icons/lu";
 import { uploadImage } from "../services";
 
 interface ImageUploadProps {
@@ -17,8 +17,8 @@ interface ImageUploadProps {
 export function ImageUpload({
     onImageUploaded,
     path,
-    label = "Upload Image",
-    description = "Drag & drop or click to upload",
+    label = "Enviar Imagem",
+    description = "Arraste ou clique para enviar",
     currentImage,
 }: ImageUploadProps) {
     const [uploading, setUploading] = useState(false);
@@ -59,19 +59,19 @@ export function ImageUpload({
 
     return (
         <Box w="100%">
-            <Text fontSize="sm" fontWeight="600" color="gray.700" mb="8px">
+            <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
                 {label}
             </Text>
 
             <Box
                 {...getRootProps()}
                 border="2px dashed"
-                borderColor={isDragActive ? "brand.primary" : "gray.200"}
+                borderColor={isDragActive ? "brand.primary" : "border.default"}
                 borderRadius="16px"
-                bg={isDragActive ? "blue.50" : "gray.50"}
+                bg={isDragActive ? "brand.primary/10" : "bg.panel"}
                 cursor={uploading ? "not-allowed" : "pointer"}
                 transition="all 0.2s"
-                _hover={{ borderColor: "brand.primary", bg: "blue.50" }}
+                _hover={{ borderColor: "brand.primary", bg: "brand.primary/5" }}
                 h="160px"
                 overflow="hidden"
                 position="relative"
@@ -81,7 +81,7 @@ export function ImageUpload({
                 {uploading ? (
                     <Flex h="100%" align="center" justify="center" direction="column" gap="8px">
                         <Spinner color="brand.primary" size="lg" />
-                        <Text fontSize="sm" color="gray.500">Uploading...</Text>
+                        <Text fontSize="sm" color="fg.muted">Enviando...</Text>
                     </Flex>
                 ) : preview ? (
                     <Box w="100%" h="100%" position="relative">
@@ -106,7 +106,7 @@ export function ImageUpload({
                             alignItems="center"
                             justifyContent="center"
                         >
-                            <Text color="white" fontWeight="600">Click to replace</Text>
+                            <Text color="white" fontWeight="600">Clique para trocar</Text>
                         </Box>
                     </Box>
                 ) : (
@@ -116,11 +116,11 @@ export function ImageUpload({
                         justify="center"
                         direction="column"
                         gap="8px"
-                        color="gray.400"
+                        color="fg.muted"
                     >
-                        <Icon as={MdCloudUpload} boxSize="32px" />
+                        <Icon as={LuUpload} boxSize="32px" />
                         <Text fontSize="sm" textAlign="center" px="16px">
-                            {isDragActive ? "Drop here..." : description}
+                            {isDragActive ? "Solte aqui..." : description}
                         </Text>
                     </Flex>
                 )}

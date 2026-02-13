@@ -9,15 +9,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
 import {
-    MdEmail,
-    MdLock,
-    MdPerson,
-    MdLocationOn,
-    MdVisibility,
-    MdVisibilityOff,
-    MdArrowBack,
-    MdArrowForward,
-} from "react-icons/md";
+    LuMail,
+    LuLock,
+    LuUser,
+    LuMapPin,
+    LuEye,
+    LuEyeOff,
+    LuArrowLeft,
+    LuArrowRight,
+} from "react-icons/lu";
 import { useAuthStore, type SignUpData } from "@/features/auth/store";
 import type { BrazilRegion } from "@/types";
 import { toaster, Toaster } from "@/components/ui/toaster";
@@ -91,7 +91,7 @@ export default function RegisterPage() {
     return (
         <Box
             minH="100dvh"
-            bg="linear-gradient(180deg, #00ACC1 0%, #00838F 40%, #F8F9FA 40.1%)"
+            bg="linear-gradient(180deg, #14B8A6 0%, #0D9488 40%, var(--chakra-colors-bg-canvas) 40.1%)"
             display="flex"
             flexDirection="column"
         >
@@ -108,7 +108,7 @@ export default function RegisterPage() {
             >
                 <Link href="/login">
                     <Flex align="center" gap="6px" mb="16px" opacity={0.85}>
-                        <Icon as={MdArrowBack} boxSize="20px" />
+                        <Icon as={LuArrowLeft} boxSize="20px" />
                         <Text fontSize="sm" fontWeight="500">
                             Voltar
                         </Text>
@@ -141,16 +141,16 @@ export default function RegisterPage() {
                 mx="auto"
                 w="calc(100% - 32px)"
                 maxW="420px"
-                bg="white"
+                bg="bg.surface"
                 borderRadius="24px"
                 p="28px"
-                boxShadow="0 8px 40px rgba(0,0,0,0.10)"
+                boxShadow="elevated"
                 flex="1"
                 mb="40px"
             >
                 {step === 1 ? (
                     <>
-                        <Text fontSize="lg" fontWeight="700" color="gray.800" mb="20px">
+                        <Text fontSize="lg" fontWeight="700" color="fg.default" mb="20px">
                             Seus dados
                         </Text>
                         <form onSubmit={handleSubmit(onStep1Submit)}>
@@ -159,14 +159,14 @@ export default function RegisterPage() {
                                 <Box>
                                     <Flex
                                         align="center"
-                                        bg="gray.50"
+                                        bg="bg.panel"
                                         borderRadius="14px"
                                         border="1.5px solid"
-                                        borderColor={errors.displayName ? "red.400" : "gray.100"}
+                                        borderColor={errors.displayName ? "error" : "border.default"}
                                         px="14px"
                                         _focusWithin={{ borderColor: "brand.secondary" }}
                                     >
-                                        <Icon as={MdPerson} boxSize="20px" color="gray.400" mr="10px" />
+                                        <Icon as={LuUser} boxSize="20px" color="fg.muted" mr="10px" />
                                         <Input
                                             {...register("displayName")}
                                             placeholder="Nome completo"
@@ -175,11 +175,12 @@ export default function RegisterPage() {
                                             py="13px"
                                             px="0"
                                             _focus={{ outline: "none", boxShadow: "none" }}
-                                            _placeholder={{ color: "gray.400" }}
+                                            _placeholder={{ color: "fg.muted" }}
+                                            color="fg.default"
                                         />
                                     </Flex>
                                     {errors.displayName && (
-                                        <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                        <Text fontSize="xs" color="error" mt="4px" ml="4px">
                                             {errors.displayName.message}
                                         </Text>
                                     )}
@@ -189,14 +190,14 @@ export default function RegisterPage() {
                                 <Box>
                                     <Flex
                                         align="center"
-                                        bg="gray.50"
+                                        bg="bg.panel"
                                         borderRadius="14px"
                                         border="1.5px solid"
-                                        borderColor={errors.email ? "red.400" : "gray.100"}
+                                        borderColor={errors.email ? "error" : "border.default"}
                                         px="14px"
                                         _focusWithin={{ borderColor: "brand.secondary" }}
                                     >
-                                        <Icon as={MdEmail} boxSize="20px" color="gray.400" mr="10px" />
+                                        <Icon as={LuMail} boxSize="20px" color="fg.muted" mr="10px" />
                                         <Input
                                             {...register("email")}
                                             type="email"
@@ -206,11 +207,12 @@ export default function RegisterPage() {
                                             py="13px"
                                             px="0"
                                             _focus={{ outline: "none", boxShadow: "none" }}
-                                            _placeholder={{ color: "gray.400" }}
+                                            _placeholder={{ color: "fg.muted" }}
+                                            color="fg.default"
                                         />
                                     </Flex>
                                     {errors.email && (
-                                        <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                        <Text fontSize="xs" color="error" mt="4px" ml="4px">
                                             {errors.email.message}
                                         </Text>
                                     )}
@@ -220,14 +222,14 @@ export default function RegisterPage() {
                                 <Box>
                                     <Flex
                                         align="center"
-                                        bg="gray.50"
+                                        bg="bg.panel"
                                         borderRadius="14px"
                                         border="1.5px solid"
-                                        borderColor={errors.password ? "red.400" : "gray.100"}
+                                        borderColor={errors.password ? "error" : "border.default"}
                                         px="14px"
                                         _focusWithin={{ borderColor: "brand.secondary" }}
                                     >
-                                        <Icon as={MdLock} boxSize="20px" color="gray.400" mr="10px" />
+                                        <Icon as={LuLock} boxSize="20px" color="fg.muted" mr="10px" />
                                         <Input
                                             {...register("password")}
                                             type={showPassword ? "text" : "password"}
@@ -238,7 +240,8 @@ export default function RegisterPage() {
                                             px="0"
                                             flex="1"
                                             _focus={{ outline: "none", boxShadow: "none" }}
-                                            _placeholder={{ color: "gray.400" }}
+                                            _placeholder={{ color: "fg.muted" }}
+                                            color="fg.default"
                                         />
                                         <Button
                                             variant="ghost"
@@ -248,11 +251,11 @@ export default function RegisterPage() {
                                             p={0}
                                             minW="auto"
                                         >
-                                            <Icon as={showPassword ? MdVisibilityOff : MdVisibility} boxSize="20px" color="gray.400" />
+                                            <Icon as={showPassword ? LuEyeOff : LuEye} boxSize="20px" color="fg.muted" />
                                         </Button>
                                     </Flex>
                                     {errors.password && (
-                                        <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                        <Text fontSize="xs" color="error" mt="4px" ml="4px">
                                             {errors.password.message}
                                         </Text>
                                     )}
@@ -262,14 +265,14 @@ export default function RegisterPage() {
                                 <Box>
                                     <Flex
                                         align="center"
-                                        bg="gray.50"
+                                        bg="bg.panel"
                                         borderRadius="14px"
                                         border="1.5px solid"
-                                        borderColor={errors.confirmPassword ? "red.400" : "gray.100"}
+                                        borderColor={errors.confirmPassword ? "error" : "border.default"}
                                         px="14px"
                                         _focusWithin={{ borderColor: "brand.secondary" }}
                                     >
-                                        <Icon as={MdLock} boxSize="20px" color="gray.400" mr="10px" />
+                                        <Icon as={LuLock} boxSize="20px" color="fg.muted" mr="10px" />
                                         <Input
                                             {...register("confirmPassword")}
                                             type="password"
@@ -279,11 +282,12 @@ export default function RegisterPage() {
                                             py="13px"
                                             px="0"
                                             _focus={{ outline: "none", boxShadow: "none" }}
-                                            _placeholder={{ color: "gray.400" }}
+                                            _placeholder={{ color: "fg.muted" }}
+                                            color="fg.default"
                                         />
                                     </Flex>
                                     {errors.confirmPassword && (
-                                        <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                        <Text fontSize="xs" color="error" mt="4px" ml="4px">
                                             {errors.confirmPassword.message}
                                         </Text>
                                     )}
@@ -292,7 +296,7 @@ export default function RegisterPage() {
                                 <Button
                                     type="submit"
                                     w="100%"
-                                    bg="linear-gradient(135deg, #00ACC1 0%, #26C6DA 100%)"
+                                    bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
                                     color="white"
                                     py="15px"
                                     borderRadius="14px"
@@ -303,7 +307,7 @@ export default function RegisterPage() {
                                 >
                                     <Flex justify="center" align="center" gap="8px">
                                         <Text>Próximo</Text>
-                                        <Icon as={MdArrowForward} boxSize="20px" />
+                                        <Icon as={LuArrowRight} boxSize="20px" />
                                     </Flex>
                                 </Button>
                             </Flex>
@@ -311,10 +315,10 @@ export default function RegisterPage() {
                     </>
                 ) : (
                     <>
-                        <Text fontSize="lg" fontWeight="700" color="gray.800" mb="4px">
+                        <Text fontSize="lg" fontWeight="700" color="fg.default" mb="4px">
                             Sua Região
                         </Text>
-                        <Text fontSize="sm" color="gray.500" mb="20px">
+                        <Text fontSize="sm" color="fg.muted" mb="20px">
                             Selecione a região e o núcleo local ao qual você pertence
                         </Text>
 
@@ -324,9 +328,9 @@ export default function RegisterPage() {
                                     key={r.value}
                                     as="button"
                                     onClick={() => setSelectedRegion(r.value)}
-                                    bg={selectedRegion === r.value ? "teal.50" : "gray.50"}
+                                    bg={selectedRegion === r.value ? "bg.panel" : "bg.panel"}
                                     border="1.5px solid"
-                                    borderColor={selectedRegion === r.value ? "brand.secondary" : "gray.100"}
+                                    borderColor={selectedRegion === r.value ? "brand.secondary" : "border.default"}
                                     borderRadius="14px"
                                     py="14px"
                                     px="16px"
@@ -334,12 +338,13 @@ export default function RegisterPage() {
                                     transition="all 0.2s"
                                     textAlign="left"
                                     _hover={{ borderColor: "brand.secondary" }}
+                                    color="fg.default"
                                 >
                                     <Flex align="center" gap="12px">
                                         <Text fontSize="xl">{r.emoji}</Text>
                                         <Text
                                             fontWeight={selectedRegion === r.value ? "700" : "500"}
-                                            color={selectedRegion === r.value ? "brand.secondary.dark" : "gray.600"}
+                                            color={selectedRegion === r.value ? "brand.secondary.dark" : "fg.muted"}
                                             fontSize="md"
                                         >
                                             {r.label}
@@ -351,19 +356,19 @@ export default function RegisterPage() {
 
                         {/* Núcleo */}
                         <Box mb="20px">
-                            <Text fontSize="sm" fontWeight="600" color="gray.600" mb="8px">
+                            <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
                                 Núcleo Local (opcional)
                             </Text>
                             <Flex
                                 align="center"
-                                bg="gray.50"
+                                bg="bg.panel"
                                 borderRadius="14px"
                                 border="1.5px solid"
-                                borderColor="gray.100"
+                                borderColor="border.default"
                                 px="14px"
                                 _focusWithin={{ borderColor: "brand.secondary" }}
                             >
-                                <Icon as={MdLocationOn} boxSize="20px" color="gray.400" mr="10px" />
+                                <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
                                 <Input
                                     value={nucleo}
                                     onChange={(e) => setNucleo(e.target.value)}
@@ -373,7 +378,8 @@ export default function RegisterPage() {
                                     py="13px"
                                     px="0"
                                     _focus={{ outline: "none", boxShadow: "none" }}
-                                    _placeholder={{ color: "gray.400" }}
+                                    _placeholder={{ color: "fg.muted" }}
+                                    color="fg.default"
                                 />
                             </Flex>
                         </Box>
@@ -382,20 +388,20 @@ export default function RegisterPage() {
                             <Button
                                 onClick={() => setStep(1)}
                                 flex="1"
-                                bg="gray.100"
-                                color="gray.700"
+                                bg="bg.panel"
+                                color="fg.default"
                                 py="15px"
                                 borderRadius="14px"
                                 fontWeight="600"
                                 cursor="pointer"
-                                _hover={{ bg: "gray.200" }}
+                                _hover={{ bg: "bg.subtle" }}
                             >
                                 Voltar
                             </Button>
                             <Button
                                 onClick={onFinalSubmit}
                                 flex="2"
-                                bg="linear-gradient(135deg, #00ACC1 0%, #26C6DA 100%)"
+                                bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
                                 color="white"
                                 py="15px"
                                 borderRadius="14px"
@@ -413,7 +419,7 @@ export default function RegisterPage() {
 
                 {/* Login Link */}
                 <Flex justify="center" mt="24px" gap="6px">
-                    <Text fontSize="sm" color="gray.500">
+                    <Text fontSize="sm" color="fg.muted">
                         Já tem conta?
                     </Text>
                     <Link href="/login">

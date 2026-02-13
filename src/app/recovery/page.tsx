@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { MdEmail, MdArrowBack, MdCheckCircle } from "react-icons/md";
+import { LuMail, LuArrowLeft, LuCheckCircle } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster, Toaster } from "@/components/ui/toaster";
 
@@ -46,7 +46,7 @@ export default function RecoveryPage() {
     return (
         <Box
             minH="100dvh"
-            bg="linear-gradient(180deg, #1976D2 0%, #1565C0 40%, #F8F9FA 40.1%)"
+            bg="linear-gradient(180deg, #3B82F6 0%, #2563EB 40%, var(--chakra-colors-bg-canvas) 40.1%)"
             display="flex"
             flexDirection="column"
         >
@@ -63,7 +63,7 @@ export default function RecoveryPage() {
             >
                 <Link href="/login">
                     <Flex align="center" gap="6px" mb="16px" opacity={0.85}>
-                        <Icon as={MdArrowBack} boxSize="20px" />
+                        <Icon as={LuArrowLeft} boxSize="20px" />
                         <Text fontSize="sm" fontWeight="500">
                             Voltar para login
                         </Text>
@@ -85,18 +85,18 @@ export default function RecoveryPage() {
                 mx="auto"
                 w="calc(100% - 32px)"
                 maxW="420px"
-                bg="white"
+                bg="bg.surface"
                 borderRadius="24px"
                 p="28px"
-                boxShadow="0 8px 40px rgba(0,0,0,0.10)"
+                boxShadow="elevated"
             >
                 {sent ? (
                     <Flex direction="column" align="center" py="20px" textAlign="center">
-                        <Icon as={MdCheckCircle} boxSize="56px" color="green.400" mb="16px" />
-                        <Text fontSize="xl" fontWeight="700" color="gray.800" mb="8px">
+                        <Icon as={LuCheckCircle} boxSize="56px" color="success" mb="16px" />
+                        <Text fontSize="xl" fontWeight="700" color="fg.default" mb="8px">
                             Email enviado!
                         </Text>
-                        <Text fontSize="sm" color="gray.500" lineHeight="1.6" mb="24px">
+                        <Text fontSize="sm" color="fg.muted" lineHeight="1.6" mb="24px">
                             Verifique sua caixa de entrada e siga as instruções para redefinir
                             sua senha.
                         </Text>
@@ -122,14 +122,14 @@ export default function RecoveryPage() {
                             <Box>
                                 <Flex
                                     align="center"
-                                    bg="gray.50"
+                                    bg="bg.panel"
                                     borderRadius="14px"
                                     border="1.5px solid"
-                                    borderColor={errors.email ? "red.400" : "gray.100"}
+                                    borderColor={errors.email ? "error" : "border.default"}
                                     px="14px"
                                     _focusWithin={{ borderColor: "brand.primary" }}
                                 >
-                                    <Icon as={MdEmail} boxSize="20px" color="gray.400" mr="10px" />
+                                    <Icon as={LuMail} boxSize="20px" color="fg.muted" mr="10px" />
                                     <Input
                                         {...register("email")}
                                         type="email"
@@ -139,11 +139,12 @@ export default function RecoveryPage() {
                                         py="14px"
                                         px="0"
                                         _focus={{ outline: "none", boxShadow: "none" }}
-                                        _placeholder={{ color: "gray.400" }}
+                                        _placeholder={{ color: "fg.muted" }}
+                                        color="fg.default"
                                     />
                                 </Flex>
                                 {errors.email && (
-                                    <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                    <Text fontSize="xs" color="error" mt="4px" ml="4px">
                                         {errors.email.message}
                                     </Text>
                                 )}
@@ -152,7 +153,7 @@ export default function RecoveryPage() {
                             <Button
                                 type="submit"
                                 w="100%"
-                                bg="linear-gradient(135deg, #1976D2 0%, #2196F3 100%)"
+                                bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)"
                                 color="white"
                                 py="15px"
                                 borderRadius="14px"

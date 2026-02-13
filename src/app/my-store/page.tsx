@@ -16,7 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { StoreForm } from "@/features/marketplace/components/StoreForm";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
-import { MdAdd, MdEdit, MdStorefront } from "react-icons/md";
+import { LuPlus, LuPencil, LuStore } from "react-icons/lu";
 import Link from "next/link";
 
 export default function MyStorePage() {
@@ -45,15 +45,15 @@ export default function MyStorePage() {
         return (
             <Container maxW="container.md" py={8}>
                 <Box textAlign="center" mb={8}>
-                    <Icon as={MdStorefront} boxSize="64px" color="gray.300" mb={4} />
-                    <Text fontSize="2xl" fontWeight="bold" color="gray.800">
+                    <Icon as={LuStore} boxSize="64px" color="fg.muted" mb={4} />
+                    <Text fontSize="2xl" fontWeight="bold" color="fg.default">
                         Crie sua Loja
                     </Text>
-                    <Text color="gray.600">
+                    <Text color="fg.muted">
                         Comece a vender seus produtos para a comunidade.
                     </Text>
                 </Box>
-                <Box bg="white" p={6} borderRadius="xl" boxShadow="sm">
+                <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="sm">
                     <StoreForm />
                 </Box>
             </Container>
@@ -75,7 +75,7 @@ export default function MyStorePage() {
                                 colorPalette="whiteAlpha"
                                 size="sm"
                             >
-                                <Icon as={MdStorefront} mr={2} />
+                                <Icon as={LuStore} mr={2} />
                                 Ver Loja Pública
                             </Button>
                         </Link>
@@ -85,13 +85,13 @@ export default function MyStorePage() {
             </Box>
 
             <Container maxW="container.lg" mt="-40px">
-                <Box bg="white" p={4} borderRadius="xl" boxShadow="sm">
+                <Box bg="bg.surface" p={4} borderRadius="xl" boxShadow="sm">
                     {/* Tabs Header */}
-                    <Flex borderBottom="1px solid" borderColor="gray.100" mb={6}>
+                    <Flex borderBottom="1px solid" borderColor="border.default" mb={6}>
                         <Button
                             variant="ghost"
                             onClick={() => setActiveTab("products")}
-                            color={activeTab === "products" ? "brand.primary" : "gray.500"}
+                            color={activeTab === "products" ? "brand.primary" : "fg.muted"}
                             borderBottom={activeTab === "products" ? "2px solid" : "none"}
                             borderColor="brand.primary"
                             borderRadius="0"
@@ -104,7 +104,7 @@ export default function MyStorePage() {
                         <Button
                             variant="ghost"
                             onClick={() => setActiveTab("settings")}
-                            color={activeTab === "settings" ? "brand.primary" : "gray.500"}
+                            color={activeTab === "settings" ? "brand.primary" : "fg.muted"}
                             borderBottom={activeTab === "settings" ? "2px solid" : "none"}
                             borderColor="brand.primary"
                             borderRadius="0"
@@ -132,7 +132,7 @@ export default function MyStorePage() {
                                             _hover={{ bg: "brand.secondary.dark" }}
                                             size="sm"
                                         >
-                                            <Icon as={MdAdd} mr={2} />
+                                            <Icon as={LuPlus} mr={2} />
                                             Adicionar Produto
                                         </Button>
                                     </Link>
@@ -144,12 +144,12 @@ export default function MyStorePage() {
                                         align="center"
                                         justify="center"
                                         p={10}
-                                        bg="gray.50"
+                                        bg="bg.panel"
                                         borderRadius="lg"
                                         border="2px dashed"
-                                        borderColor="gray.200"
+                                        borderColor="border.default"
                                     >
-                                        <Text color="gray.500" mb={4}>
+                                        <Text color="fg.muted" mb={4}>
                                             Você ainda não tem produtos cadastrados.
                                         </Text>
                                         <Link href="/my-store/products/new" passHref>
@@ -174,7 +174,7 @@ export default function MyStorePage() {
                                                         size="sm"
                                                         colorPalette="blue"
                                                     >
-                                                        <Icon as={MdEdit} mr={2} />
+                                                        <Icon as={LuPencil} mr={2} />
                                                         Editar
                                                     </Button>
                                                 </Link>

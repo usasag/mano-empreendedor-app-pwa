@@ -5,11 +5,11 @@ import Link from "next/link";
 import { Box, Flex, Text, Icon } from "@chakra-ui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-    MdHome,
-    MdStorefront,
-    MdMenuBook,
-    MdPerson,
-} from "react-icons/md";
+    LuHome,
+    LuStore,
+    LuBookOpen,
+    LuUser,
+} from "react-icons/lu";
 import { useEffect, useState } from "react";
 
 const MotionBox = motion.create(Box);
@@ -21,10 +21,10 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-    { label: "Início", href: "/", icon: MdHome },
-    { label: "Marketplace", href: "/marketplace", icon: MdStorefront },
-    { label: "Aprender", href: "/learn", icon: MdMenuBook },
-    { label: "Perfil", href: "/profile", icon: MdPerson },
+    { label: "Início", href: "/", icon: LuHome },
+    { label: "Marketplace", href: "/marketplace", icon: LuStore },
+    { label: "Aprender", href: "/learn", icon: LuBookOpen },
+    { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
 export function BottomNav() {
@@ -53,10 +53,10 @@ export function BottomNav() {
             left="0"
             right="0"
             zIndex="sticky"
-            bg="white"
+            bg="bg.surface"
             borderTop="1px solid"
-            borderColor="gray.100"
-            boxShadow="0 -2px 12px 0 rgba(0,0,0,0.06)"
+            borderColor="border.default"
+            boxShadow="nav"
             pb="env(safe-area-inset-bottom)"
             display={{ base: "block", md: "none" }}
         >
@@ -101,14 +101,14 @@ export function BottomNav() {
                                 <Icon
                                     as={item.icon}
                                     boxSize="24px"
-                                    color={isActive ? "brand.primary" : "gray.400"}
+                                    color={isActive ? "brand.primary" : "fg.muted"}
                                     transition="color 0.2s"
                                     aria-hidden="true"
                                 />
                                 <Text
                                     fontSize="11px"
                                     fontWeight={isActive ? "600" : "500"}
-                                    color={isActive ? "brand.primary" : "gray.500"}
+                                    color={isActive ? "brand.primary" : "fg.muted"}
                                     lineHeight="1"
                                     transition="color 0.2s"
                                 >

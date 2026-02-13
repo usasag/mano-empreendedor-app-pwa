@@ -2,19 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { Box, Flex, Text, Icon } from "@chakra-ui/react";
-import { MdGetApp, MdClose } from "react-icons/md";
+import { LuDownload, LuX } from "react-icons/lu";
 import { motion, AnimatePresence } from "framer-motion";
 
 const MotionBox = motion.create(Box);
 
-interface BeforeInstallPromptEvent extends Event {
-    prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
 export function InstallPrompt() {
-    const [deferredPrompt, setDeferredPrompt] =
-        useState<BeforeInstallPromptEvent | null>(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
     const [showBanner, setShowBanner] = useState(false);
 
     useEffect(() => {
@@ -28,7 +23,7 @@ export function InstallPrompt() {
 
         const handler = (e: Event) => {
             e.preventDefault();
-            setDeferredPrompt(e as BeforeInstallPromptEvent);
+            setDeferredPrompt(e);
             setShowBanner(true);
         };
 
@@ -38,7 +33,7 @@ export function InstallPrompt() {
 
     const handleInstall = async () => {
         if (!deferredPrompt) return;
-        await deferredPrompt.prompt();
+        deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
         if (outcome === "accepted") {
             setShowBanner(false);
@@ -70,10 +65,10 @@ export function InstallPrompt() {
                     borderRadius="16px"
                     p="16px"
                     zIndex="banner"
-                    boxShadow="0 8px 32px rgba(25, 118, 210, 0.35)"
+                    boxShadow="xl"
                 >
                     <Flex align="center" gap="12px">
-                        <Icon as={MdGetApp} boxSize="28px" />
+                        <Icon as={LuDownload} boxSize="28px" />
                         <Box flex="1">
                             <Text fontWeight="700" fontSize="sm">
                                 Instalar Casa da União
@@ -82,7 +77,7 @@ export function InstallPrompt() {
                                 Acesse mais rápido direto da sua tela inicial
                             </Text>
                         </Box>
-                        <Flex gap="4px">
+                        <Flex gap="4px" align="center">
                             <Box
                                 as="button"
                                 onClick={handleInstall}
@@ -105,8 +100,11 @@ export function InstallPrompt() {
                                 borderRadius="full"
                                 cursor="pointer"
                                 _hover={{ bg: "rgba(255,255,255,0.15)" }}
+                                display="flex"
+                                alignItems="center"
+                                justifyContent="center"
                             >
-                                <Icon as={MdClose} boxSize="18px" />
+                                <Icon as={LuX} boxSize="18px" />
                             </Box>
                         </Flex>
                     </Flex>

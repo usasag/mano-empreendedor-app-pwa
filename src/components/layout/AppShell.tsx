@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ml={{ base: 0, md: "240px" }}
                 pb={{ base: "80px", md: 0 }}
                 minH="100dvh"
-                bg="brand.bg"
+                bg="bg.canvas"
             >
                 {children}
             </Box>

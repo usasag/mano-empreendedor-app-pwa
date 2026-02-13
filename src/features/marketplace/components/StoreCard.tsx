@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Flex, Text, Icon, Image, Badge } from "@chakra-ui/react";
-import { MdStorefront, MdLocationOn, MdStar } from "react-icons/md";
+import { LuStore, LuMapPin, LuStar } from "react-icons/lu";
 import { Store } from "@/types/store";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -18,15 +18,15 @@ export function StoreCard({ store }: StoreCardProps) {
             <MotionBox
                 whileHover={{ y: -4, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" }}
                 transition={{ duration: 0.2 }}
-                bg="white"
+                bg="bg.surface"
                 borderRadius="20px"
                 overflow="hidden"
-                boxShadow="0 2px 12px rgba(0,0,0,0.06)"
+                boxShadow="card"
                 cursor="pointer"
                 position="relative"
             >
                 {/* Store Cover */}
-                <Box h="100px" bg={store.coverImage ? "transparent" : "gray.100"} position="relative">
+                <Box h="100px" bg={store.coverImage ? "transparent" : "bg.panel"} position="relative">
                     {store.coverImage ? (
                         <Image
                             src={store.coverImage}
@@ -37,7 +37,7 @@ export function StoreCard({ store }: StoreCardProps) {
                         />
                     ) : (
                         <Flex w="100%" h="100%" align="center" justify="center" bg="brand.primary">
-                            <Icon as={MdStorefront} boxSize="40px" color="white" opacity={0.5} />
+                            <Icon as={LuStore} boxSize="40px" color="white" opacity={0.5} />
                         </Flex>
                     )}
 
@@ -49,16 +49,16 @@ export function StoreCard({ store }: StoreCardProps) {
                         w="56px"
                         h="56px"
                         borderRadius="16px"
-                        bg="white"
+                        bg="bg.surface"
                         p="3px"
                         boxShadow="0 2px 8px rgba(0,0,0,0.15)"
                     >
-                        <Box w="100%" h="100%" borderRadius="13px" overflow="hidden" bg="gray.50">
+                        <Box w="100%" h="100%" borderRadius="13px" overflow="hidden" bg="bg.panel">
                             {store.logoImage ? (
                                 <Image src={store.logoImage} alt={store.name} w="100%" h="100%" objectFit="cover" />
                             ) : (
                                 <Flex w="100%" h="100%" align="center" justify="center">
-                                    <Icon as={MdStorefront} boxSize="24px" color="gray.400" />
+                                    <Icon as={LuStore} boxSize="24px" color="fg.muted" />
                                 </Flex>
                             )}
                         </Box>
@@ -68,19 +68,19 @@ export function StoreCard({ store }: StoreCardProps) {
                 <Box p="16px" pt="28px">
                     <Flex justify="space-between" align="start">
                         <Box>
-                            <Text fontWeight="700" fontSize="md" color="gray.800" lineClamp={1}>
+                            <Text fontWeight="700" fontSize="md" color="fg.default" lineClamp={1}>
                                 {store.name}
                             </Text>
                             <Flex align="center" gap="4px" mt="2px">
-                                <Icon as={MdLocationOn} boxSize="14px" color="gray.400" />
-                                <Text fontSize="xs" color="gray.500">
+                                <Icon as={LuMapPin} boxSize="14px" color="fg.muted" />
+                                <Text fontSize="xs" color="fg.muted">
                                     {store.region}
                                 </Text>
                             </Flex>
                         </Box>
                         {store.rating_avg > 0 && (
                             <Flex align="center" gap="2px" bg="orange.50" px="6px" py="2px" borderRadius="lg">
-                                <Icon as={MdStar} boxSize="14px" color="orange.400" />
+                                <Icon as={LuStar} boxSize="14px" color="orange.400" />
                                 <Text fontSize="xs" fontWeight="700" color="orange.600">
                                     {store.rating_avg.toFixed(1)}
                                 </Text>
@@ -89,7 +89,7 @@ export function StoreCard({ store }: StoreCardProps) {
                     </Flex>
 
                     {store.categories?.[0] && (
-                        <Badge mt="12px" colorScheme="blue" variant="subtle" borderRadius="full" px="8px">
+                        <Badge mt="12px" colorPalette="blue" variant="subtle" borderRadius="full" px="8px">
                             {store.categories[0]}
                         </Badge>
                     )}

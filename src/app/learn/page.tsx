@@ -2,11 +2,12 @@
 
 import { Box, Flex, Text, Icon, SimpleGrid, Spinner, Button } from "@chakra-ui/react";
 import { motion } from "framer-motion";
-import { MdMenuBook, MdSchool } from "react-icons/md";
+import { LuBookOpen, LuGraduationCap } from "react-icons/lu";
 import { useLearnStore } from "@/features/learn/store";
 import { useAuthStore } from "@/features/auth/store";
 import { useEffect, useState } from "react";
 import { CourseCard } from "@/features/learn/components/CourseCard";
+import { Course, Enrollment } from "@/types/course";
 
 const MotionBox = motion.create(Box);
 
@@ -21,6 +22,7 @@ export default function LearnPage() {
         courses,
         userEnrollments,
         loadingCourses,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         loadingEnrollment,
         fetchCourses,
         fetchUserEnrollments
@@ -41,12 +43,12 @@ export default function LearnPage() {
     const myCourses = userEnrollments.map(enrollment => {
         const course = courses.find(c => c.id === enrollment.courseId);
         return course ? { course, enrollment } : null;
-    }).filter(Boolean) as { course: any, enrollment: any }[];
+    }).filter(Boolean) as { course: Course, enrollment: Enrollment }[];
 
     return (
         <Box pb="100px">
             {/* Header */}
-            <Box px={{ base: "20px", md: "40px" }} pt={{ base: "24px", md: "32px" }} bg="brand.primary" pb="60px" borderRadius="0 0 32px 32px" mb="-30px">
+            <Box px={{ base: "20px", md: "40px" }} pt={{ base: "24px", md: "32px" }} bg="brand.secondary" pb="60px" borderRadius="0 0 32px 32px" mb="-30px">
                 <MotionBox {...fadeInUp}>
                     <Text fontSize="2xl" fontWeight="800" color="white">
                         Aprender
@@ -60,13 +62,13 @@ export default function LearnPage() {
             <Box px={{ base: "16px", md: "40px" }}>
                 {/* Tabs (only if logged in) */}
                 {user && (
-                    <Flex bg="white" p={1} borderRadius="xl" boxShadow="sm" mb={6} width="fit-content" mx="auto" mt="-20px" position="relative" zIndex={2}>
+                    <Flex bg="bg.surface" p={1} borderRadius="xl" boxShadow="sm" mb={6} width="fit-content" mx="auto" mt="-20px" position="relative" zIndex={2}>
                         <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => setActiveTab("all")}
-                            bg={activeTab === "all" ? "brand.primary.50" : "transparent"}
-                            color={activeTab === "all" ? "brand.primary" : "gray.500"}
+                            bg={activeTab === "all" ? "brand.secondary/10" : "transparent"}
+                            color={activeTab === "all" ? "brand.secondary" : "fg.muted"}
                             fontWeight={activeTab === "all" ? "bold" : "medium"}
                             borderRadius="lg"
                         >
@@ -76,8 +78,8 @@ export default function LearnPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => setActiveTab("my")}
-                            bg={activeTab === "my" ? "brand.primary.50" : "transparent"}
-                            color={activeTab === "my" ? "brand.primary" : "gray.500"}
+                            bg={activeTab === "my" ? "brand.secondary/10" : "transparent"}
+                            color={activeTab === "my" ? "brand.secondary" : "fg.muted"}
                             fontWeight={activeTab === "my" ? "bold" : "medium"}
                             borderRadius="lg"
                         >
@@ -89,18 +91,18 @@ export default function LearnPage() {
                 {/* Content */}
                 {loadingCourses ? (
                     <Flex justify="center" py={20}>
-                        <Spinner color="brand.primary" size="xl" />
+                        <Spinner color="brand.secondary" size="xl" />
                     </Flex>
                 ) : (
                     <Box mt={user ? 0 : "-20px"} position="relative" zIndex={1}>
                         {activeTab === "all" ? (
                             <Box>
                                 <Flex align="center" gap={2} mb={4}>
-                                    <Icon as={MdMenuBook} color="brand.primary" />
-                                    <Text fontWeight="bold" fontSize="lg">Cursos Disponíveis ({courses.length})</Text>
+                                    <Icon as={LuBookOpen} color="brand.secondary" />
+                                    <Text fontWeight="bold" fontSize="lg" color="fg.default">Cursos Disponíveis ({courses.length})</Text>
                                 </Flex>
                                 {courses.length === 0 ? (
-                                    <Text color="gray.500" textAlign="center" py={10}>Nenhum curso disponível no momento.</Text>
+                                    <Text color="fg.muted" textAlign="center" py={10}>Nenhum curso disponível no momento.</Text>
                                 ) : (
                                     <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
                                         {courses.map((course) => {
@@ -115,12 +117,12 @@ export default function LearnPage() {
                         ) : (
                             <Box>
                                 <Flex align="center" gap={2} mb={4}>
-                                    <Icon as={MdSchool} color="brand.primary" />
-                                    <Text fontWeight="bold" fontSize="lg">Continuar Aprendendo</Text>
+                                    <Icon as={LuGraduationCap} color="brand.secondary" />
+                                    <Text fontWeight="bold" fontSize="lg" color="fg.default">Continuar Aprendendo</Text>
                                 </Flex>
                                 {myCourses.length === 0 ? (
-                                    <Box textAlign="center" py={10} bg="white" borderRadius="xl" border="1px dashed" borderColor="gray.200">
-                                        <Text color="gray.500" mb={2}>Você ainda não se matriculou em nenhum curso.</Text>
+                                    <Box textAlign="center" py={10} bg="bg.surface" borderRadius="xl" border="1px dashed" borderColor="border.default">
+                                        <Text color="fg.muted" mb={2}>Você ainda não se matriculou em nenhum curso.</Text>
                                         <Button variant="outline" size="sm" onClick={() => setActiveTab("all")}>
                                             Ver cursos disponíveis
                                         </Button>

@@ -3,16 +3,16 @@
 import { Box, Flex, Text, Icon } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
-    MdPerson,
-    MdStorefront,
-    MdMenuBook,
-    MdSettings,
-    MdLogout,
-    MdChevronRight,
-    MdLocationOn,
-    MdStar,
-    MdEdit,
-} from "react-icons/md";
+    LuUser,
+    LuStore,
+    LuBookOpen,
+    LuSettings,
+    LuLogOut,
+    LuChevronRight,
+    LuMapPin,
+    LuStar,
+    LuPencil,
+} from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -42,10 +42,10 @@ function MenuItem({ icon, label, desc, color, onClick }: MenuItemProps) {
             px="16px"
             py="14px"
             borderRadius="16px"
-            bg="white"
+            bg="bg.surface"
             cursor="pointer"
             transition="all 0.15s"
-            _hover={{ bg: "gray.50" }}
+            _hover={{ bg: "bg.panel" }}
             onClick={onClick}
             textAlign="left"
             aria-label={label}
@@ -62,14 +62,14 @@ function MenuItem({ icon, label, desc, color, onClick }: MenuItemProps) {
                 <Icon as={icon} boxSize="22px" color={color} aria-hidden="true" />
             </Flex>
             <Box flex="1">
-                <Text fontWeight="600" fontSize="sm" color="gray.800">
+                <Text fontWeight="600" fontSize="sm" color="fg.default">
                     {label}
                 </Text>
-                <Text fontSize="xs" color="gray.500">
+                <Text fontSize="xs" color="fg.muted">
                     {desc}
                 </Text>
             </Box>
-            <Icon as={MdChevronRight} boxSize="20px" color="gray.300" aria-hidden="true" />
+            <Icon as={LuChevronRight} boxSize="20px" color="fg.muted" aria-hidden="true" />
         </Flex>
     );
 }
@@ -104,7 +104,7 @@ export default function ProfilePage() {
             {/* Profile Header */}
             <MotionBox
                 {...fadeInUp}
-                bg="linear-gradient(135deg, #1976D2 0%, #1565C0 60%, #00ACC1 100%)"
+                bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 60%, #14B8A6 100%)"
                 px={{ base: "20px", md: "40px" }}
                 pt={{ base: "32px", md: "40px" }}
                 pb="60px"
@@ -125,7 +125,7 @@ export default function ProfilePage() {
                         _hover={{ bg: "rgba(255,255,255,0.25)" }}
                         aria-label="Editar perfil"
                     >
-                        <Icon as={MdEdit} boxSize="20px" aria-hidden="true" />
+                        <Icon as={LuPencil} boxSize="20px" aria-hidden="true" />
                     </Box>
                 </Flex>
 
@@ -153,7 +153,7 @@ export default function ProfilePage() {
                                 }}
                             />
                         ) : (
-                            <Icon as={MdPerson} boxSize="32px" opacity={0.8} aria-hidden="true" />
+                            <Icon as={LuUser} boxSize="32px" opacity={0.8} aria-hidden="true" />
                         )}
                     </Flex>
 
@@ -166,7 +166,7 @@ export default function ProfilePage() {
                         </Text>
                         {regionText && (
                             <Flex align="center" gap="4px" mt="4px">
-                                <Icon as={MdLocationOn} boxSize="14px" opacity={0.7} aria-hidden="true" />
+                                <Icon as={LuMapPin} boxSize="14px" opacity={0.7} aria-hidden="true" />
                                 <Text fontSize="xs" opacity={0.7}>
                                     {regionText}
                                     {nucleoText ? ` · ${nucleoText}` : ""}
@@ -182,30 +182,30 @@ export default function ProfilePage() {
                 <MotionBox
                     {...fadeInUp}
                     transition={{ delay: 0.1 }}
-                    bg="white"
+                    bg="bg.surface"
                     borderRadius="20px"
-                    boxShadow="0 4px 20px rgba(0,0,0,0.06)"
+                    boxShadow="card"
                     p="16px"
                     role="region"
                     aria-label="Estatísticas do perfil"
                 >
                     <Flex justify="space-around">
                         <Flex direction="column" align="center" gap="4px">
-                            <Icon as={MdStorefront} boxSize="24px" color="brand.primary" aria-hidden="true" />
-                            <Text fontWeight="800" fontSize="lg" color="gray.800">0</Text>
-                            <Text fontSize="xs" color="gray.500">Compras</Text>
+                            <Icon as={LuStore} boxSize="24px" color="brand.primary" aria-hidden="true" />
+                            <Text fontWeight="800" fontSize="lg" color="fg.default">0</Text>
+                            <Text fontSize="xs" color="fg.muted">Compras</Text>
                         </Flex>
-                        <Box w="1px" bg="gray.100" aria-hidden="true" />
+                        <Box w="1px" bg="border.default" aria-hidden="true" />
                         <Flex direction="column" align="center" gap="4px">
-                            <Icon as={MdMenuBook} boxSize="24px" color="brand.secondary" aria-hidden="true" />
-                            <Text fontWeight="800" fontSize="lg" color="gray.800">0</Text>
-                            <Text fontSize="xs" color="gray.500">Cursos</Text>
+                            <Icon as={LuBookOpen} boxSize="24px" color="brand.secondary" aria-hidden="true" />
+                            <Text fontWeight="800" fontSize="lg" color="fg.default">0</Text>
+                            <Text fontSize="xs" color="fg.muted">Cursos</Text>
                         </Flex>
-                        <Box w="1px" bg="gray.100" aria-hidden="true" />
+                        <Box w="1px" bg="border.default" aria-hidden="true" />
                         <Flex direction="column" align="center" gap="4px">
-                            <Icon as={MdStar} boxSize="24px" color="#FF9800" aria-hidden="true" />
-                            <Text fontWeight="800" fontSize="lg" color="gray.800">0</Text>
-                            <Text fontSize="xs" color="gray.500">Badges</Text>
+                            <Icon as={LuStar} boxSize="24px" color="#F59E0B" aria-hidden="true" />
+                            <Text fontWeight="800" fontSize="lg" color="fg.default">0</Text>
+                            <Text fontSize="xs" color="fg.muted">Badges</Text>
                         </Flex>
                     </Flex>
                 </MotionBox>
@@ -214,48 +214,48 @@ export default function ProfilePage() {
             {/* Menu Items */}
             <Box px={{ base: "16px", md: "40px" }} mt="20px" pb="32px">
                 <MotionBox {...fadeInUp} transition={{ delay: 0.2 }}>
-                    <Text as="h2" fontSize="xs" fontWeight="600" color="gray.400" textTransform="uppercase" mb="10px" ml="4px">
+                    <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
                         Conta
                     </Text>
                     <Flex direction="column" gap="6px" role="list">
                         <Box role="listitem">
                             <MenuItem
-                                icon={MdPerson}
+                                icon={LuUser}
                                 label="Dados pessoais"
                                 desc="Editar nome, email e foto"
-                                color="#1976D2"
+                                color="#3B82F6"
                             />
                         </Box>
                         <Box role="listitem">
                             <MenuItem
-                                icon={MdLocationOn}
+                                icon={LuMapPin}
                                 label="Região e Núcleo"
                                 desc={regionDesc}
-                                color="#00ACC1"
+                                color="#14B8A6"
                             />
                         </Box>
                         <Box role="listitem">
                             <MenuItem
-                                icon={MdSettings}
+                                icon={LuSettings}
                                 label="Configurações"
                                 desc="Notificações e preferências"
-                                color="#757575"
+                                color="#6B7280"
                             />
                         </Box>
                     </Flex>
                 </MotionBox>
 
                 <MotionBox {...fadeInUp} transition={{ delay: 0.3 }} mt="20px">
-                    <Text as="h2" fontSize="xs" fontWeight="600" color="gray.400" textTransform="uppercase" mb="10px" ml="4px">
+                    <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
                         Ações
                     </Text>
                     <Flex direction="column" gap="6px" role="list">
                         <Box role="listitem">
                             <MenuItem
-                                icon={MdLogout}
+                                icon={LuLogOut}
                                 label="Sair"
                                 desc="Encerrar sessão"
-                                color="#F44336"
+                                color="#EF4444"
                                 onClick={handleSignOut}
                             />
                         </Box>
