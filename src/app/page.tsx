@@ -55,7 +55,7 @@ export default function HomePage() {
         transition={{ duration: 0.6 }}
         bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 60%, #14B8A6 100%)" // Updated gradient
         color="white"
-        px={{ base: "20px", md: "40px" }}
+        px={{ base: "20px", md: "32px" }}
         pt={{ base: "40px", md: "60px" }}
         pb={{ base: "48px", md: "60px" }}
         borderRadius={{ base: "0 0 28px 28px", md: "0 0 32px 32px" }}
@@ -114,7 +114,7 @@ export default function HomePage() {
       </MotionBox>
 
       {/* Quick Actions */}
-      <Box px={{ base: "16px", md: "40px" }} mt="-24px" position="relative" zIndex={1}>
+      <Box px={{ base: "16px", md: "0" }} mt="-24px" position="relative" zIndex={1}>
         <SimpleGrid columns={{ base: 1, sm: 2 }} gap="14px">
           {quickActions.map((action, i) => (
             <Link key={action.href} href={action.href}>
@@ -164,7 +164,7 @@ export default function HomePage() {
       </Box>
 
       {/* Stats */}
-      <Box px={{ base: "16px", md: "40px" }} mt="28px">
+      <Box px={{ base: "16px", md: "0" }} mt="28px">
         <MotionBox {...fadeInUp} transition={{ delay: 0.4 }}>
           <Flex align="center" gap="8px" mb="16px">
             <Icon as={LuTrendingUp} boxSize="20px" color="brand.primary" aria-hidden="true" />
@@ -205,7 +205,7 @@ export default function HomePage() {
       </Box>
 
       {/* Featured section placeholder */}
-      <Box px={{ base: "16px", md: "40px" }} mt="28px" mb="32px">
+      <Box px={{ base: "16px", md: "0" }} mt="28px" mb="32px">
         <MotionBox
           {...fadeInUp}
           transition={{ delay: 0.7 }}

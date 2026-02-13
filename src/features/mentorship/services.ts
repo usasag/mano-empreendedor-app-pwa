@@ -23,7 +23,7 @@ const REQUESTS_COLLECTION = "mentorship_requests";
 
 export const createMentorProfile = async (
     userId: string,
-    data: Omit<MentorProfile, "id" | "createdAt" | "updatedAt" | "isActive">
+    data: Omit<MentorProfile, "id" | "userId" | "createdAt" | "updatedAt" | "isActive">
 ): Promise<void> => {
     const mentorData = {
         ...data,

@@ -142,3 +142,18 @@ feature-name/
 - **Hosting**: Configured to serve `.next` directory (see `firebase.json`)
 - **Location**: `southamerica-east1` (Brazil region)
 - **Auth**: Email/password + Google Sign-In enabled
+
+## Development Scripts
+
+### Seeding Mock Data
+
+```bash
+npm run seed    # Populate Firestore with sample data (users, stores, products, courses)
+```
+
+The seed script (`scripts/seed-data.ts`) creates:
+- 3 sample users (entrepreneurs + mentor)
+- 2 stores with products
+- 3 courses with modules
+
+Customize mock data by editing `scripts/seed-data.ts`.

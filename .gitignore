@@ -1,6 +1,6 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
+# dependencies (npm install)
 /node_modules
 /.pnp
 .pnp.*
@@ -13,22 +13,48 @@
 # testing
 /coverage
 
+# firebase
+.firebase
+firebase-debug.log
+
+# github
+.github
+
 # next.js
 /.next/
 /out/
 
-# production
+# production / build
 /build
+/dist
 
-# misc
-.DS_Store
-*.pem
+# cache
+.cache
+.eslintcache
+.stylelintcache
+*.cache
+
+# temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.tmp/
+tmp/
+temp/
 
 # debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+
+# misc
+.DS_Store
+*.pem
+Thumbs.db
+Desktop.ini
 
 # env files (can opt-in for committing if needed)
 .env*

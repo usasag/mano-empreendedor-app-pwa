@@ -25,4 +25,5 @@ const app = initAdmin();
 
 export const adminAuth = getAuth(app);
 export const adminDb = getFirestore(app);
+export { app as adminApp };
 export default app;

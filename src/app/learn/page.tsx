@@ -48,7 +48,7 @@ export default function LearnPage() {
     return (
         <Box pb="100px">
             {/* Header */}
-            <Box px={{ base: "20px", md: "40px" }} pt={{ base: "24px", md: "32px" }} bg="brand.secondary" pb="60px" borderRadius="0 0 32px 32px" mb="-30px">
+            <Box px={{ base: "20px", md: "0" }} pt={{ base: "24px", md: "32px" }} bg="brand.secondary" pb="60px" borderRadius="0 0 32px 32px" mb="-30px">
                 <MotionBox {...fadeInUp}>
                     <Text fontSize="2xl" fontWeight="800" color="white">
                         Aprender
@@ -59,7 +59,7 @@ export default function LearnPage() {
                 </MotionBox>
             </Box>
 
-            <Box px={{ base: "16px", md: "40px" }}>
+            <Box px={{ base: "16px", md: "0" }}>
                 {/* Tabs (only if logged in) */}
                 {user && (
                     <Flex bg="bg.surface" p={1} borderRadius="xl" boxShadow="sm" mb={6} width="fit-content" mx="auto" mt="-20px" position="relative" zIndex={2}>

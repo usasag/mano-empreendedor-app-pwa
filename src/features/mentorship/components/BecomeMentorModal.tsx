@@ -73,7 +73,7 @@ export const BecomeMentorModal = ({
                 expertise: formData.expertise.split(",").map((s) => s.trim()).filter(Boolean),
                 yearsOfExperience: formData.yearsOfExperience,
                 availability: formData.availability,
-                linkedinUrl: formData.linkedinUrl || undefined,
+                linkedin: formData.linkedinUrl || undefined,
             });
 
             toaster.create({

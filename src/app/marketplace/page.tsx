@@ -35,7 +35,7 @@ export default function MarketplacePage() {
     return (
         <Box pb="100px">
             {/* Header */}
-            <Box bg="brand.primary" pt="24px" pb="60px" px="16px" borderBottomRadius="30px">
+            <Box bg="brand.primary" pt="24px" pb="60px" px={{ base: "16px", md: "0" }} borderBottomRadius="30px">
                 <Container maxW="container.lg">
                     <Flex justify="space-between" align="center" mb="16px">
                         <Heading color="white" fontSize="2xl">

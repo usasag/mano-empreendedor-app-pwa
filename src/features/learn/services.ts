@@ -13,10 +13,9 @@ import {
     arrayUnion,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Course, Enrollment, Lesson } from "@/types/course";
+import { Course, Enrollment, CourseModule, Lesson } from "@/types/course";
 
 const COURSES_COLLECTION = "courses";
-const ENROLLMENTS_COLLECTION = "enrollments";
 
 // --- Course Services ---
 
@@ -42,12 +41,23 @@ export const getCourse = async (courseId: string): Promise<Course | null> => {
     return null;
 };
 
+export const getCourseModules = async (courseId: string): Promise<CourseModule[]> => {
+    const q = query(
+        collection(db, COURSES_COLLECTION, courseId, "modules"),
+        orderBy("order", "asc")
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as CourseModule[];
+};
+
 // --- Enrollment Services ---
 
 export const getEnrollment = async (userId: string, courseId: string): Promise<Enrollment | null> => {
-    // Composite key for easy lookup: userId_courseId
     const enrollmentId = `${userId}_${courseId}`;
-    const docRef = doc(db, ENROLLMENTS_COLLECTION, enrollmentId);
+    const docRef = doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId);
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
@@ -63,13 +73,12 @@ export const enrollCourse = async (userId: string, courseId: string): Promise<vo
         courseId,
         progress: 0,
         completed_lessons: [],
-        enrolledAt: new Date(), // Firestore converts JS Date to Timestamp
+        enrolledAt: new Date(),
         lastAccessedAt: new Date(),
     };
 
-    await setDoc(doc(db, ENROLLMENTS_COLLECTION, enrollmentId), enrollmentData);
+    await setDoc(doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId), enrollmentData);
 
-    // Increment enrollment count on the course
     const courseRef = doc(db, COURSES_COLLECTION, courseId);
     await updateDoc(courseRef, {
         enrollmentCount: increment(1),
@@ -83,7 +92,7 @@ export const updateLessonProgress = async (
     totalLessons: number
 ): Promise<void> => {
     const enrollmentId = `${userId}_${courseId}`;
-    const enrollmentRef = doc(db, ENROLLMENTS_COLLECTION, enrollmentId);
+    const enrollmentRef = doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId);
     const enrollmentSnap = await getDoc(enrollmentRef);
 
     if (!enrollmentSnap.exists()) return;
@@ -101,7 +110,6 @@ export const updateLessonProgress = async (
             lastAccessedAt: serverTimestamp(),
         });
     } else {
-        // Just update last accessed
         await updateDoc(enrollmentRef, {
             lastAccessedAt: serverTimestamp(),
         });
@@ -109,13 +117,17 @@ export const updateLessonProgress = async (
 };
 
 export const getUserEnrollments = async (userId: string): Promise<Enrollment[]> => {
-    const q = query(
-        collection(db, ENROLLMENTS_COLLECTION),
-        where("userId", "==", userId)
-    );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Enrollment[];
+    const coursesSnap = await getDocs(collection(db, COURSES_COLLECTION));
+    const enrollments: Enrollment[] = [];
+
+    for (const courseDoc of coursesSnap.docs) {
+        const enrollmentId = `${userId}_${courseDoc.id}`;
+        const docRef = doc(db, COURSES_COLLECTION, courseDoc.id, "enrollments", enrollmentId);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            enrollments.push({ id: docSnap.id, ...docSnap.data() } as Enrollment);
+        }
+    }
+
+    return enrollments;
 };

@@ -139,8 +139,7 @@ export const getProduct = async (productId: string): Promise<Product | null> => 
 
 export const listStoreProducts = async (storeId: string): Promise<Product[]> => {
     const q = query(
-        collection(db, PRODUCTS_COLLECTION),
-        where("storeId", "==", storeId),
+        collection(db, STORES_COLLECTION, storeId, 'products'),
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
@@ -151,15 +150,28 @@ export const listStoreProducts = async (storeId: string): Promise<Product[]> => 
 };
 
 export const listAllProducts = async (limitCount: number = 20): Promise<Product[]> => {
-    const q = query(
-        collection(db, PRODUCTS_COLLECTION),
-        where("status", "==", "approved"),
-        orderBy("createdAt", "desc"),
-        limit(limitCount)
-    );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Product[];
+    const storesSnap = await getDocs(collection(db, STORES_COLLECTION));
+    const allProducts: Product[] = [];
+    
+    for (const storeDoc of storesSnap.docs) {
+        const productsSnap = await getDocs(
+            query(
+                collection(db, STORES_COLLECTION, storeDoc.id, 'products'),
+                where("status", "==", "approved"),
+                orderBy("createdAt", "desc"),
+                limit(limitCount)
+            )
+        );
+        productsSnap.docs.forEach(doc => {
+            allProducts.push({ id: doc.id, ...doc.data() } as Product);
+        });
+    }
+    
+    allProducts.sort((a, b) => {
+        const dateA = a.createdAt instanceof Date ? a.createdAt.getTime() : 0;
+        const dateB = b.createdAt instanceof Date ? b.createdAt.getTime() : 0;
+        return dateB - dateA;
+    });
+    
+    return allProducts.slice(0, limitCount);
 };

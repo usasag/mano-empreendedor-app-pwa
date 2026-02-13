@@ -11,3 +11,8 @@ export {
     type Quiz,
     type QuizQuestion,
 } from "./course";
+export {
+    type MentorshipStatus,
+    type MentorProfile,
+    type MentorshipRequest,
+} from "./mentorship";

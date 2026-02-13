@@ -1,22 +1,20 @@
 {
   "firestore": {
     "database": "(default)",
-    "location": "southamerica-east1",
+    "location": "us-central1",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
-    "public": ".next",
+    "source": ".",
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
     ],
-    "rewrites": [
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
+    "responseHeader": [
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains"
     ]
   },
   "auth": {
