@@ -12,7 +12,7 @@ import {
     Spinner,
     Button,
 } from "@chakra-ui/react";
-import { MdSearch, MdStorefront, MdShoppingBag } from "react-icons/md";
+import { LuSearch, LuStore, LuShoppingBag } from "react-icons/lu";
 import { useMarketplaceStore } from "@/features/marketplace/store";
 import { useEffect, useState } from "react";
 import { StoreCard } from "@/features/marketplace/components/StoreCard";
@@ -48,20 +48,21 @@ export default function MarketplacePage() {
                                 color="white"
                                 _hover={{ bg: "whiteAlpha.300" }}
                             >
-                                <Icon as={MdStorefront} mr={2} />
+                                <Icon as={LuStore} mr={2} />
                                 Minha Loja
                             </Button>
                         </Link>
                     </Flex>
 
-                    <Flex bg="white" borderRadius="full" align="center" px={4} h="48px">
-                        <Icon as={MdSearch} color="gray.300" boxSize="20px" mr={2} />
+                    <Flex bg="bg.surface" borderRadius="full" align="center" px={4} h="48px">
+                        <Icon as={LuSearch} color="fg.muted" boxSize="20px" mr={2} />
                         <Input
                             placeholder="Buscar lojas ou produtos..."
                             variant="flushed"
                             h="100%"
                             border="none"
                             _focusVisible={{ outline: "none" }}
+                            color="fg.default"
                         />
                     </Flex>
                 </Container>
@@ -73,29 +74,29 @@ export default function MarketplacePage() {
                         <Spinner color="brand.primary" size="xl" />
                     </Flex>
                 ) : (
-                    <Box bg="white" borderRadius="xl" boxShadow="sm" overflow="hidden" minH="500px">
+                    <Box bg="bg.surface" borderRadius="xl" boxShadow="card" overflow="hidden" minH="500px">
                         {/* Custom Tabs */}
-                        <Flex borderBottom="1px solid" borderColor="gray.100" p={2}>
+                        <Flex borderBottom="1px solid" borderColor="border.default" p={2}>
                             <Button
                                 flex={1}
                                 variant="ghost"
-                                color={activeTab === "stores" ? "brand.primary" : "gray.500"}
-                                bg={activeTab === "stores" ? "blue.50" : "transparent"}
+                                color={activeTab === "stores" ? "brand.primary" : "fg.muted"}
+                                bg={activeTab === "stores" ? "brand.primary/10" : "transparent"}
                                 borderRadius="lg"
                                 onClick={() => setActiveTab("stores")}
                             >
-                                <Icon as={MdStorefront} mr={2} />
+                                <Icon as={LuStore} mr={2} />
                                 Lojas
                             </Button>
                             <Button
                                 flex={1}
                                 variant="ghost"
-                                color={activeTab === "products" ? "brand.primary" : "gray.500"}
-                                bg={activeTab === "products" ? "blue.50" : "transparent"}
+                                color={activeTab === "products" ? "brand.primary" : "fg.muted"}
+                                bg={activeTab === "products" ? "brand.primary/10" : "transparent"}
                                 borderRadius="lg"
                                 onClick={() => setActiveTab("products")}
                             >
-                                <Icon as={MdShoppingBag} mr={2} />
+                                <Icon as={LuShoppingBag} mr={2} />
                                 Produtos
                             </Button>
                         </Flex>
@@ -110,8 +111,8 @@ export default function MarketplacePage() {
                                             ))}
                                         </SimpleGrid>
                                     ) : (
-                                        <Flex direction="column" align="center" py={10} color="gray.500">
-                                            <Icon as={MdStorefront} boxSize="48px" mb={4} opacity={0.5} />
+                                        <Flex direction="column" align="center" py={10} color="fg.muted">
+                                            <Icon as={LuStore} boxSize="48px" mb={4} opacity={0.5} />
                                             <Text>Nenhuma loja encontrada.</Text>
                                         </Flex>
                                     )}
@@ -129,8 +130,8 @@ export default function MarketplacePage() {
                                             ))}
                                         </SimpleGrid>
                                     ) : (
-                                        <Flex direction="column" align="center" py={10} color="gray.500">
-                                            <Icon as={MdShoppingBag} boxSize="48px" mb={4} opacity={0.5} />
+                                        <Flex direction="column" align="center" py={10} color="fg.muted">
+                                            <Icon as={LuShoppingBag} boxSize="48px" mb={4} opacity={0.5} />
                                             <Text>Nenhum produto encontrado.</Text>
                                         </Flex>
                                     )}

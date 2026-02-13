@@ -116,19 +116,19 @@ export function StoreForm({ initialData }: StoreFormProps) {
             <Box>
                 <Text fontWeight="medium" mb={2}>Nome da Loja</Text>
                 <Input {...register("name")} placeholder="Ex: Artesanatos da Maria" />
-                {errors.name && <Text color="red.500" fontSize="sm" mt={1}>{errors.name.message}</Text>}
+                {errors.name && <Text color="error" fontSize="sm" mt={1}>{errors.name.message}</Text>}
             </Box>
 
             <Box>
                 <Text fontWeight="medium" mb={2}>Descrição</Text>
                 <Textarea {...register("description")} placeholder="Descreva sua loja..." rows={4} />
-                {errors.description && <Text color="red.500" fontSize="sm" mt={1}>{errors.description.message}</Text>}
+                {errors.description && <Text color="error" fontSize="sm" mt={1}>{errors.description.message}</Text>}
             </Box>
 
             <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
                 <Box>
                     <Text fontWeight="medium" mb={2}>Região</Text>
-                    <Box border="1px solid" borderColor="gray.200" borderRadius="md" px={3} py={2}>
+                    <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
                         <select
                             {...register("region")}
                             style={{ width: "100%", outline: "none", background: "transparent" }}
@@ -141,12 +141,12 @@ export function StoreForm({ initialData }: StoreFormProps) {
                             ))}
                         </select>
                     </Box>
-                    {errors.region && <Text color="red.500" fontSize="sm" mt={1}>{errors.region.message}</Text>}
+                    {errors.region && <Text color="error" fontSize="sm" mt={1}>{errors.region.message}</Text>}
                 </Box>
 
                 <Box>
                     <Text fontWeight="medium" mb={2}>Categoria Principal</Text>
-                    <Box border="1px solid" borderColor="gray.200" borderRadius="md" px={3} py={2}>
+                    <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
                         <select
                             {...register("categories")}
                             style={{ width: "100%", outline: "none", background: "transparent" }}
@@ -159,7 +159,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                             ))}
                         </select>
                     </Box>
-                    {errors.categories && <Text color="red.500" fontSize="sm" mt={1}>{errors.categories.message}</Text>}
+                    {errors.categories && <Text color="error" fontSize="sm" mt={1}>{errors.categories.message}</Text>}
                 </Box>
             </SimpleGrid>
 

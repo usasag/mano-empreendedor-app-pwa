@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { MdEmail, MdLock, MdVisibility, MdVisibilityOff } from "react-icons/md";
+import { LuMail, LuLock, LuEye, LuEyeOff } from "react-icons/lu";
 import { FcGoogle } from "react-icons/fc";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster, Toaster } from "@/components/ui/toaster";
@@ -62,7 +62,7 @@ export default function LoginPage() {
     return (
         <Box
             minH="100dvh"
-            bg="linear-gradient(180deg, #1976D2 0%, #1565C0 45%, #F8F9FA 45.1%)"
+            bg="linear-gradient(180deg, #3B82F6 0%, #2563EB 45%, var(--chakra-colors-bg-canvas) 45.1%)"
             display="flex"
             flexDirection="column"
         >
@@ -94,17 +94,17 @@ export default function LoginPage() {
                 mx="auto"
                 w="calc(100% - 32px)"
                 maxW="420px"
-                bg="white"
+                bg="bg.surface"
                 borderRadius="24px"
                 p="28px"
-                boxShadow="0 8px 40px rgba(0,0,0,0.10)"
+                boxShadow="elevated"
                 flex="1"
                 mb="40px"
             >
-                <Text fontSize="xl" fontWeight="800" color="gray.800" mb="4px">
+                <Text fontSize="xl" fontWeight="800" color="fg.default" mb="4px">
                     Entrar
                 </Text>
-                <Text fontSize="sm" color="gray.500" mb="24px">
+                <Text fontSize="sm" color="fg.muted" mb="24px">
                     Acesse sua conta para continuar
                 </Text>
 
@@ -114,15 +114,15 @@ export default function LoginPage() {
                         <Box>
                             <Flex
                                 align="center"
-                                bg="gray.50"
+                                bg="bg.panel"
                                 borderRadius="14px"
                                 border="1.5px solid"
-                                borderColor={errors.email ? "red.400" : "gray.100"}
+                                borderColor={errors.email ? "error" : "border.default"}
                                 px="14px"
                                 transition="border-color 0.2s"
                                 _focusWithin={{ borderColor: "brand.primary" }}
                             >
-                                <Icon as={MdEmail} boxSize="20px" color="gray.400" mr="10px" />
+                                <Icon as={LuMail} boxSize="20px" color="fg.muted" mr="10px" />
                                 <Input
                                     {...register("email")}
                                     type="email"
@@ -133,11 +133,12 @@ export default function LoginPage() {
                                     px="0"
                                     fontSize="md"
                                     _focus={{ outline: "none", boxShadow: "none" }}
-                                    _placeholder={{ color: "gray.400" }}
+                                    _placeholder={{ color: "fg.muted" }}
+                                    color="fg.default"
                                 />
                             </Flex>
                             {errors.email && (
-                                <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                <Text fontSize="xs" color="error" mt="4px" ml="4px">
                                     {errors.email.message}
                                 </Text>
                             )}
@@ -147,15 +148,15 @@ export default function LoginPage() {
                         <Box>
                             <Flex
                                 align="center"
-                                bg="gray.50"
+                                bg="bg.panel"
                                 borderRadius="14px"
                                 border="1.5px solid"
-                                borderColor={errors.password ? "red.400" : "gray.100"}
+                                borderColor={errors.password ? "error" : "border.default"}
                                 px="14px"
                                 transition="border-color 0.2s"
                                 _focusWithin={{ borderColor: "brand.primary" }}
                             >
-                                <Icon as={MdLock} boxSize="20px" color="gray.400" mr="10px" />
+                                <Icon as={LuLock} boxSize="20px" color="fg.muted" mr="10px" />
                                 <Input
                                     {...register("password")}
                                     type={showPassword ? "text" : "password"}
@@ -167,7 +168,8 @@ export default function LoginPage() {
                                     fontSize="md"
                                     flex="1"
                                     _focus={{ outline: "none", boxShadow: "none" }}
-                                    _placeholder={{ color: "gray.400" }}
+                                    _placeholder={{ color: "fg.muted" }}
+                                    color="fg.default"
                                 />
                                 <Button
                                     variant="ghost"
@@ -178,14 +180,14 @@ export default function LoginPage() {
                                     minW="auto"
                                 >
                                     <Icon
-                                        as={showPassword ? MdVisibilityOff : MdVisibility}
+                                        as={showPassword ? LuEyeOff : LuEye}
                                         boxSize="20px"
-                                        color="gray.400"
+                                        color="fg.muted"
                                     />
                                 </Button>
                             </Flex>
                             {errors.password && (
-                                <Text fontSize="xs" color="red.500" mt="4px" ml="4px">
+                                <Text fontSize="xs" color="error" mt="4px" ml="4px">
                                     {errors.password.message}
                                 </Text>
                             )}
@@ -209,7 +211,7 @@ export default function LoginPage() {
                         <Button
                             type="submit"
                             w="100%"
-                            bg="linear-gradient(135deg, #1976D2 0%, #2196F3 100%)"
+                            bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)"
                             color="white"
                             py="15px"
                             borderRadius="14px"
@@ -225,11 +227,11 @@ export default function LoginPage() {
 
                         {/* Divider */}
                         <Flex align="center" gap="12px" my="4px">
-                            <Box flex="1" h="1px" bg="gray.200" />
-                            <Text fontSize="xs" color="gray.400" fontWeight="500">
+                            <Box flex="1" h="1px" bg="border.default" />
+                            <Text fontSize="xs" color="fg.muted" fontWeight="500">
                                 ou continue com
                             </Text>
-                            <Box flex="1" h="1px" bg="gray.200" />
+                            <Box flex="1" h="1px" bg="border.default" />
                         </Flex>
 
                         {/* Google */}
@@ -237,18 +239,18 @@ export default function LoginPage() {
                             type="button"
                             onClick={handleGoogleSignIn}
                             w="100%"
-                            bg="white"
+                            bg="bg.surface"
                             border="1.5px solid"
-                            borderColor="gray.200"
+                            borderColor="border.default"
                             py="13px"
                             borderRadius="14px"
                             cursor="pointer"
                             transition="all 0.2s"
-                            _hover={{ bg: "gray.50", borderColor: "gray.300" }}
+                            _hover={{ bg: "bg.panel", borderColor: "fg.muted" }}
                         >
                             <Flex justify="center" align="center" gap="10px">
                                 <Icon as={FcGoogle} boxSize="22px" />
-                                <Text fontWeight="600" fontSize="sm" color="gray.700">
+                                <Text fontWeight="600" fontSize="sm" color="fg.default">
                                     Google
                                 </Text>
                             </Flex>
@@ -258,7 +260,7 @@ export default function LoginPage() {
 
                 {/* Register Link */}
                 <Flex justify="center" mt="24px" gap="6px">
-                    <Text fontSize="sm" color="gray.500">
+                    <Text fontSize="sm" color="fg.muted">
                         Não tem conta?
                     </Text>
                     <Link href="/register">

@@ -4,17 +4,17 @@ import { Box, Flex, Text, Icon } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
-    MdHome,
-    MdStorefront,
-    MdMenuBook,
-    MdPerson,
-} from "react-icons/md";
+    LuHome,
+    LuStore,
+    LuBookOpen,
+    LuUser,
+} from "react-icons/lu";
 
 const sidebarItems = [
-    { label: "Início", href: "/", icon: MdHome },
-    { label: "Marketplace", href: "/marketplace", icon: MdStorefront },
-    { label: "Aprender", href: "/learn", icon: MdMenuBook },
-    { label: "Perfil", href: "/profile", icon: MdPerson },
+    { label: "Início", href: "/", icon: LuHome },
+    { label: "Marketplace", href: "/marketplace", icon: LuStore },
+    { label: "Aprender", href: "/learn", icon: LuBookOpen },
+    { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
 export function Sidebar() {
@@ -28,9 +28,9 @@ export function Sidebar() {
             flexDirection="column"
             w="240px"
             minH="100dvh"
-            bg="white"
+            bg="bg.surface"
             borderRight="1px solid"
-            borderColor="gray.100"
+            borderColor="border.default"
             position="fixed"
             left="0"
             top="0"
@@ -43,7 +43,7 @@ export function Sidebar() {
                 <Text fontSize="xl" fontWeight="800" color="brand.primary">
                     Casa da União
                 </Text>
-                <Text fontSize="xs" color="gray.500" mt="2px">
+                <Text fontSize="xs" color="fg.muted" mt="2px">
                     Empreendedorismo & Educação
                 </Text>
             </Box>
@@ -63,12 +63,12 @@ export function Sidebar() {
                                 px="12px"
                                 py="10px"
                                 borderRadius="12px"
-                                bg={isActive ? "blue.50" : "transparent"}
-                                color={isActive ? "brand.primary" : "gray.600"}
+                                bg={isActive ? "brand.primary/10" : "transparent"}
+                                color={isActive ? "brand.primary" : "fg.default"}
                                 fontWeight={isActive ? "600" : "500"}
                                 fontSize="sm"
                                 transition="all 0.15s"
-                                _hover={{ bg: isActive ? "blue.50" : "gray.50" }}
+                                _hover={{ bg: isActive ? "brand.primary/15" : "bg.panel" }}
                             >
                                 <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
                                 <Text>{item.label}</Text>
