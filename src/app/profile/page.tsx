@@ -1,21 +1,31 @@
 "use client";
 
-import { Box, Flex, Text, Icon } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, Input, Button, Spinner } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
     LuUser,
     LuStore,
     LuBookOpen,
-    LuSettings,
     LuLogOut,
     LuChevronRight,
     LuMapPin,
     LuStar,
     LuPencil,
+    LuCheck,
+    LuX,
+    LuShieldCheck,
+    LuShoppingCart,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { updateProfile } from "firebase/auth";
+import { REGIONS } from "@/lib/constants";
+import { toaster } from "@/components/ui/toaster";
+import type { BrazilRegion } from "@/types";
+import Link from "next/link";
 
 const MotionBox = motion.create(Box);
 
@@ -30,12 +40,13 @@ interface MenuItemProps {
     desc: string;
     color: string;
     onClick?: () => void;
+    href?: string;
 }
 
-function MenuItem({ icon, label, desc, color, onClick }: MenuItemProps) {
-    return (
+function MenuItem({ icon, label, desc, color, onClick, href }: MenuItemProps) {
+    const content = (
         <Flex
-            as="button"
+            as={href ? "div" : "button"}
             w="100%"
             align="center"
             gap="14px"
@@ -72,35 +83,109 @@ function MenuItem({ icon, label, desc, color, onClick }: MenuItemProps) {
             <Icon as={LuChevronRight} boxSize="20px" color="fg.muted" aria-hidden="true" />
         </Flex>
     );
+
+    if (href) {
+        return <Link href={href}>{content}</Link>;
+    }
+
+    return content;
 }
 
 export default function ProfilePage() {
     const { user, profile, signOut } = useAuthStore();
     const router = useRouter();
     const [mounted, setMounted] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    // Edit form state
+    const [editName, setEditName] = useState("");
+    const [editPhone, setEditPhone] = useState("");
+    const [editRegion, setEditRegion] = useState<BrazilRegion>("Sudeste");
+    const [editNucleo, setEditNucleo] = useState("");
 
     useEffect(() => {
         const timer = setTimeout(() => setMounted(true), 0);
         return () => clearTimeout(timer);
     }, []);
 
+    useEffect(() => {
+        if (profile) {
+            setEditName(profile.displayName || "");
+            setEditPhone(profile.phone || "");
+            setEditRegion(profile.region || "Sudeste");
+            setEditNucleo(profile.nucleo_local || "");
+        }
+    }, [profile]);
+
     const handleSignOut = async () => {
         await signOut();
         router.push("/login");
     };
 
-    // Consistent default values for SSR — avoids hydration mismatch
+    const handleStartEdit = () => {
+        if (profile) {
+            setEditName(profile.displayName || "");
+            setEditPhone(profile.phone || "");
+            setEditRegion(profile.region || "Sudeste");
+            setEditNucleo(profile.nucleo_local || "");
+        }
+        setIsEditing(true);
+    };
+
+    const handleCancelEdit = () => {
+        setIsEditing(false);
+    };
+
+    const handleSaveProfile = async () => {
+        if (!user) return;
+        setSaving(true);
+        try {
+            await updateProfile(user, { displayName: editName });
+
+            const docRef = doc(db, "users", user.uid);
+            await updateDoc(docRef, {
+                displayName: editName,
+                phone: editPhone,
+                region: editRegion,
+                nucleo_local: editNucleo,
+                updatedAt: serverTimestamp(),
+            });
+
+            useAuthStore.setState((state) => ({
+                profile: state.profile
+                    ? {
+                          ...state.profile,
+                          displayName: editName,
+                          phone: editPhone,
+                          region: editRegion,
+                          nucleo_local: editNucleo,
+                      }
+                    : null,
+            }));
+
+            setIsEditing(false);
+            toaster.success({ title: "Perfil atualizado com sucesso!" });
+        } catch (err) {
+            console.error("Failed to update profile:", err);
+            toaster.error({ title: "Erro ao atualizar perfil." });
+        } finally {
+            setSaving(false);
+        }
+    };
+
     const displayName = mounted
-        ? profile?.displayName || user?.displayName || "Usuário"
-        : "Usuário";
+        ? profile?.displayName || user?.displayName || "Usuario"
+        : "Usuario";
     const displayEmail = mounted ? user?.email || "email@exemplo.com" : "email@exemplo.com";
     const photoURL = mounted ? user?.photoURL : null;
     const regionText = mounted ? profile?.region : null;
     const nucleoText = mounted ? profile?.nucleo_local : null;
-    const regionDesc = mounted ? profile?.region || "Configurar localização" : "Configurar localização";
+    const regionDesc = mounted ? profile?.region || "Configurar localizacao" : "Configurar localizacao";
+    const roleText = mounted ? profile?.role : null;
 
     return (
-        <Box as="section" aria-label="Perfil do usuário">
+        <Box as="section" aria-label="Perfil do usuario">
             {/* Profile Header */}
             <MotionBox
                 {...fadeInUp}
@@ -116,21 +201,54 @@ export default function ProfilePage() {
                     <Text as="h1" fontSize="xl" fontWeight="800">
                         Meu Perfil
                     </Text>
-                    <Box
-                        as="button"
-                        p="8px"
-                        borderRadius="12px"
-                        bg="rgba(255,255,255,0.15)"
-                        cursor="pointer"
-                        _hover={{ bg: "rgba(255,255,255,0.25)" }}
-                        aria-label="Editar perfil"
-                    >
-                        <Icon as={LuPencil} boxSize="20px" aria-hidden="true" />
-                    </Box>
+                    {!isEditing ? (
+                        <Box
+                            as="button"
+                            p="8px"
+                            borderRadius="12px"
+                            bg="rgba(255,255,255,0.15)"
+                            cursor="pointer"
+                            _hover={{ bg: "rgba(255,255,255,0.25)" }}
+                            aria-label="Editar perfil"
+                            onClick={handleStartEdit}
+                        >
+                            <Icon as={LuPencil} boxSize="20px" aria-hidden="true" />
+                        </Box>
+                    ) : (
+                        <Flex gap={2}>
+                            <Box
+                                as="button"
+                                p="8px"
+                                borderRadius="12px"
+                                bg="rgba(255,255,255,0.15)"
+                                cursor="pointer"
+                                _hover={{ bg: "rgba(255,255,255,0.25)" }}
+                                aria-label="Cancelar edicao"
+                                onClick={handleCancelEdit}
+                            >
+                                <Icon as={LuX} boxSize="20px" aria-hidden="true" />
+                            </Box>
+                            <Box
+                                as="button"
+                                p="8px"
+                                borderRadius="12px"
+                                bg="rgba(255,255,255,0.3)"
+                                cursor="pointer"
+                                _hover={{ bg: "rgba(255,255,255,0.4)" }}
+                                aria-label="Salvar perfil"
+                                onClick={handleSaveProfile}
+                            >
+                                {saving ? (
+                                    <Spinner size="sm" color="white" />
+                                ) : (
+                                    <Icon as={LuCheck} boxSize="20px" aria-hidden="true" />
+                                )}
+                            </Box>
+                        </Flex>
+                    )}
                 </Flex>
 
                 <Flex align="center" gap="16px">
-                    {/* Avatar */}
                     <Flex
                         w="64px"
                         h="64px"
@@ -169,7 +287,15 @@ export default function ProfilePage() {
                                 <Icon as={LuMapPin} boxSize="14px" opacity={0.7} aria-hidden="true" />
                                 <Text fontSize="xs" opacity={0.7}>
                                     {regionText}
-                                    {nucleoText ? ` · ${nucleoText}` : ""}
+                                    {nucleoText ? ` - ${nucleoText}` : ""}
+                                </Text>
+                            </Flex>
+                        )}
+                        {roleText && roleText !== "member" && (
+                            <Flex align="center" gap="4px" mt="2px">
+                                <Icon as={LuShieldCheck} boxSize="14px" opacity={0.7} aria-hidden="true" />
+                                <Text fontSize="xs" opacity={0.7} textTransform="capitalize">
+                                    {roleText}
                                 </Text>
                             </Flex>
                         )}
@@ -177,8 +303,116 @@ export default function ProfilePage() {
                 </Flex>
             </MotionBox>
 
+            {/* Edit Form (inline) */}
+            {isEditing && mounted && (
+                <Box px={{ base: "16px", md: "40px" }} mt="-28px" position="relative" zIndex={2}>
+                    <MotionBox
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        bg="bg.surface"
+                        borderRadius="20px"
+                        boxShadow="card"
+                        p="20px"
+                    >
+                        <Text fontWeight="700" fontSize="md" mb={4}>
+                            Editar Perfil
+                        </Text>
+
+                        <Flex direction="column" gap={4}>
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Nome
+                                </Text>
+                                <Input
+                                    value={editName}
+                                    onChange={(e) => setEditName(e.target.value)}
+                                    placeholder="Seu nome completo"
+                                    size="sm"
+                                    borderRadius="lg"
+                                />
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Telefone
+                                </Text>
+                                <Input
+                                    value={editPhone}
+                                    onChange={(e) => setEditPhone(e.target.value)}
+                                    placeholder="(00) 00000-0000"
+                                    size="sm"
+                                    borderRadius="lg"
+                                />
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Regiao
+                                </Text>
+                                <select
+                                    value={editRegion}
+                                    onChange={(e) =>
+                                        setEditRegion(e.target.value as BrazilRegion)
+                                    }
+                                    style={{
+                                        width: "100%",
+                                        padding: "8px",
+                                        borderRadius: "8px",
+                                        border: "1px solid #e2e8f0",
+                                        fontSize: "14px",
+                                        backgroundColor: "white",
+                                    }}
+                                >
+                                    {REGIONS.map((r) => (
+                                        <option key={r} value={r}>
+                                            {r}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Nucleo Local
+                                </Text>
+                                <Input
+                                    value={editNucleo}
+                                    onChange={(e) => setEditNucleo(e.target.value)}
+                                    placeholder="Nome do nucleo"
+                                    size="sm"
+                                    borderRadius="lg"
+                                />
+                            </Box>
+
+                            <Flex gap={3} mt={2}>
+                                <Button
+                                    flex="1"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleCancelEdit}
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button
+                                    flex="1"
+                                    bg="brand.primary"
+                                    color="white"
+                                    _hover={{ bg: "brand.primary.dark" }}
+                                    size="sm"
+                                    onClick={handleSaveProfile}
+                                    loading={saving}
+                                    loadingText="Salvando..."
+                                >
+                                    Salvar
+                                </Button>
+                            </Flex>
+                        </Flex>
+                    </MotionBox>
+                </Box>
+            )}
+
             {/* Stats Cards */}
-            <Box px={{ base: "16px", md: "40px" }} mt="-28px" position="relative" zIndex={1}>
+            <Box px={{ base: "16px", md: "40px" }} mt={isEditing ? "12px" : "-28px"} position="relative" zIndex={1}>
                 <MotionBox
                     {...fadeInUp}
                     transition={{ delay: 0.1 }}
@@ -187,7 +421,7 @@ export default function ProfilePage() {
                     boxShadow="card"
                     p="16px"
                     role="region"
-                    aria-label="Estatísticas do perfil"
+                    aria-label="Estatisticas do perfil"
                 >
                     <Flex justify="space-around">
                         <Flex direction="column" align="center" gap="4px">
@@ -224,37 +458,77 @@ export default function ProfilePage() {
                                 label="Dados pessoais"
                                 desc="Editar nome, email e foto"
                                 color="#3B82F6"
+                                onClick={handleStartEdit}
                             />
                         </Box>
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuMapPin}
-                                label="Região e Núcleo"
+                                label="Regiao e Nucleo"
                                 desc={regionDesc}
                                 color="#14B8A6"
+                                onClick={handleStartEdit}
                             />
                         </Box>
                         <Box role="listitem">
                             <MenuItem
-                                icon={LuSettings}
-                                label="Configurações"
-                                desc="Notificações e preferências"
-                                color="#6B7280"
+                                icon={LuShoppingCart}
+                                label="Meu Carrinho"
+                                desc="Ver itens e enviar pedidos"
+                                color="#F59E0B"
+                                href="/cart"
                             />
                         </Box>
                     </Flex>
                 </MotionBox>
 
+                <MotionBox {...fadeInUp} transition={{ delay: 0.25 }} mt="20px">
+                    <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
+                        Meus Espacos
+                    </Text>
+                    <Flex direction="column" gap="6px" role="list">
+                        <Box role="listitem">
+                            <MenuItem
+                                icon={LuStore}
+                                label="Minha Loja"
+                                desc="Gerenciar produtos e vendas"
+                                color="#10B981"
+                                href="/my-store"
+                            />
+                        </Box>
+                        <Box role="listitem">
+                            <MenuItem
+                                icon={LuBookOpen}
+                                label="Meus Cursos"
+                                desc="Gerenciar cursos como instrutor"
+                                color="#8B5CF6"
+                                href="/my-courses"
+                            />
+                        </Box>
+                        {mounted && profile?.role === "admin" && (
+                            <Box role="listitem">
+                                <MenuItem
+                                    icon={LuShieldCheck}
+                                    label="Painel Admin"
+                                    desc="Gerenciar plataforma"
+                                    color="#EF4444"
+                                    href="/admin"
+                                />
+                            </Box>
+                        )}
+                    </Flex>
+                </MotionBox>
+
                 <MotionBox {...fadeInUp} transition={{ delay: 0.3 }} mt="20px">
                     <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
-                        Ações
+                        Acoes
                     </Text>
                     <Flex direction="column" gap="6px" role="list">
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuLogOut}
                                 label="Sair"
-                                desc="Encerrar sessão"
+                                desc="Encerrar sessao"
                                 color="#EF4444"
                                 onClick={handleSignOut}
                             />

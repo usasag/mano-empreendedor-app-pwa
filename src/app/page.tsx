@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, Text, Icon, SimpleGrid } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, SimpleGrid, Spinner, Badge } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
   LuStore,
@@ -9,9 +9,17 @@ import {
   LuUsers,
   LuArrowRight,
   LuStar,
+  LuShoppingCart,
+  LuGraduationCap,
 } from "react-icons/lu";
 import Link from "next/link";
-import { REGIONS } from "@/lib/constants";
+import { REGIONS, REGION_DETAILS } from "@/lib/constants";
+import { useEffect, useState } from "react";
+import { useAuthStore } from "@/features/auth/store";
+import { listStores, listAllProducts } from "@/features/marketplace/services";
+import { listCourses } from "@/features/learn/services";
+import { Store, Product } from "@/types/store";
+import { Course } from "@/types/course";
 
 const MotionBox = motion.create(Box);
 const MotionFlex = motion.create(Flex);
@@ -21,31 +29,63 @@ const fadeInUp = {
   animate: { opacity: 1, y: 0 },
 };
 
-const stats = [
-  { label: "Membros", value: "25.000+", icon: LuUsers },
-  { label: "Lojas ativas", value: "350+", icon: LuStore },
-  { label: "Cursos", value: "120+", icon: LuBookOpen },
-  { label: "Avaliação média", value: "4.8", icon: LuStar },
-];
-
 const quickActions = [
   {
     label: "Marketplace",
     desc: "Explore lojas e produtos da sua região",
     icon: LuStore,
     href: "/marketplace",
-    gradient: "linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)", // Updated to new brand colors
+    gradient: "linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)",
   },
   {
     label: "Aprender",
     desc: "Cursos e capacitação para empreendedores",
     icon: LuBookOpen,
     href: "/learn",
-    gradient: "linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)", // Updated to new brand colors
+    gradient: "linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)",
   },
 ];
 
 export default function HomePage() {
+  const { user, profile } = useAuthStore();
+  const [stores, setStores] = useState<Store[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [storesData, coursesData, productsData] = await Promise.all([
+          listStores(
+            profile?.region ? { region: profile.region } : undefined,
+            6
+          ),
+          listCourses(),
+          listAllProducts(
+            profile?.region ? { region: profile.region } : undefined,
+            8
+          ),
+        ]);
+        setStores(storesData);
+        setCourses(coursesData.slice(0, 4));
+        setProducts(productsData);
+      } catch (error) {
+        console.error("Failed to load home data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, [profile?.region]);
+
+  const stats = [
+    { label: "Lojas", value: String(stores.length || "..."), icon: LuStore },
+    { label: "Cursos", value: String(courses.length || "..."), icon: LuBookOpen },
+    { label: "Produtos", value: String(products.length || "..."), icon: LuShoppingCart },
+    { label: "Comunidade", value: "UDV", icon: LuUsers },
+  ];
+
   return (
     <Box as="main" aria-label="Página inicial">
       {/* Hero Section */}
@@ -53,7 +93,7 @@ export default function HomePage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.6 }}
-        bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 60%, #14B8A6 100%)" // Updated gradient
+        bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 60%, #14B8A6 100%)"
         color="white"
         px={{ base: "20px", md: "32px" }}
         pt={{ base: "40px", md: "60px" }}
@@ -89,7 +129,7 @@ export default function HomePage() {
             opacity={0.85}
             mb="8px"
           >
-            ✨ Bem-vindo à
+            {user ? `Olá, ${profile?.displayName || user.displayName || "Empreendedor"}!` : "Bem-vindo à"}
           </Text>
           <Text
             as="h1"
@@ -107,8 +147,9 @@ export default function HomePage() {
             maxW="480px"
             lineHeight="1.5"
           >
-            Conectando empreendedores e educadores da nossa comunidade em todo o
-            Brasil.
+            {profile?.region
+              ? `Conectando empreendedores da região ${profile.region}.`
+              : "Conectando empreendedores e educadores da nossa comunidade em todo o Brasil."}
           </Text>
         </MotionBox>
       </MotionBox>
@@ -204,46 +245,185 @@ export default function HomePage() {
         </MotionBox>
       </Box>
 
-      {/* Featured section placeholder */}
+      {/* Featured Stores */}
+      {!loading && stores.length > 0 && (
+        <Box px={{ base: "16px", md: "0" }} mt="28px">
+          <MotionBox {...fadeInUp} transition={{ delay: 0.6 }}>
+            <Flex align="center" justify="space-between" mb="16px">
+              <Flex align="center" gap="8px">
+                <Icon as={LuStore} boxSize="20px" color="brand.primary" aria-hidden="true" />
+                <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default">
+                  {profile?.region ? `Lojas - ${profile.region}` : "Lojas em Destaque"}
+                </Text>
+              </Flex>
+              <Link href="/marketplace">
+                <Text fontSize="sm" color="brand.primary" fontWeight="600" cursor="pointer">
+                  Ver todas
+                </Text>
+              </Link>
+            </Flex>
+
+            <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap="12px">
+              {stores.slice(0, 6).map((store) => (
+                <Link key={store.id} href={`/marketplace/${store.id}`}>
+                  <Box
+                    bg="bg.surface"
+                    borderRadius="16px"
+                    p="16px"
+                    boxShadow="card"
+                    cursor="pointer"
+                    _hover={{ boxShadow: "elevated" }}
+                    transition="box-shadow 0.2s"
+                  >
+                    <Flex align="center" gap="12px">
+                      <Flex
+                        w="44px"
+                        h="44px"
+                        borderRadius="12px"
+                        bg="brand.primary"
+                        align="center"
+                        justify="center"
+                        flexShrink={0}
+                        color="white"
+                        fontWeight="800"
+                        fontSize="lg"
+                      >
+                        {store.name.charAt(0).toUpperCase()}
+                      </Flex>
+                      <Box flex="1" minW={0}>
+                        <Text fontWeight="600" fontSize="sm" color="fg.default" lineClamp={1}>
+                          {store.name}
+                        </Text>
+                        <Text fontSize="xs" color="fg.muted" lineClamp={1}>
+                          {store.region} · {store.categories?.join(", ")}
+                        </Text>
+                      </Box>
+                    </Flex>
+                  </Box>
+                </Link>
+              ))}
+            </SimpleGrid>
+          </MotionBox>
+        </Box>
+      )}
+
+      {/* Featured Courses */}
+      {!loading && courses.length > 0 && (
+        <Box px={{ base: "16px", md: "0" }} mt="28px">
+          <MotionBox {...fadeInUp} transition={{ delay: 0.7 }}>
+            <Flex align="center" justify="space-between" mb="16px">
+              <Flex align="center" gap="8px">
+                <Icon as={LuGraduationCap} boxSize="20px" color="brand.secondary" aria-hidden="true" />
+                <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default">
+                  Cursos Disponíveis
+                </Text>
+              </Flex>
+              <Link href="/learn">
+                <Text fontSize="sm" color="brand.primary" fontWeight="600" cursor="pointer">
+                  Ver todos
+                </Text>
+              </Link>
+            </Flex>
+
+            <SimpleGrid columns={{ base: 1, sm: 2 }} gap="12px">
+              {courses.map((course) => (
+                <Link key={course.id} href={`/learn/${course.id}`}>
+                  <Box
+                    bg="bg.surface"
+                    borderRadius="16px"
+                    p="16px"
+                    boxShadow="card"
+                    cursor="pointer"
+                    _hover={{ boxShadow: "elevated" }}
+                    transition="box-shadow 0.2s"
+                  >
+                    <Flex gap="12px">
+                      <Flex
+                        w="52px"
+                        h="52px"
+                        borderRadius="12px"
+                        bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                        align="center"
+                        justify="center"
+                        flexShrink={0}
+                      >
+                        <Icon as={LuBookOpen} boxSize="24px" color="white" />
+                      </Flex>
+                      <Box flex="1" minW={0}>
+                        <Text fontWeight="600" fontSize="sm" color="fg.default" lineClamp={1}>
+                          {course.title}
+                        </Text>
+                        <Text fontSize="xs" color="fg.muted" lineClamp={2} lineHeight="1.4">
+                          {course.description}
+                        </Text>
+                        <Flex align="center" gap="8px" mt="6px">
+                          <Badge colorPalette="blue" fontSize="2xs" textTransform="capitalize">
+                            {course.level}
+                          </Badge>
+                          <Text fontSize="xs" color="fg.muted">
+                            {course.modules?.reduce((acc, m) => acc + m.lessons.length, 0) || 0} aulas
+                          </Text>
+                          <Text fontSize="xs" color="fg.muted">
+                            · {course.enrollmentCount || 0} alunos
+                          </Text>
+                        </Flex>
+                      </Box>
+                    </Flex>
+                  </Box>
+                </Link>
+              ))}
+            </SimpleGrid>
+          </MotionBox>
+        </Box>
+      )}
+
+      {/* Loading state */}
+      {loading && (
+        <Flex justify="center" py={8}>
+          <Spinner size="lg" color="brand.primary" />
+        </Flex>
+      )}
+
+      {/* Region highlights */}
       <Box px={{ base: "16px", md: "0" }} mt="28px" mb="32px">
         <MotionBox
           {...fadeInUp}
-          transition={{ delay: 0.7 }}
+          transition={{ delay: 0.8 }}
           bg="bg.surface"
           borderRadius="20px"
           p="24px"
           boxShadow="card"
         >
           <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default" mb="8px">
-            🌟 Destaques da sua Região
+            Explore por Região
           </Text>
-          <Text fontSize="sm" color="fg.muted" lineHeight="1.5">
-            Em breve, aqui você verá lojas e cursos em destaque na sua região.
-            Fique ligado nas novidades!
+          <Text fontSize="sm" color="fg.muted" lineHeight="1.5" mb="16px">
+            Encontre lojas e produtos de empreendedores da sua região.
           </Text>
           <Flex
-            mt="16px"
             gap="8px"
             flexWrap="wrap"
           >
-            {REGIONS.map(
-              (region) => (
+            {REGIONS.map((region) => (
+              <Link key={region} href={`/marketplace?region=${region}`}>
                 <Box
-                  key={region}
                   px="14px"
                   py="6px"
                   borderRadius="full"
-                  bg="bg.panel"
+                  bg={profile?.region === region ? "brand.primary" : "bg.panel"}
                   fontSize="xs"
                   fontWeight="600"
-                  color="fg.muted"
+                  color={profile?.region === region ? "white" : "fg.muted"}
                   border="1px solid"
-                  borderColor="border.default"
+                  borderColor={profile?.region === region ? "brand.primary" : "border.default"}
+                  cursor="pointer"
+                  _hover={{ borderColor: "brand.primary", color: "brand.primary" }}
+                  transition="all 0.2s"
                 >
-                  {region}
+                  {REGION_DETAILS[region]?.emoji} {region}
                 </Box>
-              )
-            )}
+              </Link>
+            ))}
           </Flex>
         </MotionBox>
       </Box>

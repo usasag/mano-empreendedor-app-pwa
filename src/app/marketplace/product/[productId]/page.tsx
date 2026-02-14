@@ -13,24 +13,34 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { getProduct } from "@/features/marketplace/services";
-import { Product } from "@/types/store";
-import { MdArrowBack, MdLocationOn, MdStorefront } from "react-icons/md";
+import { getProduct, getStore } from "@/features/marketplace/services";
+import { Product, Store } from "@/types/store";
+import { MdArrowBack, MdLocationOn, MdStorefront, MdShoppingCart } from "react-icons/md";
 import Link from "next/link";
 import { FaWhatsapp } from "react-icons/fa";
+import { useCartStore } from "@/features/cart/store";
+import { toaster } from "@/components/ui/toaster";
 
 export default function ProductDetailsPage() {
     const params = useParams();
     const productId = params?.productId as string;
     const [product, setProduct] = useState<Product | null>(null);
+    const [store, setStore] = useState<Store | null>(null);
     const [loading, setLoading] = useState(true);
+    const [selectedImage, setSelectedImage] = useState(0);
+    const { addItem } = useCartStore();
 
     useEffect(() => {
         const loadData = async () => {
             if (!productId) return;
             try {
-                const data = await getProduct(productId);
-                setProduct(data);
+                const productData = await getProduct(productId);
+                setProduct(productData);
+                // Fetch store to get WhatsApp phone
+                if (productData?.storeId) {
+                    const storeData = await getStore(productData.storeId);
+                    setStore(storeData);
+                }
             } catch (error) {
                 console.error("Failed to load product", error);
             } finally {
@@ -41,6 +51,24 @@ export default function ProductDetailsPage() {
             loadData();
         }
     }, [productId]);
+
+    const handleAddToCart = () => {
+        if (!product) return;
+        addItem(product);
+        toaster.success({ title: "Produto adicionado ao carrinho!" });
+    };
+
+    const handleWhatsApp = () => {
+        if (!product) return;
+        const phone = store?.whatsappPhone || "";
+        const cleanPhone = phone.replace(/\D/g, "");
+        const message = encodeURIComponent(
+            `Olá! Tenho interesse no produto: *${product.title}*\n` +
+            `Preço: R$ ${product.price.toFixed(2).replace(".", ",")}\n\n` +
+            `Vi na Casa da União.`
+        );
+        window.open(`https://wa.me/${cleanPhone}?text=${message}`, "_blank");
+    };
 
     if (loading) {
         return (
@@ -61,13 +89,15 @@ export default function ProductDetailsPage() {
         );
     }
 
+    const hasMultipleImages = product.images && product.images.length > 1;
+
     return (
         <Box pb="100px" bg="white" minH="100vh">
             {/* Product Image */}
             <Box h={{ base: "300px", md: "400px" }} bg="gray.100" position="relative">
-                {product.images?.[0] ? (
+                {product.images?.[selectedImage] ? (
                     <Image
-                        src={product.images[0]}
+                        src={product.images[selectedImage]}
                         alt={product.title}
                         w="100%"
                         h="100%"
@@ -96,7 +126,29 @@ export default function ProductDetailsPage() {
                 </Link>
             </Box>
 
-            <Container maxW="container.md" mt="-30px" position="relative" zIndex={1}>
+            {/* Image thumbnails */}
+            {hasMultipleImages && (
+                <Flex px={4} py={2} gap={2} overflowX="auto">
+                    {product.images!.map((img, i) => (
+                        <Box
+                            key={i}
+                            w="60px"
+                            h="60px"
+                            borderRadius="md"
+                            overflow="hidden"
+                            border="2px solid"
+                            borderColor={selectedImage === i ? "brand.primary" : "transparent"}
+                            cursor="pointer"
+                            flexShrink={0}
+                            onClick={() => setSelectedImage(i)}
+                        >
+                            <Image src={img} alt="" w="100%" h="100%" objectFit="cover" />
+                        </Box>
+                    ))}
+                </Flex>
+            )}
+
+            <Container maxW="container.md" mt={hasMultipleImages ? "0" : "-30px"} position="relative" zIndex={1}>
                 <Box bg="white" p={6} borderRadius="xl" boxShadow="lg">
                     {/* Store Link */}
                     <Link href={`/marketplace/${product.storeId}`}>
@@ -119,8 +171,8 @@ export default function ProductDetailsPage() {
                                 currency: "BRL",
                             }).format(product.price)}
                         </Text>
-                        <Badge colorScheme="green" fontSize="sm" px={3} py={1} borderRadius="full">
-                            Em Estoque
+                        <Badge colorPalette="green" fontSize="sm" px={3} py={1} borderRadius="full">
+                            Disponível
                         </Badge>
                     </Flex>
 
@@ -132,25 +184,34 @@ export default function ProductDetailsPage() {
                     <Text fontSize="lg" fontWeight="600" mb={2}>
                         Descrição
                     </Text>
-                    <Text color="gray.600" lineHeight="tall" mb={8}>
+                    <Text color="gray.600" lineHeight="tall" mb={8} whiteSpace="pre-wrap">
                         {product.description}
                     </Text>
 
-                    <Button
-                        w="100%"
-                        size="lg"
-                        colorPalette="green"
-                        onClick={() => {
-                            // Placeholder WhatsApp link
-                            window.open(
-                                `https://wa.me/?text=Olá, tenho interesse no produto: ${product.title}`,
-                                "_blank"
-                            );
-                        }}
-                    >
-                        <Icon as={FaWhatsapp} mr={2} />
-                        Contatar Vendedor
-                    </Button>
+                    {/* Action buttons */}
+                    <Flex direction="column" gap={3}>
+                        <Button
+                            w="100%"
+                            size="lg"
+                            bg="brand.primary"
+                            color="white"
+                            _hover={{ bg: "brand.primary.dark" }}
+                            onClick={handleAddToCart}
+                        >
+                            <Icon as={MdShoppingCart} mr={2} />
+                            Adicionar ao Carrinho
+                        </Button>
+
+                        <Button
+                            w="100%"
+                            size="lg"
+                            colorPalette="green"
+                            onClick={handleWhatsApp}
+                        >
+                            <Icon as={FaWhatsapp} mr={2} />
+                            Contatar Vendedor via WhatsApp
+                        </Button>
+                    </Flex>
                 </Box>
             </Container>
         </Box>

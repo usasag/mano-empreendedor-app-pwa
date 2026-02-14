@@ -52,7 +52,34 @@ export default function CourseDetailsPage() {
         }
 
         await enrollUser(user.uid, courseId);
-        router.push(`/learn/${courseId}/lesson/first`);
+
+        // Navigate to the actual first lesson instead of literal "first"
+        const firstLesson = activeCourse?.modules
+            ?.sort((a, b) => a.order - b.order)[0]
+            ?.lessons?.sort((a, b) => a.order - b.order)[0];
+
+        if (firstLesson) {
+            router.push(`/learn/${courseId}/lesson/${firstLesson.id}`);
+        } else {
+            router.push(`/learn/${courseId}`);
+        }
+    };
+
+    const handleContinue = () => {
+        // If enrolled, find the first incomplete lesson or the first lesson
+        const enrollment = userEnrollments.find(e => e.courseId === courseId);
+        const allLessons = activeCourse?.modules
+            ?.sort((a, b) => a.order - b.order)
+            .flatMap(m => m.lessons.sort((a, b) => a.order - b.order)) || [];
+
+        // Find the first lesson not yet completed
+        const nextLesson = allLessons.find(
+            l => !enrollment?.completed_lessons?.includes(l.id)
+        ) || allLessons[0];
+
+        if (nextLesson) {
+            router.push(`/learn/${courseId}/lesson/${nextLesson.id}`);
+        }
     };
 
     if (loadingActiveCourse || !activeCourse) {
@@ -118,7 +145,7 @@ export default function CourseDetailsPage() {
                                 size="lg"
                                 bg="brand.primary"
                                 _hover={{ bg: "brand.primary.dark" }}
-                                onClick={handleEnroll}
+                                onClick={isEnrolled ? handleContinue : handleEnroll}
                                 loading={enrolling}
                                 loadingText="Matriculando..."
                             >
@@ -161,18 +188,39 @@ export default function CourseDetailsPage() {
                                         </Box>
                                     </Accordion.ItemTrigger>
                                     <Accordion.ItemContent pb={0}>
-                                        {module.lessons.sort((a, b) => a.order - b.order).map((lesson) => (
-                                            <Flex key={lesson.id} py={3} px={6} borderTop="1px solid" borderColor="gray.100" align="center" gap={3}>
-                                                <Icon as={MdPlayCircle} color="gray.400" />
-                                                <Text flex="1" fontSize="md">{lesson.title}</Text>
-                                                <Text fontSize="sm" color="gray.400">{lesson.duration} min</Text>
-                                                {isEnrolled ? (
-                                                    <Icon as={MdLock} color="green.500" /> // Using Lock icon just to show status if not enrolled? Wait, logic is messy.
-                                                ) : (
-                                                    <Icon as={MdLock} color="gray.300" opacity={0.5} />
-                                                )}
-                                            </Flex>
-                                        ))}
+                                        {module.lessons.sort((a, b) => a.order - b.order).map((lesson) => {
+                                            const enrollment = userEnrollments.find(e => e.courseId === activeCourse.id);
+                                            const isCompleted = enrollment?.completed_lessons?.includes(lesson.id);
+
+                                            return (
+                                                <Flex
+                                                    key={lesson.id}
+                                                    py={3}
+                                                    px={6}
+                                                    borderTop="1px solid"
+                                                    borderColor="gray.100"
+                                                    align="center"
+                                                    gap={3}
+                                                    cursor={isEnrolled ? "pointer" : "default"}
+                                                    _hover={isEnrolled ? { bg: "gray.50" } : {}}
+                                                    onClick={() => {
+                                                        if (isEnrolled) {
+                                                            router.push(`/learn/${courseId}/lesson/${lesson.id}`);
+                                                        }
+                                                    }}
+                                                >
+                                                    <Icon
+                                                        as={isCompleted ? MdCheckCircle : MdPlayCircle}
+                                                        color={isCompleted ? "green.500" : isEnrolled ? "brand.primary" : "gray.300"}
+                                                    />
+                                                    <Text flex="1" fontSize="md">{lesson.title}</Text>
+                                                    <Text fontSize="sm" color="gray.400">{lesson.duration} min</Text>
+                                                    {!isEnrolled && (
+                                                        <Icon as={MdLock} color="gray.300" opacity={0.5} />
+                                                    )}
+                                                </Flex>
+                                            );
+                                        })}
                                     </Accordion.ItemContent>
                                 </Accordion.Item>
                             ))}

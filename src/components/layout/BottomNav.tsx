@@ -9,9 +9,10 @@ import {
     LuStore,
     LuBookOpen,
     LuUser,
-    LuUsers,
+    LuShoppingCart,
 } from "react-icons/lu";
 import { useEffect, useState } from "react";
+import { useCartStore } from "@/features/cart/store";
 
 const MotionBox = motion.create(Box);
 
@@ -22,20 +23,23 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-    { label: "Início", href: "/", icon: LuHouse },
+    { label: "Inicio", href: "/", icon: LuHouse },
     { label: "Marketplace", href: "/marketplace", icon: LuStore },
+    { label: "Carrinho", href: "/cart", icon: LuShoppingCart },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
-    { label: "Mentoria", href: "/mentorship", icon: LuUsers },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
 export function BottomNav() {
     const pathname = usePathname();
     const [mounted, setMounted] = useState(false);
+    const getItemCount = useCartStore((s) => s.getItemCount);
 
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    const cartCount = mounted ? getItemCount() : 0;
 
     // Hide on auth pages
     if (
@@ -49,7 +53,7 @@ export function BottomNav() {
     return (
         <Box
             as="nav"
-            aria-label="Navegação principal"
+            aria-label="Navegacao principal"
             position="fixed"
             bottom="0"
             left="0"
@@ -68,6 +72,7 @@ export function BottomNav() {
                         item.href === "/"
                             ? pathname === "/"
                             : pathname.startsWith(item.href);
+                    const isCart = item.href === "/cart";
                     return (
                         <Link key={item.href} href={item.href} style={{ flex: 1 }}>
                             <Flex
@@ -100,13 +105,33 @@ export function BottomNav() {
                                         )}
                                     </AnimatePresence>
                                 )}
-                                <Icon
-                                    as={item.icon}
-                                    boxSize="24px"
-                                    color={isActive ? "brand.primary" : "fg.muted"}
-                                    transition="color 0.2s"
-                                    aria-hidden="true"
-                                />
+                                <Box position="relative">
+                                    <Icon
+                                        as={item.icon}
+                                        boxSize="24px"
+                                        color={isActive ? "brand.primary" : "fg.muted"}
+                                        transition="color 0.2s"
+                                        aria-hidden="true"
+                                    />
+                                    {isCart && cartCount > 0 && (
+                                        <Flex
+                                            position="absolute"
+                                            top="-5px"
+                                            right="-8px"
+                                            w="16px"
+                                            h="16px"
+                                            borderRadius="full"
+                                            bg="red.500"
+                                            color="white"
+                                            fontSize="9px"
+                                            fontWeight="700"
+                                            align="center"
+                                            justify="center"
+                                        >
+                                            {cartCount > 9 ? "9+" : cartCount}
+                                        </Flex>
+                                    )}
+                                </Box>
                                 <Text
                                     fontSize="11px"
                                     fontWeight={isActive ? "600" : "500"}

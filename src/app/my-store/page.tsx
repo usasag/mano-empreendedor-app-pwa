@@ -12,12 +12,20 @@ import {
     SimpleGrid,
     Icon,
     Container,
+    Badge,
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import { StoreForm } from "@/features/marketplace/components/StoreForm";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
-import { LuPlus, LuPencil, LuStore } from "react-icons/lu";
+import { LuPlus, LuPencil, LuStore, LuPackage, LuEye, LuMessageCircle, LuCircleAlert, LuCircleCheck } from "react-icons/lu";
+import { FaWhatsapp } from "react-icons/fa";
 import Link from "next/link";
+
+const STATUS_MAP: Record<string, { label: string; colorPalette: string; icon: any }> = {
+    approved: { label: "Aprovada", colorPalette: "green", icon: LuCircleCheck },
+    pending: { label: "Em Análise", colorPalette: "yellow", icon: LuCircleAlert },
+    rejected: { label: "Rejeitada", colorPalette: "red", icon: LuCircleAlert },
+};
 
 export default function MyStorePage() {
     const { user, loading: authLoading } = useAuthStore();
@@ -60,31 +68,130 @@ export default function MyStorePage() {
         );
     }
 
+    const storeStatus = STATUS_MAP[userStore.status] || STATUS_MAP.pending;
+    const approvedProducts = userProducts.filter(p => p.status === "approved").length;
+    const pendingProducts = userProducts.filter(p => p.status === "pending").length;
+    const hasWhatsApp = !!userStore.whatsappPhone;
+
     return (
         <Box pb="100px">
             {/* Header */}
             <Box bg="brand.primary" color="white" pt={8} pb={16} px={4}>
                 <Container maxW="container.lg">
                     <Flex justify="space-between" align="center" mb={4}>
-                        <Text fontSize="2xl" fontWeight="bold">
-                            Minha Loja
-                        </Text>
+                        <Flex align="center" gap={3}>
+                            <Text fontSize="2xl" fontWeight="bold">
+                                Minha Loja
+                            </Text>
+                            <Badge
+                                colorPalette={storeStatus.colorPalette}
+                                fontSize="xs"
+                                px={2}
+                                py={0.5}
+                                borderRadius="full"
+                            >
+                                <Icon as={storeStatus.icon} mr={1} />
+                                {storeStatus.label}
+                            </Badge>
+                        </Flex>
                         <Link href={`/marketplace/${userStore.id}`} passHref>
                             <Button
                                 variant="outline"
                                 colorPalette="whiteAlpha"
                                 size="sm"
                             >
-                                <Icon as={LuStore} mr={2} />
+                                <Icon as={LuEye} mr={2} />
                                 Ver Loja Pública
                             </Button>
                         </Link>
                     </Flex>
                     <Text opacity={0.9}>{userStore.name}</Text>
+                    <Text fontSize="sm" opacity={0.7}>{userStore.region} · {userStore.categories?.join(", ")}</Text>
                 </Container>
             </Box>
 
             <Container maxW="container.lg" mt="-40px">
+                {/* Quick Stats */}
+                <SimpleGrid columns={{ base: 2, md: 4 }} gap={4} mb={4}>
+                    <Box bg="bg.surface" p={4} borderRadius="xl" boxShadow="sm" textAlign="center">
+                        <Icon as={LuPackage} boxSize="24px" color="brand.primary" mb={2} />
+                        <Text fontSize="2xl" fontWeight="800" color="fg.default">{userProducts.length}</Text>
+                        <Text fontSize="xs" color="fg.muted">Produtos</Text>
+                    </Box>
+                    <Box bg="bg.surface" p={4} borderRadius="xl" boxShadow="sm" textAlign="center">
+                        <Icon as={LuCircleCheck} boxSize="24px" color="green.500" mb={2} />
+                        <Text fontSize="2xl" fontWeight="800" color="fg.default">{approvedProducts}</Text>
+                        <Text fontSize="xs" color="fg.muted">Aprovados</Text>
+                    </Box>
+                    <Box bg="bg.surface" p={4} borderRadius="xl" boxShadow="sm" textAlign="center">
+                        <Icon as={LuCircleAlert} boxSize="24px" color="yellow.500" mb={2} />
+                        <Text fontSize="2xl" fontWeight="800" color="fg.default">{pendingProducts}</Text>
+                        <Text fontSize="xs" color="fg.muted">Pendentes</Text>
+                    </Box>
+                    <Box bg="bg.surface" p={4} borderRadius="xl" boxShadow="sm" textAlign="center">
+                        <Icon as={FaWhatsapp} boxSize="24px" color={hasWhatsApp ? "green.500" : "gray.400"} mb={2} />
+                        <Text fontSize="sm" fontWeight="600" color="fg.default">
+                            {hasWhatsApp ? "Configurado" : "Pendente"}
+                        </Text>
+                        <Text fontSize="xs" color="fg.muted">WhatsApp</Text>
+                    </Box>
+                </SimpleGrid>
+
+                {/* WhatsApp Warning */}
+                {!hasWhatsApp && (
+                    <Box
+                        bg="yellow.50"
+                        border="1px solid"
+                        borderColor="yellow.200"
+                        borderRadius="xl"
+                        p={4}
+                        mb={4}
+                    >
+                        <Flex align="center" gap={3}>
+                            <Icon as={FaWhatsapp} boxSize="20px" color="yellow.600" />
+                            <Box flex="1">
+                                <Text fontSize="sm" fontWeight="600" color="yellow.800">
+                                    Configure seu WhatsApp
+                                </Text>
+                                <Text fontSize="xs" color="yellow.700">
+                                    Os clientes enviam pedidos pelo WhatsApp. Vá em Configurações e adicione o número da sua loja.
+                                </Text>
+                            </Box>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                colorPalette="yellow"
+                                onClick={() => setActiveTab("settings")}
+                            >
+                                Configurar
+                            </Button>
+                        </Flex>
+                    </Box>
+                )}
+
+                {/* Store pending/rejected alert */}
+                {userStore.status === "pending" && (
+                    <Box bg="blue.50" border="1px solid" borderColor="blue.200" borderRadius="xl" p={4} mb={4}>
+                        <Flex align="center" gap={3}>
+                            <Icon as={LuCircleAlert} boxSize="20px" color="blue.600" />
+                            <Text fontSize="sm" color="blue.800">
+                                Sua loja está em análise. Ela ficará visível no marketplace após a aprovação de um administrador.
+                            </Text>
+                        </Flex>
+                    </Box>
+                )}
+
+                {userStore.status === "rejected" && (
+                    <Box bg="red.50" border="1px solid" borderColor="red.200" borderRadius="xl" p={4} mb={4}>
+                        <Flex align="center" gap={3}>
+                            <Icon as={LuCircleAlert} boxSize="20px" color="red.600" />
+                            <Text fontSize="sm" color="red.800">
+                                Sua loja foi rejeitada. Verifique as informações em Configurações e reenvie para análise.
+                            </Text>
+                        </Flex>
+                    </Box>
+                )}
+
                 <Box bg="bg.surface" p={4} borderRadius="xl" boxShadow="sm">
                     {/* Tabs Header */}
                     <Flex borderBottom="1px solid" borderColor="border.default" mb={6}>
@@ -113,6 +220,9 @@ export default function MyStorePage() {
                             fontWeight="600"
                         >
                             Configurações
+                            {!hasWhatsApp && (
+                                <Badge colorPalette="red" ml={2} fontSize="2xs" borderRadius="full">!</Badge>
+                            )}
                         </Button>
                     </Flex>
 
@@ -149,8 +259,12 @@ export default function MyStorePage() {
                                         border="2px dashed"
                                         borderColor="border.default"
                                     >
-                                        <Text color="fg.muted" mb={4}>
-                                            Você ainda não tem produtos cadastrados.
+                                        <Icon as={LuPackage} boxSize="48px" color="fg.muted" mb={4} />
+                                        <Text color="fg.muted" mb={2} fontWeight="600">
+                                            Nenhum produto cadastrado
+                                        </Text>
+                                        <Text color="fg.muted" mb={4} fontSize="sm">
+                                            Comece adicionando seu primeiro produto à loja.
                                         </Text>
                                         <Link href="/my-store/products/new" passHref>
                                             <Button
@@ -165,6 +279,20 @@ export default function MyStorePage() {
                                     <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap={6}>
                                         {userProducts.map((product) => (
                                             <Box key={product.id} position="relative">
+                                                {/* Product status badge */}
+                                                {product.status !== "approved" && (
+                                                    <Badge
+                                                        position="absolute"
+                                                        top={2}
+                                                        left={2}
+                                                        zIndex={2}
+                                                        colorPalette={product.status === "pending" ? "yellow" : "red"}
+                                                        fontSize="2xs"
+                                                        borderRadius="full"
+                                                    >
+                                                        {product.status === "pending" ? "Em Análise" : "Rejeitado"}
+                                                    </Badge>
+                                                )}
                                                 <ProductCard product={product} />
                                                 <Link href={`/my-store/products/${product.id}`} passHref>
                                                     <Button
@@ -173,6 +301,7 @@ export default function MyStorePage() {
                                                         right={2}
                                                         size="sm"
                                                         colorPalette="blue"
+                                                        zIndex={2}
                                                     >
                                                         <Icon as={LuPencil} mr={2} />
                                                         Editar
@@ -186,6 +315,19 @@ export default function MyStorePage() {
                         )}
                         {activeTab === "settings" && (
                             <Box>
+                                <Box mb={6} p={4} bg="blue.50" borderRadius="lg" border="1px solid" borderColor="blue.100">
+                                    <Flex align="center" gap={2} mb={2}>
+                                        <Icon as={FaWhatsapp} color="green.600" />
+                                        <Text fontSize="sm" fontWeight="600" color="blue.800">
+                                            Como funciona o WhatsApp na sua loja
+                                        </Text>
+                                    </Flex>
+                                    <Text fontSize="xs" color="blue.700" lineHeight="1.5">
+                                        Quando um cliente adicionar seus produtos ao carrinho e finalizar o pedido,
+                                        uma mensagem formatada será gerada automaticamente e enviada para o número de WhatsApp
+                                        cadastrado aqui. Certifique-se de que o número está correto e com DDD.
+                                    </Text>
+                                </Box>
                                 <StoreForm initialData={userStore} />
                             </Box>
                         )}

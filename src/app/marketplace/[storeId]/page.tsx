@@ -1,59 +1,55 @@
 "use client";
 
-import {
-    Box,
-    Container,
-    Text,
-    Flex,
-    Spinner,
-    Image,
-    Icon,
-    SimpleGrid,
-    Badge,
-    Button,
-} from "@chakra-ui/react";
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { getStore, listStoreProducts } from "@/features/marketplace/services";
-import { Store, Product } from "@/types/store";
-import { ProductCard } from "@/features/marketplace/components/ProductCard";
-import { MdLocationOn, MdStar, MdArrowBack, MdStorefront } from "react-icons/md";
+import { useParams } from "next/navigation";
+import { Box, Flex, Text, Icon, Image, SimpleGrid, Spinner, Badge } from "@chakra-ui/react";
+import { motion } from "framer-motion";
+import {
+    LuStore,
+    LuMapPin,
+    LuStar,
+    LuArrowLeft,
+    LuShoppingCart,
+    LuPhone,
+} from "react-icons/lu";
 import Link from "next/link";
+import { getStore, listStoreProducts } from "@/features/marketplace/services";
+import { ProductCard } from "@/features/marketplace/components/ProductCard";
+import { useCartStore } from "@/features/cart/store";
+import { Store, Product } from "@/types/store";
 
-export default function StoreDetailsPage() {
+const MotionBox = motion.create(Box);
+
+export default function StoreDetailPage() {
     const params = useParams();
-    const storeId = params?.storeId as string;
-    const router = useRouter();
+    const storeId = params.storeId as string;
     const [store, setStore] = useState<Store | null>(null);
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
+    const cartItemCount = useCartStore((s) => s.getItemCount());
 
     useEffect(() => {
-        const loadData = async () => {
-            if (!storeId) return;
+        async function fetchData() {
+            setLoading(true);
             try {
-                const storeData = await getStore(storeId);
-                if (!storeData) {
-                    // Handle not found
-                    return;
-                }
+                const [storeData, productsData] = await Promise.all([
+                    getStore(storeId),
+                    listStoreProducts(storeId),
+                ]);
                 setStore(storeData);
-                const productsData = await listStoreProducts(storeId);
                 setProducts(productsData);
             } catch (error) {
-                console.error("Failed to load store data", error);
+                console.error("Error fetching store:", error);
             } finally {
                 setLoading(false);
             }
-        };
-        if (storeId) {
-            loadData();
         }
+        if (storeId) fetchData();
     }, [storeId]);
 
     if (loading) {
         return (
-            <Flex h="100vh" align="center" justify="center">
+            <Flex justify="center" align="center" minH="60vh">
                 <Spinner size="xl" color="brand.primary" />
             </Flex>
         );
@@ -61,138 +57,137 @@ export default function StoreDetailsPage() {
 
     if (!store) {
         return (
-            <Container py={8}>
-                <Text>Loja não encontrada.</Text>
+            <Flex direction="column" align="center" justify="center" minH="60vh" gap="16px">
+                <Icon as={LuStore} boxSize="64px" color="fg.muted" opacity={0.3} />
+                <Text fontSize="xl" fontWeight="700" color="fg.default">Loja nao encontrada</Text>
                 <Link href="/marketplace">
-                    <Button mt={4}>Voltar para o Marketplace</Button>
+                    <Text color="brand.primary" fontWeight="600">Voltar ao Marketplace</Text>
                 </Link>
-            </Container>
+            </Flex>
         );
     }
 
     return (
-        <Box pb="100px">
+        <Box as="main">
             {/* Store Header / Cover */}
-            <Box h="200px" bg={store.coverImage ? "transparent" : "gray.100"} position="relative">
-                {store.coverImage ? (
-                    <Image
-                        src={store.coverImage}
-                        alt={store.name}
-                        w="100%"
-                        h="100%"
-                        objectFit="cover"
-                    />
-                ) : (
-                    <Flex w="100%" h="100%" align="center" justify="center" bg="brand.primary">
-                        <Icon as={MdStorefront} boxSize="64px" color="white" opacity={0.5} />
+            <Box position="relative">
+                <Box h={{ base: "180px", md: "240px" }} bg="brand.primary" position="relative" overflow="hidden"
+                    borderRadius={{ base: "0 0 28px 28px", md: "0 0 32px 32px" }}>
+                    {store.coverImage ? (
+                        <Image src={store.coverImage} alt={store.name} w="100%" h="100%" objectFit="cover" />
+                    ) : (
+                        <Flex w="100%" h="100%" align="center" justify="center"
+                            bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)">
+                            <Icon as={LuStore} boxSize="80px" color="white" opacity={0.2} />
+                        </Flex>
+                    )}
+
+                    <Flex position="absolute" top="16px" left="16px" right="16px" justify="space-between">
+                        <Link href="/marketplace">
+                            <Flex align="center" gap="6px" bg="rgba(0,0,0,0.3)" px="12px" py="8px" borderRadius="12px" color="white" cursor="pointer">
+                                <Icon as={LuArrowLeft} boxSize="18px" />
+                                <Text fontSize="sm" fontWeight="500">Voltar</Text>
+                            </Flex>
+                        </Link>
+                        <Link href="/cart">
+                            <Box position="relative" p="8px" borderRadius="12px" bg="rgba(0,0,0,0.3)" color="white" cursor="pointer">
+                                <Icon as={LuShoppingCart} boxSize="20px" />
+                                {cartItemCount > 0 && (
+                                    <Flex position="absolute" top="-4px" right="-4px" bg="red.500" borderRadius="full"
+                                        w="18px" h="18px" align="center" justify="center" fontSize="xs" fontWeight="700" color="white">
+                                        {cartItemCount}
+                                    </Flex>
+                                )}
+                            </Box>
+                        </Link>
                     </Flex>
-                )}
+                </Box>
 
-                <Link href="/marketplace" passHref>
-                    <Box
-                        as="a"
-                        position="absolute"
-                        top={4}
-                        left={4}
-                        bg="white"
-                        p={2}
-                        borderRadius="full"
-                        boxShadow="md"
-                        cursor="pointer"
-                    >
-                        <MdArrowBack size={24} />
-                    </Box>
-                </Link>
-            </Box>
-
-            <Container maxW="container.lg" mt="-40px" position="relative" zIndex={1}>
-                {/* Store Info Card */}
-                <Box bg="white" p={6} borderRadius="xl" boxShadow="md" mb={8}>
-                    <Flex
-                        direction={{ base: "column", sm: "row" }}
-                        align={{ base: "start", sm: "center" }}
-                        gap={4}
-                    >
-                        {/* Logo */}
-                        <Box
-                            w="80px"
-                            h="80px"
-                            borderRadius="xl"
-                            overflow="hidden"
-                            bg="gray.50"
-                            border="2px solid white"
-                            boxShadow="md"
-                            mt={{ base: "-40px", sm: 0 }}
-                        >
+                <Box position="absolute" bottom="-30px" left="20px">
+                    <Box w="72px" h="72px" borderRadius="20px" bg="bg.surface" p="3px" boxShadow="lg">
+                        <Box w="100%" h="100%" borderRadius="17px" overflow="hidden" bg="bg.panel">
                             {store.logoImage ? (
-                                <Image
-                                    src={store.logoImage}
-                                    alt={store.name}
-                                    w="100%"
-                                    h="100%"
-                                    objectFit="cover"
-                                />
+                                <Image src={store.logoImage} alt={store.name} w="100%" h="100%" objectFit="cover" />
                             ) : (
                                 <Flex w="100%" h="100%" align="center" justify="center">
-                                    <Icon as={MdStorefront} boxSize="40px" color="gray.400" />
+                                    <Icon as={LuStore} boxSize="28px" color="fg.muted" />
                                 </Flex>
                             )}
                         </Box>
-
-                        <Box flex="1">
-                            <Text fontSize="2xl" fontWeight="bold" color="gray.800">
-                                {store.name}
-                            </Text>
-                            <Flex align="center" gap={4} mt={1} flexWrap="wrap">
-                                <Flex align="center" gap={1}>
-                                    <Icon as={MdLocationOn} color="gray.500" />
-                                    <Text color="gray.600" fontSize="sm">
-                                        {store.region}
-                                    </Text>
-                                </Flex>
-                                {store.rating_avg > 0 && (
-                                    <Flex align="center" gap={1}>
-                                        <Icon as={MdStar} color="orange.400" />
-                                        <Text color="gray.700" fontWeight="600" fontSize="sm">
-                                            {store.rating_avg.toFixed(1)} ({store.rating_count} avaliações)
-                                        </Text>
-                                    </Flex>
-                                )}
-                            </Flex>
-                            <Flex gap={2} mt={3} flexWrap="wrap">
-                                {store.categories?.map((cat) => (
-                                    <Badge key={cat} colorScheme="blue" borderRadius="full" px={3}>
-                                        {cat}
-                                    </Badge>
-                                ))}
-                            </Flex>
-                        </Box>
-                    </Flex>
-
-                    <Text mt={4} color="gray.600" fontSize="sm" lineHeight="tall">
-                        {store.description}
-                    </Text>
+                    </Box>
                 </Box>
+            </Box>
 
-                {/* Products Grid */}
-                <Text fontSize="xl" fontWeight="bold" mb={4} color="gray.800">
+            {/* Store Info */}
+            <Box px={{ base: "20px", md: "32px" }} pt="40px">
+                <Flex justify="space-between" align="start">
+                    <Box>
+                        <Text as="h1" fontSize={{ base: "xl", md: "2xl" }} fontWeight="800" color="fg.default">
+                            {store.name}
+                        </Text>
+                        <Flex align="center" gap="6px" mt="4px" color="fg.muted" fontSize="sm">
+                            <Icon as={LuMapPin} boxSize="14px" />
+                            <Text>{store.region}</Text>
+                        </Flex>
+                    </Box>
+                    {store.rating_avg > 0 && (
+                        <Flex align="center" gap="4px" bg="orange.50" px="10px" py="4px" borderRadius="lg">
+                            <Icon as={LuStar} boxSize="16px" color="orange.400" />
+                            <Text fontWeight="700" color="orange.600">{store.rating_avg.toFixed(1)}</Text>
+                            <Text fontSize="xs" color="orange.500">({store.rating_count})</Text>
+                        </Flex>
+                    )}
+                </Flex>
+
+                <Text mt="12px" color="fg.muted" fontSize="sm" lineHeight="1.6">
+                    {store.description}
+                </Text>
+
+                {store.categories?.length > 0 && (
+                    <Flex gap="8px" mt="12px" flexWrap="wrap">
+                        {store.categories.map((cat) => (
+                            <Badge key={cat} colorPalette="blue" variant="subtle" borderRadius="full" px="10px">
+                                {cat}
+                            </Badge>
+                        ))}
+                    </Flex>
+                )}
+
+                {store.whatsappPhone && (
+                    <Flex align="center" gap="6px" mt="12px" color="green.600" fontSize="sm">
+                        <Icon as={LuPhone} boxSize="14px" />
+                        <Text fontWeight="500">WhatsApp disponivel para pedidos</Text>
+                    </Flex>
+                )}
+            </Box>
+
+            {/* Products */}
+            <Box px={{ base: "16px", md: "32px" }} mt="28px" pb="32px">
+                <Text as="h2" fontSize="lg" fontWeight="700" color="fg.default" mb="16px">
                     Produtos ({products.length})
                 </Text>
 
-                {products.length > 0 ? (
-                    <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap={6}>
+                {products.length === 0 ? (
+                    <MotionBox
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        bg="bg.surface"
+                        borderRadius="20px"
+                        p="40px"
+                        textAlign="center"
+                        boxShadow="card"
+                    >
+                        <Icon as={LuStore} boxSize="48px" color="fg.muted" opacity={0.3} mb="12px" />
+                        <Text fontWeight="600" color="fg.muted">Esta loja ainda nao tem produtos</Text>
+                    </MotionBox>
+                ) : (
+                    <SimpleGrid columns={{ base: 2, md: 3, lg: 4 }} gap="14px">
                         {products.map((product) => (
-                            <Link key={product.id} href={`/marketplace/product/${product.id}`} passHref>
-                                <Box>
-                                    <ProductCard product={product} />
-                                </Box>
-                            </Link>
+                            <ProductCard key={product.id} product={product} />
                         ))}
                     </SimpleGrid>
-                ) : (
-                    <Text color="gray.500">Esta loja ainda não tem produtos cadastrados.</Text>
                 )}
-            </Container>
+            </Box>
         </Box>
     );
 }

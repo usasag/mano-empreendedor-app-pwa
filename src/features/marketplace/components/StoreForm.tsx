@@ -11,7 +11,10 @@ import {
     VStack,
     Text,
     SimpleGrid,
+    Flex,
+    Icon,
 } from "@chakra-ui/react";
+import { LuPhone } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { createStore, updateStore } from "../services";
 import { Store } from "@/types/store";
@@ -23,9 +26,10 @@ import { REGIONS, CATEGORIES } from "@/lib/constants";
 
 const storeSchema = z.object({
     name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
-    description: z.string().min(10, "Descrição deve ter pelo menos 10 caracteres"),
-    region: z.string().min(1, "Selecione uma região"),
-    categories: z.string().min(1, "Selecione pelo menos uma categoria"), // Simplificado para string única por enquanto
+    description: z.string().min(10, "Descricao deve ter pelo menos 10 caracteres"),
+    region: z.string().min(1, "Selecione uma regiao"),
+    categories: z.string().min(1, "Selecione pelo menos uma categoria"),
+    whatsappPhone: z.string().min(10, "WhatsApp deve ter pelo menos 10 digitos (ex: 11999998888)").max(15, "Numero invalido"),
 });
 
 type StoreFormData = z.infer<typeof storeSchema>;
@@ -52,6 +56,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
             description: initialData?.description || "",
             region: initialData?.region || "",
             categories: initialData?.categories?.[0] || "",
+            whatsappPhone: initialData?.whatsappPhone || "",
         },
     });
 
@@ -65,6 +70,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                 description: data.description,
                 region: data.region,
                 categories: [data.categories],
+                whatsappPhone: data.whatsappPhone.replace(/\D/g, ""),
                 logoImage: logoUrl,
                 coverImage: coverUrl,
             };
@@ -117,20 +123,39 @@ export function StoreForm({ initialData }: StoreFormProps) {
             </Box>
 
             <Box>
-                <Text fontWeight="medium" mb={2}>Descrição</Text>
+                <Text fontWeight="medium" mb={2}>Descricao</Text>
                 <Textarea {...register("description")} placeholder="Descreva sua loja..." rows={4} />
                 {errors.description && <Text color="error" fontSize="sm" mt={1}>{errors.description.message}</Text>}
             </Box>
 
+            {/* WhatsApp Phone - prominent field */}
+            <Box>
+                <Text fontWeight="medium" mb={2}>
+                    <Flex align="center" gap="6px">
+                        <Icon as={LuPhone} boxSize="16px" color="green.500" />
+                        WhatsApp da Loja
+                    </Flex>
+                </Text>
+                <Text fontSize="xs" color="fg.muted" mb={2}>
+                    Este numero sera usado pelos compradores para enviar pedidos via WhatsApp
+                </Text>
+                <Input
+                    {...register("whatsappPhone")}
+                    type="tel"
+                    placeholder="Ex: 11999998888 (apenas numeros)"
+                />
+                {errors.whatsappPhone && <Text color="error" fontSize="sm" mt={1}>{errors.whatsappPhone.message}</Text>}
+            </Box>
+
             <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
                 <Box>
-                    <Text fontWeight="medium" mb={2}>Região</Text>
+                    <Text fontWeight="medium" mb={2}>Regiao</Text>
                     <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
                         <select
                             {...register("region")}
                             style={{ width: "100%", outline: "none", background: "transparent" }}
                         >
-                            <option value="">Selecione a região</option>
+                            <option value="">Selecione a regiao</option>
                             {REGIONS.map((r) => (
                                 <option key={r} value={r}>
                                     {r}

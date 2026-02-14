@@ -1,13 +1,13 @@
 "use client";
 
-import { Box, Flex, Text, Button, Icon, Spinner } from "@chakra-ui/react";
+import { Box, Flex, Text, Button, Icon, Spinner, Badge } from "@chakra-ui/react";
 import { useLearnStore } from "@/features/learn/store";
 import { useAuthStore } from "@/features/auth/store";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { LessonSidebar } from "@/features/learn/components/LessonSidebar";
 import { VideoPlayer } from "@/features/learn/components/VideoPlayer";
-import { MdCheckCircle, MdArrowBack } from "react-icons/md";
+import { MdCheckCircle, MdArrowBack, MdArrowForward, MdMenu, MdClose, MdPlayCircle } from "react-icons/md";
 import { toaster } from "@/components/ui/toaster";
 
 export default function LessonPage() {
@@ -15,6 +15,7 @@ export default function LessonPage() {
     const courseId = params?.courseId as string;
     const lessonId = params?.lessonId as string;
     const router = useRouter();
+    const [showMobileSidebar, setShowMobileSidebar] = useState(false);
 
     const { user, loading: authLoading } = useAuthStore();
     const {
@@ -38,6 +39,26 @@ export default function LessonPage() {
         }
     }, [user, authLoading, courseId, activeCourse, fetchCourseDetails, fetchUserEnrollments, router, lessonId]);
 
+    // Enrollment check: redirect if not enrolled
+    const enrollment = useMemo(() => {
+        return userEnrollments.find(e => e.courseId === courseId);
+    }, [userEnrollments, courseId]);
+
+    useEffect(() => {
+        // Wait for data to load before checking enrollment
+        if (!authLoading && user && userEnrollments.length >= 0 && !loadingActiveCourse && activeCourse && !enrollment) {
+            // Only redirect if enrollments have been fetched (not initial empty state)
+            // Give a brief delay to allow enrollments to load
+            const timer = setTimeout(() => {
+                if (!enrollment) {
+                    toaster.error({ title: "Você precisa se matricular neste curso primeiro." });
+                    router.push(`/learn/${courseId}`);
+                }
+            }, 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [authLoading, user, userEnrollments, enrollment, loadingActiveCourse, activeCourse, courseId, router]);
+
     // Find Logic
     const allLessons = useMemo(() => {
         if (!activeCourse) return [];
@@ -50,16 +71,31 @@ export default function LessonPage() {
     const nextLessonId = currentIndex !== -1 ? allLessons[currentIndex + 1]?.id : null;
     const prevLessonId = currentIndex !== -1 ? allLessons[currentIndex - 1]?.id : null;
 
+    // Find which module the current lesson belongs to
+    const currentModule = useMemo(() => {
+        if (!activeCourse || !currentLesson) return null;
+        return activeCourse.modules.find(m => m.lessons.some(l => l.id === lessonId));
+    }, [activeCourse, currentLesson, lessonId]);
+
+    const isLessonCompleted = enrollment?.completed_lessons?.includes(lessonId);
+
     const handleComplete = async () => {
         if (user && courseId && lessonId) {
             await completeLesson(user.uid, courseId, lessonId);
             if (nextLessonId) {
                 router.push(`/learn/${courseId}/lesson/${nextLessonId}`);
             } else {
-                // Course finished?
                 toaster.success({ title: "Parabéns! Você concluiu este curso." });
                 router.push(`/learn/${courseId}`);
             }
+        }
+    };
+
+    const handleVideoEnd = async () => {
+        // Auto-mark lesson as complete when video ends
+        if (user && courseId && lessonId && !isLessonCompleted) {
+            await completeLesson(user.uid, courseId, lessonId);
+            toaster.success({ title: "Aula concluída!" });
         }
     };
 
@@ -71,16 +107,9 @@ export default function LessonPage() {
         );
     }
 
-    const enrollment = userEnrollments.find(e => e.courseId === courseId);
-    // Simplistic check: block access if not enrolled? 
-    // real app would verify enrollment here. 
-    // For now we assume they are enrolled if they got here via UI, 
-    // or we redirect if enrollment is null.
-
     return (
         <Flex h="calc(100vh - 64px)" flexDirection={{ base: "column", lg: "row" }} overflow="hidden">
-            {/* Sidebar (Desktop: Left, Mobile: Hidden/Drawer?) */}
-            {/* For MVP, sidebar is always visible on desktop, maybe bottom on mobile or simple nav */}
+            {/* Sidebar - Desktop */}
             <Box
                 w={{ base: "100%", lg: "350px" }}
                 h={{ base: "auto", lg: "100%" }}
@@ -96,30 +125,114 @@ export default function LessonPage() {
                 />
             </Box>
 
+            {/* Mobile Sidebar Overlay */}
+            {showMobileSidebar && (
+                <Box
+                    display={{ base: "block", lg: "none" }}
+                    position="fixed"
+                    top={0}
+                    left={0}
+                    right={0}
+                    bottom={0}
+                    zIndex={50}
+                >
+                    <Box
+                        position="absolute"
+                        top={0}
+                        left={0}
+                        right={0}
+                        bottom={0}
+                        bg="blackAlpha.600"
+                        onClick={() => setShowMobileSidebar(false)}
+                    />
+                    <Box
+                        position="absolute"
+                        top={0}
+                        left={0}
+                        bottom={0}
+                        w="85%"
+                        maxW="350px"
+                        bg="white"
+                        overflowY="auto"
+                        boxShadow="2xl"
+                    >
+                        <Flex p={3} justify="space-between" align="center" borderBottom="1px solid" borderColor="gray.200">
+                            <Text fontWeight="bold" fontSize="sm">Conteúdo do Curso</Text>
+                            <Button size="sm" variant="ghost" onClick={() => setShowMobileSidebar(false)}>
+                                <Icon as={MdClose} />
+                            </Button>
+                        </Flex>
+                        <LessonSidebar
+                            course={activeCourse}
+                            enrollment={enrollment}
+                            currentLessonId={lessonId}
+                        />
+                    </Box>
+                </Box>
+            )}
+
             {/* Main Content */}
             <Box flex="1" overflowY="auto" p={{ base: 4, md: 8 }}>
                 <Box maxW="800px" mx="auto">
+                    {/* Mobile header with sidebar toggle */}
+                    <Flex
+                        display={{ base: "flex", lg: "none" }}
+                        align="center"
+                        justify="space-between"
+                        mb={4}
+                    >
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setShowMobileSidebar(true)}
+                        >
+                            <Icon as={MdMenu} mr={2} />
+                            Conteúdo
+                        </Button>
+                        <Flex align="center" gap={2}>
+                            <Text fontSize="xs" color="fg.muted">
+                                {currentIndex + 1} / {allLessons.length}
+                            </Text>
+                            {isLessonCompleted && (
+                                <Badge colorPalette="green" fontSize="2xs">Concluída</Badge>
+                            )}
+                        </Flex>
+                    </Flex>
+
+                    {/* Module breadcrumb */}
+                    {currentModule && (
+                        <Text fontSize="sm" color="fg.muted" mb={2}>
+                            {currentModule.title}
+                        </Text>
+                    )}
+
                     {/* Video Player */}
                     {currentLesson.videoUrl && (
                         <Box mb={6}>
                             <VideoPlayer
                                 url={currentLesson.videoUrl}
-                                onEnded={() => { }} // Could auto-complete here
+                                onEnded={handleVideoEnd}
                             />
                         </Box>
                     )}
 
-                    {/* NavigationHeader */}
+                    {/* Navigation Header */}
                     <Flex justify="space-between" align="center" mb={6}>
-                        <Box>
-                            <Text fontSize="2xl" fontWeight="bold" mb={2}>{currentLesson.title}</Text>
-                            {/* Breadcrumb or module name could go here */}
+                        <Box flex="1">
+                            <Flex align="center" gap={2} mb={1}>
+                                <Text fontSize="2xl" fontWeight="bold">{currentLesson.title}</Text>
+                                {isLessonCompleted && (
+                                    <Icon as={MdCheckCircle} color="green.500" boxSize="24px" />
+                                )}
+                            </Flex>
+                            {currentLesson.duration && (
+                                <Text fontSize="sm" color="fg.muted">{currentLesson.duration} min</Text>
+                            )}
                         </Box>
-                        {/* Mobile: Show sidebar toggle? */}
                     </Flex>
 
                     {/* Action Bar */}
-                    <Flex gap={4} mb={8} justify="flex-end">
+                    <Flex gap={4} mb={8} justify="space-between" flexWrap="wrap">
                         <Button
                             variant="outline"
                             disabled={!prevLessonId}
@@ -128,24 +241,87 @@ export default function LessonPage() {
                             <Icon as={MdArrowBack} mr={2} />
                             Anterior
                         </Button>
-                        <Button
-                            colorPalette="green"
-                            bg="brand.primary"
-                            _hover={{ bg: "brand.primary.dark" }}
-                            onClick={handleComplete}
-                        >
-                            <Icon as={MdCheckCircle} mr={2} />
-                            Concluir e Próxima
-                        </Button>
+
+                        <Flex gap={2}>
+                            {!isLessonCompleted && (
+                                <Button
+                                    variant="outline"
+                                    colorPalette="green"
+                                    onClick={async () => {
+                                        if (user && courseId && lessonId) {
+                                            await completeLesson(user.uid, courseId, lessonId);
+                                            toaster.success({ title: "Aula marcada como concluída!" });
+                                        }
+                                    }}
+                                >
+                                    <Icon as={MdCheckCircle} mr={2} />
+                                    Concluir
+                                </Button>
+                            )}
+
+                            <Button
+                                bg="brand.primary"
+                                color="white"
+                                _hover={{ bg: "brand.primary.dark" }}
+                                onClick={handleComplete}
+                                disabled={!nextLessonId && isLessonCompleted}
+                            >
+                                {nextLessonId ? (
+                                    <>
+                                        Próxima
+                                        <Icon as={MdArrowForward} ml={2} />
+                                    </>
+                                ) : (
+                                    <>
+                                        <Icon as={MdCheckCircle} mr={2} />
+                                        Finalizar Curso
+                                    </>
+                                )}
+                            </Button>
+                        </Flex>
                     </Flex>
 
                     {/* Description/Materials */}
-                    <Box bg="white" p={6} borderRadius="xl" border="1px solid" borderColor="gray.100">
-                        <Text fontWeight="bold" fontSize="lg" mb={4}>Sobre esta aula</Text>
-                        <Text color="gray.700" whiteSpace="pre-wrap">
-                            {currentLesson.description}
-                        </Text>
-                    </Box>
+                    {currentLesson.description && (
+                        <Box bg="white" p={6} borderRadius="xl" border="1px solid" borderColor="gray.100" mb={6}>
+                            <Text fontWeight="bold" fontSize="lg" mb={4}>Sobre esta aula</Text>
+                            <Text color="gray.700" whiteSpace="pre-wrap">
+                                {currentLesson.description}
+                            </Text>
+                        </Box>
+                    )}
+
+                    {/* Progress bar */}
+                    {enrollment && (
+                        <Box bg="white" p={4} borderRadius="xl" border="1px solid" borderColor="gray.100">
+                            <Flex align="center" justify="space-between" mb={2}>
+                                <Text fontSize="sm" fontWeight="600" color="fg.default">
+                                    Progresso do Curso
+                                </Text>
+                                <Text fontSize="sm" color="fg.muted">
+                                    {enrollment.progress || 0}%
+                                </Text>
+                            </Flex>
+                            <Box
+                                w="100%"
+                                h="8px"
+                                bg="gray.100"
+                                borderRadius="full"
+                                overflow="hidden"
+                            >
+                                <Box
+                                    h="100%"
+                                    w={`${enrollment.progress || 0}%`}
+                                    bg="brand.primary"
+                                    borderRadius="full"
+                                    transition="width 0.3s ease"
+                                />
+                            </Box>
+                            <Text fontSize="xs" color="fg.muted" mt={1}>
+                                {enrollment.completed_lessons?.length || 0} de {allLessons.length} aulas concluídas
+                            </Text>
+                        </Box>
+                    )}
                 </Box>
             </Box>
         </Flex>

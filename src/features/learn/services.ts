@@ -1,5 +1,6 @@
 import {
     collection,
+    collectionGroup,
     doc,
     getDoc,
     getDocs,
@@ -13,7 +14,7 @@ import {
     arrayUnion,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Course, Enrollment, CourseModule, Lesson } from "@/types/course";
+import { Course, Enrollment } from "@/types/course";
 
 const COURSES_COLLECTION = "courses";
 
@@ -39,18 +40,6 @@ export const getCourse = async (courseId: string): Promise<Course | null> => {
         return { id: docSnap.id, ...docSnap.data() } as Course;
     }
     return null;
-};
-
-export const getCourseModules = async (courseId: string): Promise<CourseModule[]> => {
-    const q = query(
-        collection(db, COURSES_COLLECTION, courseId, "modules"),
-        orderBy("order", "asc")
-    );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as CourseModule[];
 };
 
 // --- Enrollment Services ---
@@ -117,17 +106,14 @@ export const updateLessonProgress = async (
 };
 
 export const getUserEnrollments = async (userId: string): Promise<Enrollment[]> => {
-    const coursesSnap = await getDocs(collection(db, COURSES_COLLECTION));
-    const enrollments: Enrollment[] = [];
-
-    for (const courseDoc of coursesSnap.docs) {
-        const enrollmentId = `${userId}_${courseDoc.id}`;
-        const docRef = doc(db, COURSES_COLLECTION, courseDoc.id, "enrollments", enrollmentId);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            enrollments.push({ id: docSnap.id, ...docSnap.data() } as Enrollment);
-        }
-    }
-
-    return enrollments;
+    // Use collectionGroup query instead of N+1 approach (iterating all courses)
+    const q = query(
+        collectionGroup(db, "enrollments"),
+        where("userId", "==", userId)
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
+    })) as Enrollment[];
 };

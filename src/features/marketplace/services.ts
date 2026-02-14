@@ -3,6 +3,7 @@ import {
     doc,
     addDoc,
     updateDoc,
+    deleteDoc,
     getDoc,
     getDocs,
     query,
@@ -10,7 +11,6 @@ import {
     orderBy,
     limit,
     serverTimestamp,
-    increment,
 } from "firebase/firestore";
 import {
     ref,
@@ -84,12 +84,35 @@ export const getStoreByOwner = async (ownerId: string): Promise<Store | null> =>
 };
 
 export const listStores = async (
+    filters?: { region?: string; category?: string },
     limitCount: number = 20
 ): Promise<Store[]> => {
-    // Only approved stores for public listing
+    const constraints: any[] = [
+        where("status", "==", "approved"),
+    ];
+
+    if (filters?.region) {
+        constraints.push(where("region", "==", filters.region));
+    }
+
+    if (filters?.category) {
+        constraints.push(where("categories", "array-contains", filters.category));
+    }
+
+    constraints.push(orderBy("createdAt", "desc"));
+    constraints.push(limit(limitCount));
+
+    const q = query(collection(db, STORES_COLLECTION), ...constraints);
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as Store[];
+};
+
+export const listAllStores = async (limitCount: number = 50): Promise<Store[]> => {
     const q = query(
         collection(db, STORES_COLLECTION),
-        where("status", "==", "approved"),
         orderBy("createdAt", "desc"),
         limit(limitCount)
     );
@@ -100,19 +123,19 @@ export const listStores = async (
     })) as Store[];
 };
 
-// --- Product Services ---
+// --- Product Services (all using top-level products collection) ---
 
 export const createProduct = async (
     storeId: string,
-    data: Omit<Product, "id" | "storeId" | "createdAt" | "updatedAt" | "status">
+    data: Omit<Product, "id" | "createdAt" | "updatedAt" | "status">
 ): Promise<string> => {
     const productData = {
         ...data,
         storeId,
-        status: "approved" as StoreStatus, // Auto-approve for now or use "pending"
+        status: "approved" as StoreStatus,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-    } as any; // Firestore data with serverTimestamp requires cast or better typing
+    };
     const docRef = await addDoc(collection(db, PRODUCTS_COLLECTION), productData);
     return docRef.id;
 };
@@ -128,6 +151,11 @@ export const updateProduct = async (
     });
 };
 
+export const deleteProduct = async (productId: string): Promise<void> => {
+    const docRef = doc(db, PRODUCTS_COLLECTION, productId);
+    await deleteDoc(docRef);
+};
+
 export const getProduct = async (productId: string): Promise<Product | null> => {
     const docRef = doc(db, PRODUCTS_COLLECTION, productId);
     const docSnap = await getDoc(docRef);
@@ -139,7 +167,8 @@ export const getProduct = async (productId: string): Promise<Product | null> => 
 
 export const listStoreProducts = async (storeId: string): Promise<Product[]> => {
     const q = query(
-        collection(db, STORES_COLLECTION, storeId, 'products'),
+        collection(db, PRODUCTS_COLLECTION),
+        where("storeId", "==", storeId),
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
@@ -149,29 +178,62 @@ export const listStoreProducts = async (storeId: string): Promise<Product[]> => 
     })) as Product[];
 };
 
-export const listAllProducts = async (limitCount: number = 20): Promise<Product[]> => {
-    const storesSnap = await getDocs(collection(db, STORES_COLLECTION));
-    const allProducts: Product[] = [];
-    
-    for (const storeDoc of storesSnap.docs) {
-        const productsSnap = await getDocs(
-            query(
-                collection(db, STORES_COLLECTION, storeDoc.id, 'products'),
-                where("status", "==", "approved"),
-                orderBy("createdAt", "desc"),
-                limit(limitCount)
-            )
-        );
-        productsSnap.docs.forEach(doc => {
-            allProducts.push({ id: doc.id, ...doc.data() } as Product);
-        });
+export const listAllProducts = async (
+    filters?: { region?: string; search?: string },
+    limitCount: number = 40
+): Promise<Product[]> => {
+    const constraints: any[] = [
+        where("status", "==", "approved"),
+    ];
+
+    if (filters?.region) {
+        constraints.push(where("region", "==", filters.region));
     }
-    
-    allProducts.sort((a, b) => {
-        const dateA = a.createdAt instanceof Date ? a.createdAt.getTime() : 0;
-        const dateB = b.createdAt instanceof Date ? b.createdAt.getTime() : 0;
-        return dateB - dateA;
+
+    constraints.push(orderBy("createdAt", "desc"));
+    constraints.push(limit(limitCount));
+
+    const q = query(collection(db, PRODUCTS_COLLECTION), ...constraints);
+    const querySnapshot = await getDocs(q);
+    let products = querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as Product[];
+
+    // Client-side search filter (Firestore doesn't support full-text search)
+    if (filters?.search) {
+        const searchLower = filters.search.toLowerCase();
+        products = products.filter(
+            (p) =>
+                p.title.toLowerCase().includes(searchLower) ||
+                p.description.toLowerCase().includes(searchLower) ||
+                p.storeName.toLowerCase().includes(searchLower)
+        );
+    }
+
+    return products;
+};
+
+// --- Admin Services ---
+
+export const updateStoreStatus = async (
+    storeId: string,
+    status: StoreStatus
+): Promise<void> => {
+    const docRef = doc(db, STORES_COLLECTION, storeId);
+    await updateDoc(docRef, {
+        status,
+        updatedAt: serverTimestamp(),
     });
-    
-    return allProducts.slice(0, limitCount);
+};
+
+export const updateProductStatus = async (
+    productId: string,
+    status: StoreStatus
+): Promise<void> => {
+    const docRef = doc(db, PRODUCTS_COLLECTION, productId);
+    await updateDoc(docRef, {
+        status,
+        updatedAt: serverTimestamp(),
+    });
 };

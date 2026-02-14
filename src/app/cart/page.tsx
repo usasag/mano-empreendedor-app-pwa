@@ -1,0 +1,500 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+    Box,
+    Container,
+    Flex,
+    Text,
+    Button,
+    Icon,
+    Image,
+    Badge,
+    Separator,
+} from "@chakra-ui/react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+    LuShoppingCart,
+    LuTrash2,
+    LuPlus,
+    LuMinus,
+    LuMessageCircle,
+    LuArrowLeft,
+    LuStore,
+} from "react-icons/lu";
+import Link from "next/link";
+import { useCartStore, generateWhatsAppMessage, openWhatsApp } from "@/features/cart/store";
+import { useAuthStore } from "@/features/auth/store";
+import { getStore } from "@/features/marketplace/services";
+import { toaster } from "@/components/ui/toaster";
+import type { CartByStore } from "@/types/store";
+
+const MotionBox = motion.create(Box);
+
+const formatCurrency = (value: number) =>
+    new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+
+export default function CartPage() {
+    const { user, profile } = useAuthStore();
+    const {
+        items,
+        removeItem,
+        updateQuantity,
+        clearCart,
+        clearStoreItems,
+        getItemCount,
+        getTotalPrice,
+        getCartByStore,
+    } = useCartStore();
+
+    const [storePhones, setStorePhones] = useState<Record<string, string>>({});
+    const [loadingPhones, setLoadingPhones] = useState(false);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    // Fetch WhatsApp phones for each store in the cart
+    useEffect(() => {
+        if (!mounted || items.length === 0) return;
+
+        const cartByStore = getCartByStore();
+        const storeIds = cartByStore.map((s) => s.storeId);
+        const missingIds = storeIds.filter((id) => !storePhones[id]);
+
+        if (missingIds.length === 0) return;
+
+        setLoadingPhones(true);
+        Promise.all(missingIds.map((id) => getStore(id)))
+            .then((stores) => {
+                const newPhones: Record<string, string> = { ...storePhones };
+                stores.forEach((store) => {
+                    if (store) {
+                        newPhones[store.id] = store.whatsappPhone || "";
+                    }
+                });
+                setStorePhones(newPhones);
+            })
+            .catch(console.error)
+            .finally(() => setLoadingPhones(false));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mounted, items.length]);
+
+    const handleSendWhatsApp = (storeGroup: CartByStore) => {
+        const phone = storePhones[storeGroup.storeId];
+        if (!phone) {
+            toaster.error({
+                title: "WhatsApp nao disponivel",
+                description: "Esta loja nao possui um numero de WhatsApp cadastrado.",
+            });
+            return;
+        }
+
+        const buyerName = profile?.displayName || user?.displayName || "Cliente";
+        const message = generateWhatsAppMessage(storeGroup.storeName, storeGroup.items, buyerName);
+        openWhatsApp(phone, message);
+
+        toaster.success({
+            title: "Pedido enviado!",
+            description: `Seu pedido foi enviado para ${storeGroup.storeName} via WhatsApp.`,
+        });
+
+        // Clear items from this store after sending
+        clearStoreItems(storeGroup.storeId);
+    };
+
+    if (!mounted) return null;
+
+    const cartByStore = getCartByStore();
+    const itemCount = getItemCount();
+    const totalPrice = getTotalPrice();
+
+    return (
+        <Box pb="120px">
+            {/* Header */}
+            <Box
+                bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)"
+                color="white"
+                pt={8}
+                pb={14}
+                px={4}
+                borderRadius={{ base: "0 0 28px 28px", md: "0 0 32px 32px" }}
+            >
+                <Container maxW="container.lg">
+                    <Flex align="center" gap={3} mb={2}>
+                        <Link href="/marketplace" passHref>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                color="whiteAlpha.800"
+                                _hover={{ bg: "whiteAlpha.200" }}
+                                p={2}
+                            >
+                                <Icon as={LuArrowLeft} boxSize="20px" />
+                            </Button>
+                        </Link>
+                        <Text fontSize="2xl" fontWeight="800">
+                            Meu Carrinho
+                        </Text>
+                    </Flex>
+                    <Text fontSize="sm" opacity={0.85}>
+                        {itemCount === 0
+                            ? "Seu carrinho esta vazio"
+                            : `${itemCount} ${itemCount === 1 ? "item" : "itens"} no carrinho`}
+                    </Text>
+                </Container>
+            </Box>
+
+            <Container maxW="container.lg" mt="-30px" position="relative" zIndex={1}>
+                {itemCount === 0 ? (
+                    /* Empty Cart State */
+                    <MotionBox
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        bg="bg.surface"
+                        borderRadius="xl"
+                        boxShadow="sm"
+                        p={10}
+                        textAlign="center"
+                    >
+                        <Icon as={LuShoppingCart} boxSize="64px" color="fg.muted" mb={4} />
+                        <Text fontSize="xl" fontWeight="bold" color="fg.default" mb={2}>
+                            Carrinho vazio
+                        </Text>
+                        <Text color="fg.muted" mb={6}>
+                            Explore o marketplace e adicione produtos ao seu carrinho.
+                        </Text>
+                        <Link href="/marketplace" passHref>
+                            <Button
+                                bg="brand.primary"
+                                color="white"
+                                _hover={{ bg: "brand.primary.dark" }}
+                                size="lg"
+                            >
+                                <Icon as={LuStore} mr={2} />
+                                Explorar Marketplace
+                            </Button>
+                        </Link>
+                    </MotionBox>
+                ) : (
+                    /* Cart with items */
+                    <Flex direction={{ base: "column", lg: "row" }} gap={6}>
+                        {/* Cart Items by Store */}
+                        <Box flex="2">
+                            <AnimatePresence mode="popLayout">
+                                {cartByStore.map((storeGroup, storeIdx) => (
+                                    <MotionBox
+                                        key={storeGroup.storeId}
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, x: -100 }}
+                                        transition={{ delay: storeIdx * 0.1 }}
+                                        bg="bg.surface"
+                                        borderRadius="xl"
+                                        boxShadow="sm"
+                                        overflow="hidden"
+                                        mb={4}
+                                    >
+                                        {/* Store Header */}
+                                        <Flex
+                                            align="center"
+                                            justify="space-between"
+                                            px={5}
+                                            py={4}
+                                            bg="gray.50"
+                                            borderBottom="1px solid"
+                                            borderColor="gray.100"
+                                        >
+                                            <Flex align="center" gap={3}>
+                                                <Flex
+                                                    w="36px"
+                                                    h="36px"
+                                                    borderRadius="10px"
+                                                    bg="brand.primary/10"
+                                                    align="center"
+                                                    justify="center"
+                                                >
+                                                    <Icon as={LuStore} boxSize="18px" color="brand.primary" />
+                                                </Flex>
+                                                <Box>
+                                                    <Text fontWeight="700" fontSize="sm">
+                                                        {storeGroup.storeName}
+                                                    </Text>
+                                                    {storePhones[storeGroup.storeId] ? (
+                                                        <Text fontSize="xs" color="green.600">
+                                                            WhatsApp disponivel
+                                                        </Text>
+                                                    ) : (
+                                                        <Text fontSize="xs" color="fg.muted">
+                                                            {loadingPhones ? "Carregando..." : "WhatsApp nao configurado"}
+                                                        </Text>
+                                                    )}
+                                                </Box>
+                                            </Flex>
+                                            <Button
+                                                variant="ghost"
+                                                size="xs"
+                                                color="red.500"
+                                                _hover={{ bg: "red.50" }}
+                                                onClick={() => clearStoreItems(storeGroup.storeId)}
+                                            >
+                                                <Icon as={LuTrash2} mr={1} />
+                                                Limpar
+                                            </Button>
+                                        </Flex>
+
+                                        {/* Items */}
+                                        {storeGroup.items.map((item, idx) => (
+                                            <Box key={item.product.id}>
+                                                <Flex px={5} py={4} gap={4} align="center">
+                                                    {/* Product Image */}
+                                                    <Box
+                                                        w="70px"
+                                                        h="70px"
+                                                        borderRadius="12px"
+                                                        overflow="hidden"
+                                                        bg="gray.100"
+                                                        flexShrink={0}
+                                                    >
+                                                        {item.product.images?.[0] ? (
+                                                            <Image
+                                                                src={item.product.images[0]}
+                                                                alt={item.product.title}
+                                                                w="100%"
+                                                                h="100%"
+                                                                objectFit="cover"
+                                                            />
+                                                        ) : (
+                                                            <Flex
+                                                                w="100%"
+                                                                h="100%"
+                                                                align="center"
+                                                                justify="center"
+                                                            >
+                                                                <Icon as={LuStore} boxSize="24px" color="gray.400" />
+                                                            </Flex>
+                                                        )}
+                                                    </Box>
+
+                                                    {/* Product Info */}
+                                                    <Box flex="1" minW={0}>
+                                                        <Text
+                                                            fontWeight="600"
+                                                            fontSize="sm"
+                                                            lineClamp={1}
+                                                            mb={1}
+                                                        >
+                                                            {item.product.title}
+                                                        </Text>
+                                                        <Text
+                                                            fontWeight="700"
+                                                            fontSize="md"
+                                                            color="brand.primary"
+                                                        >
+                                                            {formatCurrency(item.product.price)}
+                                                        </Text>
+                                                    </Box>
+
+                                                    {/* Quantity Controls */}
+                                                    <Flex align="center" gap={2}>
+                                                        <Button
+                                                            size="xs"
+                                                            variant="outline"
+                                                            borderRadius="full"
+                                                            onClick={() =>
+                                                                updateQuantity(item.product.id, item.quantity - 1)
+                                                            }
+                                                            p={0}
+                                                            minW="28px"
+                                                            h="28px"
+                                                        >
+                                                            <Icon as={LuMinus} boxSize="14px" />
+                                                        </Button>
+                                                        <Text
+                                                            fontWeight="700"
+                                                            fontSize="sm"
+                                                            minW="24px"
+                                                            textAlign="center"
+                                                        >
+                                                            {item.quantity}
+                                                        </Text>
+                                                        <Button
+                                                            size="xs"
+                                                            variant="outline"
+                                                            borderRadius="full"
+                                                            onClick={() =>
+                                                                updateQuantity(item.product.id, item.quantity + 1)
+                                                            }
+                                                            p={0}
+                                                            minW="28px"
+                                                            h="28px"
+                                                        >
+                                                            <Icon as={LuPlus} boxSize="14px" />
+                                                        </Button>
+                                                    </Flex>
+
+                                                    {/* Remove Button */}
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="xs"
+                                                        color="red.400"
+                                                        _hover={{ color: "red.600", bg: "red.50" }}
+                                                        onClick={() => removeItem(item.product.id)}
+                                                        p={1}
+                                                    >
+                                                        <Icon as={LuTrash2} boxSize="16px" />
+                                                    </Button>
+                                                </Flex>
+                                                {idx < storeGroup.items.length - 1 && (
+                                                    <Separator mx={5} />
+                                                )}
+                                            </Box>
+                                        ))}
+
+                                        {/* Store Subtotal + WhatsApp Button */}
+                                        <Box px={5} py={4} bg="gray.50" borderTop="1px solid" borderColor="gray.100">
+                                            <Flex justify="space-between" align="center" mb={3}>
+                                                <Text fontSize="sm" color="fg.muted">
+                                                    Subtotal ({storeGroup.items.reduce((a, b) => a + b.quantity, 0)} itens)
+                                                </Text>
+                                                <Text fontWeight="700" fontSize="lg" color="fg.default">
+                                                    {formatCurrency(
+                                                        storeGroup.items.reduce(
+                                                            (total, item) => total + item.product.price * item.quantity,
+                                                            0
+                                                        )
+                                                    )}
+                                                </Text>
+                                            </Flex>
+                                            <Button
+                                                w="100%"
+                                                bg="#25D366"
+                                                color="white"
+                                                _hover={{ bg: "#1DA851" }}
+                                                size="lg"
+                                                borderRadius="xl"
+                                                onClick={() => handleSendWhatsApp(storeGroup)}
+                                                disabled={!storePhones[storeGroup.storeId] || loadingPhones}
+                                            >
+                                                <Icon as={LuMessageCircle} mr={2} />
+                                                Enviar Pedido via WhatsApp
+                                            </Button>
+                                        </Box>
+                                    </MotionBox>
+                                ))}
+                            </AnimatePresence>
+                        </Box>
+
+                        {/* Order Summary (Desktop) */}
+                        <Box
+                            flex="1"
+                            display={{ base: "none", lg: "block" }}
+                            position="sticky"
+                            top="20px"
+                            alignSelf="flex-start"
+                        >
+                            <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" p={6}>
+                                <Text fontWeight="700" fontSize="lg" mb={4}>
+                                    Resumo do Pedido
+                                </Text>
+
+                                <Flex direction="column" gap={3} mb={4}>
+                                    {cartByStore.map((sg) => (
+                                        <Flex key={sg.storeId} justify="space-between" fontSize="sm">
+                                            <Text color="fg.muted" lineClamp={1} maxW="60%">
+                                                {sg.storeName}
+                                            </Text>
+                                            <Text fontWeight="600">
+                                                {formatCurrency(
+                                                    sg.items.reduce(
+                                                        (t, i) => t + i.product.price * i.quantity,
+                                                        0
+                                                    )
+                                                )}
+                                            </Text>
+                                        </Flex>
+                                    ))}
+                                </Flex>
+
+                                <Separator mb={4} />
+
+                                <Flex justify="space-between" align="center" mb={6}>
+                                    <Text fontWeight="700" fontSize="lg">
+                                        Total Geral
+                                    </Text>
+                                    <Text fontWeight="800" fontSize="xl" color="brand.primary">
+                                        {formatCurrency(totalPrice)}
+                                    </Text>
+                                </Flex>
+
+                                <Badge
+                                    colorPalette="blue"
+                                    p={3}
+                                    borderRadius="lg"
+                                    w="100%"
+                                    textAlign="center"
+                                >
+                                    <Text fontSize="xs" lineHeight="1.4">
+                                        Cada loja recebe o pedido separadamente via WhatsApp.
+                                        Clique em &quot;Enviar Pedido&quot; em cada loja.
+                                    </Text>
+                                </Badge>
+
+                                <Button
+                                    w="100%"
+                                    variant="outline"
+                                    colorPalette="red"
+                                    mt={4}
+                                    size="sm"
+                                    onClick={clearCart}
+                                >
+                                    <Icon as={LuTrash2} mr={2} />
+                                    Limpar Todo o Carrinho
+                                </Button>
+                            </Box>
+                        </Box>
+                    </Flex>
+                )}
+
+                {/* Mobile Order Summary - Fixed Bottom */}
+                {itemCount > 0 && (
+                    <Box
+                        display={{ base: "block", lg: "none" }}
+                        position="fixed"
+                        bottom="60px"
+                        left={0}
+                        right={0}
+                        bg="bg.surface"
+                        borderTop="1px solid"
+                        borderColor="gray.200"
+                        px={4}
+                        py={3}
+                        zIndex="sticky"
+                        boxShadow="0 -4px 12px rgba(0,0,0,0.08)"
+                    >
+                        <Flex justify="space-between" align="center">
+                            <Box>
+                                <Text fontSize="xs" color="fg.muted">
+                                    Total ({itemCount} itens)
+                                </Text>
+                                <Text fontWeight="800" fontSize="lg" color="brand.primary">
+                                    {formatCurrency(totalPrice)}
+                                </Text>
+                            </Box>
+                            <Button
+                                variant="outline"
+                                colorPalette="red"
+                                size="sm"
+                                onClick={clearCart}
+                            >
+                                <Icon as={LuTrash2} mr={1} />
+                                Limpar
+                            </Button>
+                        </Flex>
+                    </Box>
+                )}
+            </Container>
+        </Box>
+    );
+}

@@ -6,6 +6,7 @@ export interface Store {
     name: string;
     description: string;
     region: string;
+    whatsappPhone: string;
     status: StoreStatus;
     rating_avg: number;
     rating_count: number;
@@ -30,4 +31,27 @@ export interface Product {
     status: StoreStatus;
     createdAt: Date;
     updatedAt: Date;
+}
+
+export interface CartItem {
+    product: Product;
+    quantity: number;
+}
+
+export interface CartByStore {
+    storeId: string;
+    storeName: string;
+    whatsappPhone: string;
+    items: CartItem[];
+}
+
+export interface OrderMessage {
+    storeId: string;
+    storeName: string;
+    whatsappPhone: string;
+    items: CartItem[];
+    buyerName: string;
+    buyerPhone: string;
+    totalPrice: number;
+    generatedAt: Date;
 }
