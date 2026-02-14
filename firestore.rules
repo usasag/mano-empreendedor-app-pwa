@@ -60,12 +60,34 @@ service cloud.firestore {
     match /courses/{courseId} {
       allow read: if true;
       allow write: if isAdmin();
+
+      // Modules subcollection
+      match /modules/{moduleId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+
+      // Enrollments subcollection
+      match /enrollments/{enrollmentId} {
+        allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+        allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+        allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+        allow delete: if isAdmin();
+      }
     }
 
-    match /enrollments/{enrollmentId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+    // --- Mentorship Collections ---
+    match /mentors/{mentorId} {
+      allow read: if true;
+      allow create: if isOwner(mentorId);
+      allow update: if isOwner(mentorId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /mentorship_requests/{requestId} {
+      allow read: if isAuthenticated() && (resource.data.mentorId == request.auth.uid || resource.data.menteeId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.menteeId == request.auth.uid;
+      allow update: if isAuthenticated() && (resource.data.mentorId == request.auth.uid || isAdmin());
       allow delete: if isAdmin();
     }
 
