@@ -12,6 +12,8 @@ import {
     LuShoppingCart,
     LuShieldCheck,
     LuGraduationCap,
+    LuFileText,
+    LuCalendar,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
@@ -22,6 +24,8 @@ const mainNavItems = [
     { label: "Marketplace", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
+    { label: "Recursos", href: "/resources", icon: LuFileText },
+    { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
@@ -44,6 +48,7 @@ export function Sidebar() {
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
+        // eslint-disable-next-line
         setMounted(true);
     }, []);
 

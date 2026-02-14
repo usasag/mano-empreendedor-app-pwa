@@ -184,6 +184,24 @@ export default function ProfilePage() {
     const regionDesc = mounted ? profile?.region || "Configurar localizacao" : "Configurar localizacao";
     const roleText = mounted ? profile?.role : null;
 
+    // Badges Calculation
+    const badges = [];
+    if (mounted && profile) {
+        if (profile.displayName && profile.phone && profile.region && profile.nucleo_local) {
+            badges.push({ id: "complete", label: "Perfil Completo", icon: LuCheck, color: "green.500" });
+        }
+        if (profile.role === "vendor") {
+            badges.push({ id: "vendor", label: "Vendedor", icon: LuStore, color: "blue.500" });
+        }
+        if (profile.role === "instructor") {
+            badges.push({ id: "instructor", label: "Instrutor", icon: LuBookOpen, color: "purple.500" });
+        }
+        if (user?.emailVerified) {
+             badges.push({ id: "verified", label: "Verificado", icon: LuShieldCheck, color: "teal.500" });
+        }
+    }
+    const badgeCount = badges.length;
+
     return (
         <Box as="section" aria-label="Perfil do usuario">
             {/* Profile Header */}
@@ -260,6 +278,7 @@ export default function ProfilePage() {
                         overflow="hidden"
                     >
                         {photoURL ? (
+                            // eslint-disable-next-line @next/next/no-img-element
                             <img
                                 src={photoURL}
                                 alt={`Foto de ${displayName}`}
@@ -438,12 +457,53 @@ export default function ProfilePage() {
                         <Box w="1px" bg="border.default" aria-hidden="true" />
                         <Flex direction="column" align="center" gap="4px">
                             <Icon as={LuStar} boxSize="24px" color="#F59E0B" aria-hidden="true" />
-                            <Text fontWeight="800" fontSize="lg" color="fg.default">0</Text>
+                            <Text fontWeight="800" fontSize="lg" color="fg.default">{badgeCount}</Text>
                             <Text fontSize="xs" color="fg.muted">Badges</Text>
                         </Flex>
                     </Flex>
                 </MotionBox>
             </Box>
+
+             {/* Badges Section */}
+            {mounted && badgeCount > 0 && (
+                 <Box px={{ base: "16px", md: "40px" }} mt="20px">
+                    <MotionBox {...fadeInUp} transition={{ delay: 0.15 }}>
+                         <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
+                            Conquistas
+                        </Text>
+                        <Flex gap="12px" overflowX="auto" pb="4px" css={{ "&::-webkit-scrollbar": { display: "none" } }}>
+                            {badges.map((badge) => (
+                                <Flex
+                                    key={badge.id}
+                                    direction="column"
+                                    align="center"
+                                    bg="bg.surface"
+                                    p="12px"
+                                    borderRadius="16px"
+                                    boxShadow="sm"
+                                    minW="100px"
+                                    gap="8px"
+                                >
+                                    <Flex
+                                        w="40px"
+                                        h="40px"
+                                        borderRadius="full"
+                                        bg={`${badge.color.split(".")[0]}.50`}
+                                        color={badge.color}
+                                        align="center"
+                                        justify="center"
+                                    >
+                                        <Icon as={badge.icon} boxSize="20px" />
+                                    </Flex>
+                                    <Text fontSize="xs" fontWeight="600" textAlign="center" lineHeight="1.2">
+                                        {badge.label}
+                                    </Text>
+                                </Flex>
+                            ))}
+                        </Flex>
+                    </MotionBox>
+                 </Box>
+            )}
 
             {/* Menu Items */}
             <Box px={{ base: "16px", md: "40px" }} mt="20px" pb="32px">
