@@ -13,6 +13,8 @@ import {
     SimpleGrid,
     Separator,
     Input,
+    Textarea,
+    Image,
 } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
@@ -24,6 +26,12 @@ import {
     LuX,
     LuSearch,
     LuEye,
+    LuMessageCircle,
+    LuClock,
+    LuPhone,
+    LuMail,
+    LuUser,
+    LuCircleAlert,
 } from "react-icons/lu";
 import { useRequireRole } from "@/features/auth/hooks";
 import {
@@ -32,40 +40,84 @@ import {
     listAllProducts,
     updateProductStatus,
 } from "@/features/marketplace/services";
-import { listCourses } from "@/features/learn/services";
+import { listAllCourses, updateCourseStatus } from "@/features/learn/services";
 import { collection, getDocs, query, orderBy, limit, doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
-import type { Store, Product, StoreStatus } from "@/types/store";
-import type { Course } from "@/types/course";
+import type { Store, Product } from "@/types/store";
+import type { StoreStatus } from "@/types/store";
+import type { Course, CourseStatus } from "@/types/course";
 import type { UserProfile } from "@/types/user";
 import Link from "next/link";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("admin");
 
 const MotionBox = motion.create(Box);
 
-const statusColors: Record<string, string> = {
-    pending: "yellow",
-    approved: "green",
-    rejected: "red",
+const storeStatusColors: Record<StoreStatus, string> = {
+    pending_registration: "blue",
     draft: "gray",
+    pending_review: "yellow",
+    approved: "green",
+    revision: "orange",
+    rejected: "red",
 };
 
-const statusLabels: Record<string, string> = {
+const storeStatusLabels: Record<StoreStatus, string> = {
+    pending_registration: "Aguardando Aprovacao",
+    draft: "Rascunho",
+    pending_review: "Em Revisao",
+    approved: "Aprovado",
+    revision: "Revisao Solicitada",
+    rejected: "Rejeitado",
+};
+
+const courseStatusColors: Record<CourseStatus, string> = {
+    pending_registration: "blue",
+    draft: "gray",
+    pending_review: "yellow",
+    approved: "green",
+    revision: "orange",
+    rejected: "red",
+};
+
+const courseStatusLabels: Record<CourseStatus, string> = {
+    pending_registration: "Aguardando Aprovacao",
+    draft: "Rascunho",
+    pending_review: "Em Revisao",
+    approved: "Aprovado",
+    revision: "Revisao Solicitada",
+    rejected: "Rejeitado",
+};
+
+const productStatusLabels: Record<string, string> = {
     pending: "Pendente",
     approved: "Aprovado",
     rejected: "Rejeitado",
-    draft: "Rascunho",
 };
+
+const productStatusColors: Record<string, string> = {
+    pending: "yellow",
+    approved: "green",
+    rejected: "red",
+};
+
+type AdminTab = "registrations" | "reviews" | "products" | "users";
 
 export default function AdminPage() {
     const { loading, initialized, profile } = useRequireRole(["admin"]);
-    const [activeTab, setActiveTab] = useState<"stores" | "products" | "courses" | "users">("stores");
+    const [activeTab, setActiveTab] = useState<AdminTab>("registrations");
     const [stores, setStores] = useState<Store[]>([]);
-    const [products, setProducts] = useState<Product[]>([]);
     const [courses, setCourses] = useState<Course[]>([]);
+    const [products, setProducts] = useState<Product[]>([]);
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [loadingData, setLoadingData] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
+
+    // Admin comment state for revision requests
+    const [commentTarget, setCommentTarget] = useState<{ id: string; type: "store" | "course" } | null>(null);
+    const [adminComment, setAdminComment] = useState("");
 
     useEffect(() => {
         if (initialized && !loading && profile?.role === "admin") {
@@ -77,28 +129,22 @@ export default function AdminPage() {
     const loadData = async () => {
         setLoadingData(true);
         try {
-            const [storesData, productsData, coursesData, usersData] = await Promise.all([
+            const [storesData, coursesData, productsData, usersData] = await Promise.all([
                 listAllStores(100),
+                listAllCourses(100),
                 listAllProducts({}, 100),
-                loadAllCourses(),
                 loadAllUsers(),
             ]);
             setStores(storesData);
-            setProducts(productsData);
             setCourses(coursesData);
+            setProducts(productsData);
             setUsers(usersData);
         } catch (err) {
-            console.error("Failed to load admin data:", err);
+            log.error("Failed to load admin data:", err);
             toaster.error({ title: "Erro ao carregar dados." });
         } finally {
             setLoadingData(false);
         }
-    };
-
-    const loadAllCourses = async (): Promise<Course[]> => {
-        const q = query(collection(db, "courses"), orderBy("createdAt", "desc"), limit(100));
-        const snap = await getDocs(q);
-        return snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Course[];
     };
 
     const loadAllUsers = async (): Promise<UserProfile[]> => {
@@ -107,43 +153,50 @@ export default function AdminPage() {
         return snap.docs.map((d) => ({ uid: d.id, ...d.data() })) as UserProfile[];
     };
 
-    const handleStoreStatus = async (storeId: string, status: StoreStatus) => {
+    // --- Store Actions ---
+    const handleStoreAction = async (storeId: string, status: StoreStatus, comment?: string) => {
         try {
-            await updateStoreStatus(storeId, status);
+            await updateStoreStatus(storeId, status, comment);
             setStores((prev) =>
-                prev.map((s) => (s.id === storeId ? { ...s, status } : s))
+                prev.map((s) => (s.id === storeId ? { ...s, status, adminComment: comment || s.adminComment } : s))
             );
-            toaster.success({ title: `Loja ${statusLabels[status].toLowerCase()}.` });
+            setCommentTarget(null);
+            setAdminComment("");
+            toaster.success({ title: `Loja ${storeStatusLabels[status].toLowerCase()}.` });
         } catch {
             toaster.error({ title: "Erro ao atualizar status da loja." });
         }
     };
 
-    const handleProductStatus = async (productId: string, status: StoreStatus) => {
+    // --- Course Actions ---
+    const handleCourseAction = async (courseId: string, status: CourseStatus, comment?: string) => {
         try {
-            await updateProductStatus(productId, status);
-            setProducts((prev) =>
-                prev.map((p) => (p.id === productId ? { ...p, status } : p))
-            );
-            toaster.success({ title: `Produto ${statusLabels[status].toLowerCase()}.` });
-        } catch {
-            toaster.error({ title: "Erro ao atualizar status do produto." });
-        }
-    };
-
-    const handleCourseStatus = async (courseId: string, status: string) => {
-        try {
-            const docRef = doc(db, "courses", courseId);
-            await updateDoc(docRef, { status });
+            await updateCourseStatus(courseId, status, comment);
             setCourses((prev) =>
-                prev.map((c) => (c.id === courseId ? { ...c, status: status as Course["status"] } : c))
+                prev.map((c) => (c.id === courseId ? { ...c, status, adminComment: comment || c.adminComment } : c))
             );
-            toaster.success({ title: `Curso ${statusLabels[status]?.toLowerCase() || status}.` });
+            setCommentTarget(null);
+            setAdminComment("");
+            toaster.success({ title: `Curso ${courseStatusLabels[status].toLowerCase()}.` });
         } catch {
             toaster.error({ title: "Erro ao atualizar status do curso." });
         }
     };
 
+    // --- Product Actions ---
+    const handleProductStatus = async (storeId: string, productId: string, status: Product["status"]) => {
+        try {
+            await updateProductStatus(storeId, productId, status);
+            setProducts((prev) =>
+                prev.map((p) => (p.id === productId ? { ...p, status } : p))
+            );
+            toaster.success({ title: `Produto ${productStatusLabels[status]?.toLowerCase() || status}.` });
+        } catch {
+            toaster.error({ title: "Erro ao atualizar status do produto." });
+        }
+    };
+
+    // --- User Actions ---
     const handleUserRole = async (uid: string, role: string) => {
         try {
             const docRef = doc(db, "users", uid);
@@ -165,31 +218,96 @@ export default function AdminPage() {
         );
     }
 
-    const filteredStores = stores.filter((s) =>
-        s.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    // --- Filtered Data ---
+    const search = searchTerm.toLowerCase();
+
+    // Stage 1: Registration applications
+    const pendingRegStores = stores.filter((s) => s.status === "pending_registration");
+    const pendingRegCourses = courses.filter((c) => c.status === "pending_registration");
+    const registrations = [
+        ...pendingRegStores.map((s) => ({ ...s, _type: "store" as const })),
+        ...pendingRegCourses.map((c) => ({ ...c, _type: "course" as const })),
+    ].filter((item) => {
+        const name = item._type === "store" ? (item as Store).name : (item as Course).title;
+        return name.toLowerCase().includes(search);
+    });
+
+    // Stage 2: Review submissions
+    const reviewStores = stores.filter((s) => s.status === "pending_review");
+    const reviewCourses = courses.filter((c) => c.status === "pending_review");
+    const reviews = [
+        ...reviewStores.map((s) => ({ ...s, _type: "store" as const })),
+        ...reviewCourses.map((c) => ({ ...c, _type: "course" as const })),
+    ].filter((item) => {
+        const name = item._type === "store" ? (item as Store).name : (item as Course).title;
+        return name.toLowerCase().includes(search);
+    });
+
     const filteredProducts = products.filter((p) =>
-        p.title.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    const filteredCourses = courses.filter((c) =>
-        c.title.toLowerCase().includes(searchTerm.toLowerCase())
+        p.title.toLowerCase().includes(search)
     );
     const filteredUsers = users.filter(
         (u) =>
-            u.displayName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            u.email?.toLowerCase().includes(searchTerm.toLowerCase())
+            u.displayName?.toLowerCase().includes(search) ||
+            u.email?.toLowerCase().includes(search)
     );
 
-    const pendingStores = stores.filter((s) => s.status === "pending").length;
-    const pendingProducts = products.filter((p) => p.status === "pending").length;
-    const pendingCourses = courses.filter((c) => c.status === "pending").length;
-
-    const tabs = [
-        { key: "stores", label: "Lojas", icon: LuStore, count: stores.length, pending: pendingStores },
-        { key: "products", label: "Produtos", icon: LuStore, count: products.length, pending: pendingProducts },
-        { key: "courses", label: "Cursos", icon: LuBookOpen, count: courses.length, pending: pendingCourses },
+    const tabs: { key: AdminTab; label: string; icon: any; count: number; pending: number }[] = [
+        { key: "registrations", label: "Solicitacoes", icon: LuClock, count: registrations.length, pending: registrations.length },
+        { key: "reviews", label: "Revisoes", icon: LuEye, count: reviews.length, pending: reviews.length },
+        { key: "products", label: "Produtos", icon: LuStore, count: products.length, pending: products.filter((p) => p.status === "pending").length },
         { key: "users", label: "Usuarios", icon: LuUsers, count: users.length, pending: 0 },
     ];
+
+    // --- Owner Info Component ---
+    const OwnerInfo = ({ owner }: { owner?: { displayName?: string; email?: string; phone?: string; photoURL?: string } }) => (
+        <Flex
+            bg="bg.panel"
+            p={3}
+            borderRadius="lg"
+            gap={3}
+            align="center"
+            border="1px solid"
+            borderColor="border.default"
+        >
+            {owner?.photoURL ? (
+                <Image
+                    src={owner.photoURL}
+                    alt={owner.displayName || ""}
+                    boxSize="40px"
+                    borderRadius="full"
+                    objectFit="cover"
+                />
+            ) : (
+                <Flex
+                    boxSize="40px"
+                    borderRadius="full"
+                    bg="bg.panel"
+                    align="center"
+                    justify="center"
+                >
+                    <Icon as={LuUser} color="fg.muted" boxSize="20px" />
+                </Flex>
+            )}
+            <Box flex="1">
+                <Text fontSize="sm" fontWeight="600">{owner?.displayName || "Sem nome"}</Text>
+                <Flex gap={3} flexWrap="wrap">
+                    {owner?.email && (
+                        <Flex align="center" gap={1}>
+                            <Icon as={LuMail} boxSize="12px" color="fg.muted" />
+                            <Text fontSize="xs" color="fg.muted">{owner.email}</Text>
+                        </Flex>
+                    )}
+                    {owner?.phone && (
+                        <Flex align="center" gap={1}>
+                            <Icon as={LuPhone} boxSize="12px" color="fg.muted" />
+                            <Text fontSize="xs" color="fg.muted">{owner.phone}</Text>
+                        </Flex>
+                    )}
+                </Flex>
+            </Box>
+        </Flex>
+    );
 
     return (
         <Box pb="100px">
@@ -210,7 +328,7 @@ export default function AdminPage() {
                         </Text>
                     </Flex>
                     <Text fontSize="sm" opacity={0.85}>
-                        Gerencie lojas, produtos, cursos e usuarios da plataforma.
+                        Gerencie solicitacoes, revisoes, produtos e usuarios da plataforma.
                     </Text>
                 </Container>
             </Box>
@@ -239,7 +357,7 @@ export default function AdminPage() {
                                 border={activeTab === tab.key ? "2px solid" : "2px solid transparent"}
                                 borderColor={activeTab === tab.key ? "brand.primary" : "transparent"}
                                 cursor="pointer"
-                                onClick={() => setActiveTab(tab.key as typeof activeTab)}
+                                onClick={() => setActiveTab(tab.key)}
                                 transition="all 0.15s"
                                 _hover={{ bg: "bg.panel" }}
                             >
@@ -274,76 +392,287 @@ export default function AdminPage() {
                     </Button>
                 </Flex>
 
+                {/* Comment Modal (inline) */}
+                {commentTarget && (
+                    <Box bg="bg.surface" borderRadius="xl" boxShadow="md" p={5} mb={4} border="2px solid" borderColor="orange.200">
+                        <Flex align="center" gap={2} mb={3}>
+                            <Icon as={LuMessageCircle} color="orange.500" />
+                            <Text fontWeight="600" fontSize="sm">
+                                Solicitar Revisao — Comentario para o {commentTarget.type === "store" ? "vendedor" : "instrutor"}
+                            </Text>
+                        </Flex>
+                        <Textarea
+                            value={adminComment}
+                            onChange={(e) => setAdminComment(e.target.value)}
+                            placeholder="Descreva o que precisa ser alterado ou melhorado..."
+                            borderRadius="lg"
+                            rows={3}
+                            mb={3}
+                        />
+                        <Flex gap={3}>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => { setCommentTarget(null); setAdminComment(""); }}
+                            >
+                                Cancelar
+                            </Button>
+                            <Button
+                                size="sm"
+                                bg="orange.500"
+                                color="white"
+                                _hover={{ bg: "orange.600" }}
+                                onClick={() => {
+                                    if (commentTarget.type === "store") {
+                                        handleStoreAction(commentTarget.id, "revision", adminComment);
+                                    } else {
+                                        handleCourseAction(commentTarget.id, "revision", adminComment);
+                                    }
+                                }}
+                            >
+                                Enviar Revisao
+                            </Button>
+                        </Flex>
+                    </Box>
+                )}
+
                 {loadingData ? (
                     <Flex justify="center" py={20}>
                         <Spinner size="xl" color="brand.primary" />
                     </Flex>
                 ) : (
                     <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" overflow="hidden">
-                        {/* STORES TAB */}
-                        {activeTab === "stores" && (
+
+                        {/* ===== REGISTRATIONS TAB (Stage 1) ===== */}
+                        {activeTab === "registrations" && (
                             <Box>
-                                <Box px={5} py={4} bg="gray.50" borderBottom="1px solid" borderColor="gray.100">
-                                    <Text fontWeight="700">Lojas ({filteredStores.length})</Text>
+                                <Box px={5} py={4} bg="blue.50" borderBottom="1px solid" borderColor="blue.100">
+                                    <Flex align="center" gap={2}>
+                                        <Icon as={LuClock} color="blue.600" />
+                                        <Text fontWeight="700" color="blue.800">
+                                            Solicitacoes de Registro ({registrations.length})
+                                        </Text>
+                                    </Flex>
+                                    <Text fontSize="xs" color="blue.600" mt={1}>
+                                        Novas solicitacoes de lojas e cursos aguardando aprovacao inicial.
+                                    </Text>
                                 </Box>
-                                {filteredStores.length === 0 ? (
-                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma loja encontrada.</Text>
+                                {registrations.length === 0 ? (
+                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma solicitacao pendente.</Text>
                                 ) : (
-                                    filteredStores.map((store, idx) => (
-                                        <Box key={store.id}>
-                                            <Flex px={5} py={4} align="center" gap={4} flexWrap="wrap">
-                                                <Box flex="1" minW="200px">
-                                                    <Flex align="center" gap={2}>
-                                                        <Text fontWeight="600" fontSize="sm">{store.name}</Text>
-                                                        <Badge colorPalette={statusColors[store.status]} fontSize="xs">
-                                                            {statusLabels[store.status]}
+                                    registrations.map((item, idx) => {
+                                        const isStore = item._type === "store";
+                                        const name = isStore ? (item as Store).name : (item as Course).title;
+                                        const goal = isStore ? (item as Store).goal : (item as Course).goal;
+                                        const categories = isStore ? (item as Store).categories : (item as Course).categories;
+                                        const ownerRef = isStore ? (item as Store).owner : (item as Course).owner;
+                                        const id = isStore ? (item as Store).id : (item as Course).id;
+
+                                        return (
+                                            <Box key={id}>
+                                                <Box px={5} py={4}>
+                                                    <Flex align="center" gap={2} mb={3}>
+                                                        <Icon as={isStore ? LuStore : LuBookOpen} boxSize="18px" color={isStore ? "brand.primary" : "purple.500"} />
+                                                        <Text fontWeight="700" fontSize="sm">{name}</Text>
+                                                        <Badge colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
+                                                            {isStore ? "Loja" : "Curso"}
                                                         </Badge>
                                                     </Flex>
-                                                    <Text fontSize="xs" color="fg.muted">
-                                                        {store.region} | {store.categories?.join(", ") || "Sem categoria"}
-                                                    </Text>
-                                                </Box>
-                                                <Flex gap={2}>
-                                                    <Link href={`/marketplace/${store.id}`}>
-                                                        <Button size="xs" variant="outline">
-                                                            <Icon as={LuEye} mr={1} /> Ver
-                                                        </Button>
-                                                    </Link>
-                                                    {store.status !== "approved" && (
+
+                                                    {/* Owner Info */}
+                                                    <OwnerInfo owner={ownerRef} />
+
+                                                    {/* Registration details */}
+                                                    <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
+                                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Objetivo:</Text>
+                                                        <Text fontSize="sm" mb={2}>{goal || "Nao informado"}</Text>
+                                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Categorias:</Text>
+                                                        <Flex gap={1} flexWrap="wrap">
+                                                            {categories?.map((cat) => (
+                                                                <Badge key={cat} fontSize="xs" colorPalette="gray">{cat}</Badge>
+                                                            ))}
+                                                        </Flex>
+                                                    </Box>
+
+                                                    {/* Actions */}
+                                                    <Flex gap={2} mt={3}>
                                                         <Button
-                                                            size="xs"
+                                                            size="sm"
                                                             bg="green.500"
                                                             color="white"
                                                             _hover={{ bg: "green.600" }}
-                                                            onClick={() => handleStoreStatus(store.id, "approved")}
+                                                            onClick={() => {
+                                                                if (isStore) {
+                                                                    handleStoreAction(id, "draft");
+                                                                } else {
+                                                                    handleCourseAction(id, "draft");
+                                                                }
+                                                            }}
                                                         >
-                                                            <Icon as={LuCheck} mr={1} /> Aprovar
+                                                            <Icon as={LuCheck} mr={1} /> Aprovar para Rascunho
                                                         </Button>
-                                                    )}
-                                                    {store.status !== "rejected" && (
                                                         <Button
-                                                            size="xs"
+                                                            size="sm"
                                                             bg="red.500"
                                                             color="white"
                                                             _hover={{ bg: "red.600" }}
-                                                            onClick={() => handleStoreStatus(store.id, "rejected")}
+                                                            onClick={() => {
+                                                                if (isStore) {
+                                                                    handleStoreAction(id, "rejected");
+                                                                } else {
+                                                                    handleCourseAction(id, "rejected");
+                                                                }
+                                                            }}
                                                         >
                                                             <Icon as={LuX} mr={1} /> Rejeitar
                                                         </Button>
-                                                    )}
-                                                </Flex>
-                                            </Flex>
-                                            {idx < filteredStores.length - 1 && <Separator />}
-                                        </Box>
-                                    ))
+                                                    </Flex>
+                                                </Box>
+                                                {idx < registrations.length - 1 && <Separator />}
+                                            </Box>
+                                        );
+                                    })
                                 )}
                             </Box>
                         )}
 
-                        {/* PRODUCTS TAB */}
+                        {/* ===== REVIEWS TAB (Stage 2) ===== */}
+                        {activeTab === "reviews" && (
+                            <Box>
+                                <Box px={5} py={4} bg="yellow.50" borderBottom="1px solid" borderColor="yellow.100">
+                                    <Flex align="center" gap={2}>
+                                        <Icon as={LuEye} color="yellow.700" />
+                                        <Text fontWeight="700" color="yellow.800">
+                                            Revisao Final ({reviews.length})
+                                        </Text>
+                                    </Flex>
+                                    <Text fontSize="xs" color="yellow.600" mt={1}>
+                                        Lojas e cursos preenchidos aguardando aprovacao final.
+                                    </Text>
+                                </Box>
+                                {reviews.length === 0 ? (
+                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma revisao pendente.</Text>
+                                ) : (
+                                    reviews.map((item, idx) => {
+                                        const isStore = item._type === "store";
+                                        const store = isStore ? (item as Store) : null;
+                                        const course = !isStore ? (item as Course) : null;
+                                        const name = store ? store.name : course!.title;
+                                        const id = store ? store.id : course!.id;
+
+                                        return (
+                                            <Box key={id}>
+                                                <Box px={5} py={4}>
+                                                    <Flex align="center" gap={2} mb={3}>
+                                                        <Icon as={isStore ? LuStore : LuBookOpen} boxSize="18px" color={isStore ? "brand.primary" : "purple.500"} />
+                                                        <Text fontWeight="700" fontSize="sm">{name}</Text>
+                                                        <Badge colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
+                                                            {isStore ? "Loja" : "Curso"}
+                                                        </Badge>
+                                                    </Flex>
+
+                                                    {/* Owner Info */}
+                                                    <OwnerInfo owner={store?.owner || course?.owner} />
+
+                                                    {/* Content summary */}
+                                                    <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
+                                                        {store && (
+                                                            <>
+                                                                <Text fontSize="xs" color="fg.muted">
+                                                                    <strong>Descricao:</strong> {store.description || "Nao preenchida"}
+                                                                </Text>
+                                                                <Text fontSize="xs" color="fg.muted">
+                                                                    <strong>Regiao:</strong> {store.region || "Nao informada"} | <strong>WhatsApp:</strong> {store.whatsappPhone || "Nao informado"}
+                                                                </Text>
+                                                                <Text fontSize="xs" color="fg.muted">
+                                                                    <strong>Categorias:</strong> {store.categories?.join(", ") || "Nenhuma"}
+                                                                </Text>
+                                                            </>
+                                                        )}
+                                                        {course && (
+                                                            <>
+                                                                <Text fontSize="xs" color="fg.muted">
+                                                                    <strong>Descricao:</strong> {course.description || "Nao preenchida"}
+                                                                </Text>
+                                                                <Text fontSize="xs" color="fg.muted">
+                                                                    <strong>Nivel:</strong> {course.level} | <strong>Modulos:</strong> {course.modules?.length || 0} | <strong>Alunos:</strong> {course.enrollmentCount || 0}
+                                                                </Text>
+                                                                <Text fontSize="xs" color="fg.muted">
+                                                                    <strong>Categorias:</strong> {course.categories?.join(", ") || "Nenhuma"}
+                                                                </Text>
+                                                            </>
+                                                        )}
+                                                    </Box>
+
+                                                    {/* Actions */}
+                                                    <Flex gap={2} mt={3} flexWrap="wrap">
+                                                        {isStore && (
+                                                            <Link href={`/marketplace/${id}`}>
+                                                                <Button size="sm" variant="outline">
+                                                                    <Icon as={LuEye} mr={1} /> Ver Loja
+                                                                </Button>
+                                                            </Link>
+                                                        )}
+                                                        {!isStore && (
+                                                            <Link href={`/learn/${id}`}>
+                                                                <Button size="sm" variant="outline">
+                                                                    <Icon as={LuEye} mr={1} /> Ver Curso
+                                                                </Button>
+                                                            </Link>
+                                                        )}
+                                                        <Button
+                                                            size="sm"
+                                                            bg="green.500"
+                                                            color="white"
+                                                            _hover={{ bg: "green.600" }}
+                                                            onClick={() => {
+                                                                if (isStore) {
+                                                                    handleStoreAction(id, "approved");
+                                                                } else {
+                                                                    handleCourseAction(id, "approved");
+                                                                }
+                                                            }}
+                                                        >
+                                                            <Icon as={LuCheck} mr={1} /> Aprovar
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            bg="orange.500"
+                                                            color="white"
+                                                            _hover={{ bg: "orange.600" }}
+                                                            onClick={() => setCommentTarget({ id, type: isStore ? "store" : "course" })}
+                                                        >
+                                                            <Icon as={LuMessageCircle} mr={1} /> Solicitar Revisao
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            bg="red.500"
+                                                            color="white"
+                                                            _hover={{ bg: "red.600" }}
+                                                            onClick={() => {
+                                                                if (isStore) {
+                                                                    handleStoreAction(id, "rejected");
+                                                                } else {
+                                                                    handleCourseAction(id, "rejected");
+                                                                }
+                                                            }}
+                                                        >
+                                                            <Icon as={LuX} mr={1} /> Rejeitar
+                                                        </Button>
+                                                    </Flex>
+                                                </Box>
+                                                {idx < reviews.length - 1 && <Separator />}
+                                            </Box>
+                                        );
+                                    })
+                                )}
+                            </Box>
+                        )}
+
+                        {/* ===== PRODUCTS TAB ===== */}
                         {activeTab === "products" && (
                             <Box>
-                                <Box px={5} py={4} bg="gray.50" borderBottom="1px solid" borderColor="gray.100">
+                                <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
                                     <Text fontWeight="700">Produtos ({filteredProducts.length})</Text>
                                 </Box>
                                 {filteredProducts.length === 0 ? (
@@ -355,8 +684,8 @@ export default function AdminPage() {
                                                 <Box flex="1" minW="200px">
                                                     <Flex align="center" gap={2}>
                                                         <Text fontWeight="600" fontSize="sm">{product.title}</Text>
-                                                        <Badge colorPalette={statusColors[product.status]} fontSize="xs">
-                                                            {statusLabels[product.status]}
+                                                        <Badge colorPalette={productStatusColors[product.status]} fontSize="xs">
+                                                            {productStatusLabels[product.status]}
                                                         </Badge>
                                                     </Flex>
                                                     <Text fontSize="xs" color="fg.muted">
@@ -370,7 +699,7 @@ export default function AdminPage() {
                                                             bg="green.500"
                                                             color="white"
                                                             _hover={{ bg: "green.600" }}
-                                                            onClick={() => handleProductStatus(product.id, "approved")}
+                                                            onClick={() => handleProductStatus(product.storeId, product.id, "approved")}
                                                         >
                                                             <Icon as={LuCheck} mr={1} /> Aprovar
                                                         </Button>
@@ -381,7 +710,7 @@ export default function AdminPage() {
                                                             bg="red.500"
                                                             color="white"
                                                             _hover={{ bg: "red.600" }}
-                                                            onClick={() => handleProductStatus(product.id, "rejected")}
+                                                            onClick={() => handleProductStatus(product.storeId, product.id, "rejected")}
                                                         >
                                                             <Icon as={LuX} mr={1} /> Rejeitar
                                                         </Button>
@@ -395,70 +724,10 @@ export default function AdminPage() {
                             </Box>
                         )}
 
-                        {/* COURSES TAB */}
-                        {activeTab === "courses" && (
-                            <Box>
-                                <Box px={5} py={4} bg="gray.50" borderBottom="1px solid" borderColor="gray.100">
-                                    <Text fontWeight="700">Cursos ({filteredCourses.length})</Text>
-                                </Box>
-                                {filteredCourses.length === 0 ? (
-                                    <Text p={8} textAlign="center" color="fg.muted">Nenhum curso encontrado.</Text>
-                                ) : (
-                                    filteredCourses.map((course, idx) => (
-                                        <Box key={course.id}>
-                                            <Flex px={5} py={4} align="center" gap={4} flexWrap="wrap">
-                                                <Box flex="1" minW="200px">
-                                                    <Flex align="center" gap={2}>
-                                                        <Text fontWeight="600" fontSize="sm">{course.title}</Text>
-                                                        <Badge colorPalette={statusColors[course.status]} fontSize="xs">
-                                                            {statusLabels[course.status] || course.status}
-                                                        </Badge>
-                                                    </Flex>
-                                                    <Text fontSize="xs" color="fg.muted">
-                                                        Instrutor: {course.instructorName} | {course.enrollmentCount} alunos
-                                                    </Text>
-                                                </Box>
-                                                <Flex gap={2}>
-                                                    <Link href={`/learn/${course.id}`}>
-                                                        <Button size="xs" variant="outline">
-                                                            <Icon as={LuEye} mr={1} /> Ver
-                                                        </Button>
-                                                    </Link>
-                                                    {course.status !== "approved" && (
-                                                        <Button
-                                                            size="xs"
-                                                            bg="green.500"
-                                                            color="white"
-                                                            _hover={{ bg: "green.600" }}
-                                                            onClick={() => handleCourseStatus(course.id, "approved")}
-                                                        >
-                                                            <Icon as={LuCheck} mr={1} /> Aprovar
-                                                        </Button>
-                                                    )}
-                                                    {course.status !== "rejected" && (
-                                                        <Button
-                                                            size="xs"
-                                                            bg="red.500"
-                                                            color="white"
-                                                            _hover={{ bg: "red.600" }}
-                                                            onClick={() => handleCourseStatus(course.id, "rejected")}
-                                                        >
-                                                            <Icon as={LuX} mr={1} /> Rejeitar
-                                                        </Button>
-                                                    )}
-                                                </Flex>
-                                            </Flex>
-                                            {idx < filteredCourses.length - 1 && <Separator />}
-                                        </Box>
-                                    ))
-                                )}
-                            </Box>
-                        )}
-
-                        {/* USERS TAB */}
+                        {/* ===== USERS TAB ===== */}
                         {activeTab === "users" && (
                             <Box>
-                                <Box px={5} py={4} bg="gray.50" borderBottom="1px solid" borderColor="gray.100">
+                                <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
                                     <Text fontWeight="700">Usuarios ({filteredUsers.length})</Text>
                                 </Box>
                                 {filteredUsers.length === 0 ? (
@@ -483,7 +752,7 @@ export default function AdminPage() {
                                                         style={{
                                                             padding: "4px 8px",
                                                             borderRadius: "6px",
-                                                            border: "1px solid #e2e8f0",
+                                                            border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
                                                             fontSize: "12px",
                                                         }}
                                                     >

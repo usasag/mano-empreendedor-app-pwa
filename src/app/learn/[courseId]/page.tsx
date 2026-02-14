@@ -180,11 +180,11 @@ export default function CourseDetailsPage() {
 
                         <Accordion.Root multiple defaultValue={activeCourse.modules.map(m => m.id)}>
                             {activeCourse.modules.sort((a, b) => a.order - b.order).map((module) => (
-                                <Accordion.Item key={module.id} value={module.id} bg="white" mb={4} borderRadius="lg" border="1px solid" borderColor="gray.100" overflow="hidden">
-                                    <Accordion.ItemTrigger _expanded={{ bg: "gray.50" }} py={4} px={6}>
+                                <Accordion.Item key={module.id} value={module.id} bg="bg.surface" mb={4} borderRadius="lg" border="1px solid" borderColor="border.default" overflow="hidden">
+                                    <Accordion.ItemTrigger _expanded={{ bg: "bg.panel" }} py={4} px={6}>
                                         <Box flex="1" textAlign="left">
                                             <Text fontWeight="bold" fontSize="lg">{module.title}</Text>
-                                            <Text fontSize="sm" color="gray.500">{module.lessons.length} aulas</Text>
+                                            <Text fontSize="sm" color="fg.muted">{module.lessons.length} aulas</Text>
                                         </Box>
                                     </Accordion.ItemTrigger>
                                     <Accordion.ItemContent pb={0}>
@@ -198,11 +198,11 @@ export default function CourseDetailsPage() {
                                                     py={3}
                                                     px={6}
                                                     borderTop="1px solid"
-                                                    borderColor="gray.100"
+                                                    borderColor="border.default"
                                                     align="center"
                                                     gap={3}
                                                     cursor={isEnrolled ? "pointer" : "default"}
-                                                    _hover={isEnrolled ? { bg: "gray.50" } : {}}
+                                                    _hover={isEnrolled ? { bg: "bg.panel" } : {}}
                                                     onClick={() => {
                                                         if (isEnrolled) {
                                                             router.push(`/learn/${courseId}/lesson/${lesson.id}`);
@@ -211,12 +211,12 @@ export default function CourseDetailsPage() {
                                                 >
                                                     <Icon
                                                         as={isCompleted ? MdCheckCircle : MdPlayCircle}
-                                                        color={isCompleted ? "green.500" : isEnrolled ? "brand.primary" : "gray.300"}
+                                                        color={isCompleted ? "green.500" : isEnrolled ? "brand.primary" : "fg.muted"}
                                                     />
                                                     <Text flex="1" fontSize="md">{lesson.title}</Text>
-                                                    <Text fontSize="sm" color="gray.400">{lesson.duration} min</Text>
+                                                    <Text fontSize="sm" color="fg.muted">{lesson.duration} min</Text>
                                                     {!isEnrolled && (
-                                                        <Icon as={MdLock} color="gray.300" opacity={0.5} />
+                                                        <Icon as={MdLock} color="fg.muted" opacity={0.5} />
                                                     )}
                                                 </Flex>
                                             );
@@ -228,19 +228,19 @@ export default function CourseDetailsPage() {
                     </Box>
 
                     <Box flex="1">
-                        <Box bg="white" p={6} borderRadius="xl" border="1px solid" borderColor="gray.200" position="sticky" top="20px">
+                        <Box bg="bg.surface" p={6} borderRadius="xl" border="1px solid" borderColor="border.default" position="sticky" top="20px">
                             <Text fontWeight="bold" mb={4}>Sobre o Instrutor</Text>
                             <Flex align="center" gap={4} mb={4}>
-                                <Box w="60px" h="60px" borderRadius="full" bg="gray.100" overflow="hidden">
+                                <Box w="60px" h="60px" borderRadius="full" bg="bg.panel" overflow="hidden">
                                     {/* Placeholder avatar */}
-                                    <Icon as={MdPeople} w="100%" h="100%" color="gray.300" p={2} />
+                                    <Icon as={MdPeople} w="100%" h="100%" color="fg.muted" p={2} />
                                 </Box>
                                 <Box>
-                                    <Text fontWeight="bold">{activeCourse.instructorName}</Text>
-                                    <Text fontSize="sm" color="gray.500">Especialista em Empreendedorismo</Text>
+                                    <Text fontWeight="bold">{activeCourse.owner.displayName}</Text>
+                                    <Text fontSize="sm" color="fg.muted">Especialista em Empreendedorismo</Text>
                                 </Box>
                             </Flex>
-                            <Text fontSize="sm" color="gray.600">
+                            <Text fontSize="sm" color="fg.muted">
                                 Este curso foi desenvolvido por especialistas da União do Vegetal para apoiar o empreendedorismo na irmandade.
                             </Text>
                         </Box>

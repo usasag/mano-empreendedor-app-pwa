@@ -8,13 +8,15 @@ import {
     enrollCourse,
     updateLessonProgress,
 } from "./services";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("learn.store");
 
 interface LearnState {
     // Data
     courses: Course[];
     activeCourse: Course | null;
     userEnrollments: Enrollment[];
-    activeEnrollment: Enrollment | null;
 
     // Loading States
     loadingCourses: boolean;
@@ -34,8 +36,6 @@ export const useLearnStore = create<LearnState>((set, get) => ({
     courses: [],
     activeCourse: null,
     userEnrollments: [],
-    activeEnrollment: null,
-
     loadingCourses: false,
     loadingActiveCourse: false,
     loadingEnrollment: false,
@@ -47,7 +47,7 @@ export const useLearnStore = create<LearnState>((set, get) => ({
             const courses = await listCourses();
             set({ courses });
         } catch (error) {
-            console.error("Failed to fetch courses:", error);
+            log.error("Failed to fetch courses:", error);
         } finally {
             set({ loadingCourses: false });
         }
@@ -59,7 +59,7 @@ export const useLearnStore = create<LearnState>((set, get) => ({
             const course = await getCourse(courseId);
             set({ activeCourse: course });
         } catch (error) {
-            console.error("Failed to fetch course details:", error);
+            log.error("Failed to fetch course details:", error);
         } finally {
             set({ loadingActiveCourse: false });
         }

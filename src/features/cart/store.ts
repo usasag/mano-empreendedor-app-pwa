@@ -17,6 +17,8 @@ interface CartState {
     getStoreTotal: (storeId: string) => number;
 }
 
+const MAX_ITEM_QUANTITY = 99;
+
 export const useCartStore = create<CartState>()(
     persist(
         (set, get) => ({
@@ -31,12 +33,12 @@ export const useCartStore = create<CartState>()(
                         return {
                             items: state.items.map((item) =>
                                 item.product.id === product.id
-                                    ? { ...item, quantity: item.quantity + quantity }
+                                    ? { ...item, quantity: Math.min(item.quantity + quantity, MAX_ITEM_QUANTITY) }
                                     : item
                             ),
                         };
                     }
-                    return { items: [...state.items, { product, quantity }] };
+                    return { items: [...state.items, { product, quantity: Math.min(quantity, MAX_ITEM_QUANTITY) }] };
                 });
             },
 
@@ -51,10 +53,11 @@ export const useCartStore = create<CartState>()(
                     get().removeItem(productId);
                     return;
                 }
+                const clampedQuantity = Math.min(quantity, MAX_ITEM_QUANTITY);
                 set((state) => ({
                     items: state.items.map((item) =>
                         item.product.id === productId
-                            ? { ...item, quantity }
+                            ? { ...item, quantity: clampedQuantity }
                             : item
                     ),
                 }));
@@ -121,7 +124,7 @@ export function generateWhatsAppMessage(
     const formatCurrency = (value: number) =>
         new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
 
-    let message = `Ola! Sou *${buyerName}* e gostaria de fazer um pedido na *${storeName}*:\n\n`;
+    let message = `Olá! Sou *${buyerName}* e gostaria de fazer um pedido na *${storeName}*:\n\n`;
     message += `--- PEDIDO ---\n`;
 
     let total = 0;

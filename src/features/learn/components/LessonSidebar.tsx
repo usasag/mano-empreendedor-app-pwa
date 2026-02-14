@@ -1,8 +1,7 @@
 import { Box, Flex, Text, Accordion, Icon, Badge } from "@chakra-ui/react";
-import { Course, Lesson, Enrollment } from "@/types/course";
+import { Course, Enrollment } from "@/types/course";
 import { MdCheckCircle, MdLock, MdPlayCircle } from "react-icons/md";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 
 interface LessonSidebarProps {
     course: Course;
@@ -20,9 +19,9 @@ export function LessonSidebar({ course, enrollment, currentLessonId }: LessonSid
     const isLessonLocked = (lessonId: string, index: number) => !enrollment;
 
     return (
-        <Box h="100%" overflowY="auto" bg="white" borderRight="1px solid" borderColor="gray.100">
-            <Box p={5} borderBottom="1px solid" borderColor="gray.100">
-                <Text fontWeight="bold" fontSize="lg" lineHeight="1.2">
+        <Box h="100%" overflowY="auto" bg="bg.surface" borderRight="1px solid" borderColor="border.default">
+            <Box p={5} borderBottom="1px solid" borderColor="border.default">
+                <Text fontWeight="bold" fontSize="lg" lineHeight="1.2" color="fg.default">
                     {course.title}
                 </Text>
                 <Flex align="center" gap={2} mt={2}>
@@ -33,12 +32,12 @@ export function LessonSidebar({ course, enrollment, currentLessonId }: LessonSid
             <Accordion.Root multiple defaultValue={course.modules.map(m => m.id)}>
                 {course.modules.sort((a, b) => a.order - b.order).map((module) => (
                     <Accordion.Item key={module.id} value={module.id} borderTop="none">
-                        <Accordion.ItemTrigger py={3} px={5} _hover={{ bg: "gray.50" }}>
+                        <Accordion.ItemTrigger py={3} px={5} _hover={{ bg: "bg.muted" }}>
                             <Box flex="1" textAlign="left">
-                                <Text fontWeight="600" fontSize="sm">
+                                <Text fontWeight="600" fontSize="sm" color="fg.default">
                                     {module.title}
                                 </Text>
-                                <Text fontSize="xs" color="gray.500">
+                                <Text fontSize="xs" color="fg.muted">
                                     {module.lessons.length} aulas
                                 </Text>
                             </Box>
@@ -54,6 +53,8 @@ export function LessonSidebar({ course, enrollment, currentLessonId }: LessonSid
                                         key={lesson.id}
                                         href={isLocked ? "#" : `/learn/${course.id}/lesson/${lesson.id}`}
                                         style={{ pointerEvents: isLocked ? "none" : "auto" }}
+                                        tabIndex={isLocked ? -1 : undefined}
+                                        aria-disabled={isLocked}
                                     >
                                         <Flex
                                             p={3}
@@ -64,24 +65,24 @@ export function LessonSidebar({ course, enrollment, currentLessonId }: LessonSid
                                             borderLeft="4px solid"
                                             borderColor={isActive ? "brand.primary" : "transparent"}
                                             cursor={isLocked ? "not-allowed" : "pointer"}
-                                            _hover={{ bg: isActive ? "brand.primary.50" : "gray.50" }}
+                                            _hover={{ bg: isActive ? "brand.primary.50" : "bg.muted" }}
                                             opacity={isLocked ? 0.6 : 1}
                                         >
                                             <Icon
                                                 as={isCompleted ? MdCheckCircle : isLocked ? MdLock : MdPlayCircle}
-                                                color={isCompleted ? "green.500" : isActive ? "brand.primary" : "gray.400"}
+                                                color={isCompleted ? "green.500" : isActive ? "brand.primary" : "fg.muted"}
                                                 boxSize="16px"
                                             />
                                             <Box flex="1">
                                                 <Text
                                                     fontSize="sm"
                                                     fontWeight={isActive ? "600" : "400"}
-                                                    color={isActive ? "brand.primary" : "gray.700"}
+                                                    color={isActive ? "brand.primary" : "fg.default"}
                                                     lineClamp={1}
                                                 >
                                                     {lesson.title}
                                                 </Text>
-                                                <Text fontSize="xs" color="gray.400">
+                                                <Text fontSize="xs" color="fg.muted">
                                                     {lesson.duration} min
                                                 </Text>
                                             </Box>

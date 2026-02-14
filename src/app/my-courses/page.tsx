@@ -10,7 +10,6 @@ import {
     Icon,
     Badge,
     Spinner,
-    SimpleGrid,
     Input,
     Textarea,
     Separator,
@@ -23,6 +22,10 @@ import {
     LuTrash2,
     LuEye,
     LuBookOpen,
+    LuClock,
+    LuSend,
+    LuCircleAlert,
+    LuCircleCheck,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -31,7 +34,6 @@ import {
     query,
     where,
     getDocs,
-    addDoc,
     updateDoc,
     deleteDoc,
     doc,
@@ -40,39 +42,32 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
-import type { Course, CourseModule, Lesson, CourseLevel, CourseStatus } from "@/types/course";
+import { registerCourse, submitCourseForReview } from "@/features/learn/services";
+import { COURSE_CATEGORIES } from "@/lib/constants";
+import type { Course, CourseLevel, CourseStatus } from "@/types/course";
 import Link from "next/link";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("my-courses");
 
 const MotionBox = motion.create(Box);
 
-const statusLabels: Record<string, string> = {
+const statusLabels: Record<CourseStatus, string> = {
+    pending_registration: "Aguardando Aprovacao",
     draft: "Rascunho",
-    pending: "Pendente",
+    pending_review: "Em Revisao",
     approved: "Aprovado",
+    revision: "Revisao Solicitada",
     rejected: "Rejeitado",
 };
 
-const statusColors: Record<string, string> = {
+const statusColors: Record<CourseStatus, string> = {
+    pending_registration: "blue",
     draft: "gray",
-    pending: "yellow",
+    pending_review: "yellow",
     approved: "green",
+    revision: "orange",
     rejected: "red",
-};
-
-interface CourseFormData {
-    title: string;
-    description: string;
-    level: CourseLevel;
-    tags: string;
-    coverImage: string;
-}
-
-const defaultFormData: CourseFormData = {
-    title: "",
-    description: "",
-    level: "beginner",
-    tags: "",
-    coverImage: "",
 };
 
 export default function MyCoursesPage() {
@@ -80,9 +75,21 @@ export default function MyCoursesPage() {
     const router = useRouter();
     const [courses, setCourses] = useState<Course[]>([]);
     const [loadingCourses, setLoadingCourses] = useState(false);
-    const [showForm, setShowForm] = useState(false);
+
+    // Registration form state
+    const [showRegForm, setShowRegForm] = useState(false);
+    const [regName, setRegName] = useState("");
+    const [regGoal, setRegGoal] = useState("");
+    const [regCategories, setRegCategories] = useState<string[]>([]);
+    const [submittingReg, setSubmittingReg] = useState(false);
+
+    // Edit info form state
     const [editingCourse, setEditingCourse] = useState<Course | null>(null);
-    const [formData, setFormData] = useState<CourseFormData>(defaultFormData);
+    const [editTitle, setEditTitle] = useState("");
+    const [editDescription, setEditDescription] = useState("");
+    const [editLevel, setEditLevel] = useState<CourseLevel>("beginner");
+    const [editTags, setEditTags] = useState("");
+    const [editCoverImage, setEditCoverImage] = useState("");
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -110,89 +117,122 @@ export default function MyCoursesPage() {
             const snap = await getDocs(q);
             setCourses(snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Course[]);
         } catch (err) {
-            console.error("Failed to load courses:", err);
+            log.error("Failed to load courses:", err);
         } finally {
             setLoadingCourses(false);
         }
     };
 
-    const handleCreate = () => {
-        setEditingCourse(null);
-        setFormData(defaultFormData);
-        setShowForm(true);
+    // --- Registration ---
+    const toggleCategory = (cat: string) => {
+        setRegCategories((prev) =>
+            prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+        );
     };
 
+    const handleRegister = async () => {
+        if (!user || !profile) return;
+        if (!regName.trim()) {
+            toaster.error({ title: "Informe o nome do curso." });
+            return;
+        }
+        if (!regGoal.trim()) {
+            toaster.error({ title: "Descreva o objetivo principal do seu curso." });
+            return;
+        }
+        if (regCategories.length === 0) {
+            toaster.error({ title: "Selecione pelo menos uma categoria." });
+            return;
+        }
+
+        setSubmittingReg(true);
+        try {
+            await registerCourse(user.uid, {
+                title: regName.trim(),
+                goal: regGoal.trim(),
+                categories: regCategories,
+                owner: {
+                    uid: user.uid,
+                    displayName: profile.displayName || user.displayName || "",
+                    email: profile.email || user.email || "",
+                    phone: profile.phone || "",
+                    photoURL: profile.photoURL || user.photoURL || "",
+                },
+            });
+            toaster.success({ title: "Solicitacao de curso enviada!" });
+            setShowRegForm(false);
+            setRegName("");
+            setRegGoal("");
+            setRegCategories([]);
+            await loadCourses();
+        } catch (err) {
+            log.error("Failed to register course:", err);
+            toaster.error({ title: "Erro ao enviar solicitacao." });
+        } finally {
+            setSubmittingReg(false);
+        }
+    };
+
+    // --- Edit Course Info ---
     const handleEdit = (course: Course) => {
         setEditingCourse(course);
-        setFormData({
-            title: course.title,
-            description: course.description,
-            level: course.level,
-            tags: course.tags?.join(", ") || "",
-            coverImage: course.coverImage || "",
-        });
-        setShowForm(true);
+        setEditTitle(course.title);
+        setEditDescription(course.description);
+        setEditLevel(course.level);
+        setEditTags(course.tags?.join(", ") || "");
+        setEditCoverImage(course.coverImage || "");
     };
 
-    const handleSave = async () => {
-        if (!user || !profile) return;
-        if (!formData.title.trim() || !formData.description.trim()) {
+    const handleSaveEdit = async () => {
+        if (!editingCourse) return;
+        if (!editTitle.trim() || !editDescription.trim()) {
             toaster.error({ title: "Preencha titulo e descricao." });
             return;
         }
 
         setSaving(true);
         try {
-            const tagsArray = formData.tags
+            const tagsArray = editTags
                 .split(",")
                 .map((t) => t.trim())
                 .filter(Boolean);
 
-            if (editingCourse) {
-                // Update existing
-                const docRef = doc(db, "courses", editingCourse.id);
-                await updateDoc(docRef, {
-                    title: formData.title,
-                    description: formData.description,
-                    level: formData.level,
-                    tags: tagsArray,
-                    coverImage: formData.coverImage,
-                    updatedAt: serverTimestamp(),
-                });
-                toaster.success({ title: "Curso atualizado!" });
-            } else {
-                // Create new
-                const courseData = {
-                    instructorId: user.uid,
-                    instructorName: profile.displayName || user.displayName || "Instrutor",
-                    title: formData.title,
-                    description: formData.description,
-                    level: formData.level,
-                    tags: tagsArray,
-                    coverImage: formData.coverImage,
-                    modules: [],
-                    status: "draft" as CourseStatus,
-                    enrollmentCount: 0,
-                    rating_avg: 0,
-                    createdAt: serverTimestamp(),
-                    updatedAt: serverTimestamp(),
-                };
-                await addDoc(collection(db, "courses"), courseData);
-                toaster.success({ title: "Curso criado com sucesso!" });
-            }
-
-            setShowForm(false);
+            const docRef = doc(db, "courses", editingCourse.id);
+            await updateDoc(docRef, {
+                title: editTitle,
+                description: editDescription,
+                level: editLevel,
+                tags: tagsArray,
+                coverImage: editCoverImage,
+                updatedAt: serverTimestamp(),
+            });
+            toaster.success({ title: "Curso atualizado!" });
             setEditingCourse(null);
-            setFormData(defaultFormData);
             await loadCourses();
         } catch (err) {
-            console.error("Failed to save course:", err);
+            log.error("Failed to save course:", err);
             toaster.error({ title: "Erro ao salvar curso." });
         } finally {
             setSaving(false);
         }
     };
 
+    // --- Submit for Review ---
+    const handleSubmitForReview = async (courseId: string) => {
+        try {
+            await submitCourseForReview(courseId);
+            setCourses((prev) =>
+                prev.map((c) =>
+                    c.id === courseId ? { ...c, status: "pending_review" as CourseStatus } : c
+                )
+            );
+            toaster.success({ title: "Curso enviado para revisao!" });
+        } catch {
+            toaster.error({ title: "Erro ao enviar para revisao." });
+        }
+    };
+
+    // --- Delete ---
     const handleDelete = async (courseId: string) => {
         if (!confirm("Tem certeza que deseja excluir este curso?")) return;
         try {
@@ -201,21 +241,6 @@ export default function MyCoursesPage() {
             toaster.success({ title: "Curso excluido." });
         } catch {
             toaster.error({ title: "Erro ao excluir curso." });
-        }
-    };
-
-    const handleSubmitForReview = async (courseId: string) => {
-        try {
-            const docRef = doc(db, "courses", courseId);
-            await updateDoc(docRef, { status: "pending", updatedAt: serverTimestamp() });
-            setCourses((prev) =>
-                prev.map((c) =>
-                    c.id === courseId ? { ...c, status: "pending" as CourseStatus } : c
-                )
-            );
-            toaster.success({ title: "Curso enviado para revisao!" });
-        } catch {
-            toaster.error({ title: "Erro ao enviar para revisao." });
         }
     };
 
@@ -251,21 +276,21 @@ export default function MyCoursesPage() {
                             color="white"
                             _hover={{ bg: "whiteAlpha.300" }}
                             size="sm"
-                            onClick={handleCreate}
+                            onClick={() => setShowRegForm(true)}
                         >
                             <Icon as={LuPlus} mr={2} />
                             Novo Curso
                         </Button>
                     </Flex>
                     <Text fontSize="sm" opacity={0.85}>
-                        Crie e gerencie seus cursos para a comunidade.
+                        Solicite, crie e gerencie seus cursos para a comunidade.
                     </Text>
                 </Container>
             </Box>
 
             <Container maxW="container.lg" mt="-30px" position="relative" zIndex={1}>
-                {/* Course Form */}
-                {showForm && (
+                {/* Registration Form */}
+                {showRegForm && (
                     <MotionBox
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -276,7 +301,101 @@ export default function MyCoursesPage() {
                         mb={6}
                     >
                         <Text fontWeight="700" fontSize="lg" mb={4}>
-                            {editingCourse ? "Editar Curso" : "Novo Curso"}
+                            Solicitar Novo Curso
+                        </Text>
+                        <Text fontSize="sm" color="fg.muted" mb={4}>
+                            Preencha o formulario abaixo para solicitar a criacao de um curso. Um administrador ira analisar sua solicitacao.
+                        </Text>
+
+                        <Flex direction="column" gap={4}>
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Nome do Curso *
+                                </Text>
+                                <Input
+                                    value={regName}
+                                    onChange={(e) => setRegName(e.target.value)}
+                                    placeholder="Ex: Empreendedorismo para Iniciantes"
+                                    borderRadius="lg"
+                                />
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Qual o objetivo principal do curso? *
+                                </Text>
+                                <Textarea
+                                    value={regGoal}
+                                    onChange={(e) => setRegGoal(e.target.value)}
+                                    placeholder="Descreva o que os alunos vao aprender e como isso pode beneficiar a comunidade..."
+                                    borderRadius="lg"
+                                    rows={4}
+                                />
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={2}>
+                                    Categorias do Curso *
+                                </Text>
+                                <Flex gap={2} flexWrap="wrap">
+                                    {COURSE_CATEGORIES.map((cat) => (
+                                        <Button
+                                            key={cat}
+                                            size="sm"
+                                            variant={regCategories.includes(cat) ? "solid" : "outline"}
+                                            colorPalette={regCategories.includes(cat) ? "purple" : "gray"}
+                                            onClick={() => toggleCategory(cat)}
+                                            borderRadius="full"
+                                        >
+                                            {cat}
+                                        </Button>
+                                    ))}
+                                </Flex>
+                            </Box>
+
+                            <Flex gap={3} mt={2}>
+                                <Button
+                                    flex="1"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setShowRegForm(false);
+                                        setRegName("");
+                                        setRegGoal("");
+                                        setRegCategories([]);
+                                    }}
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button
+                                    flex="1"
+                                    bg="purple.600"
+                                    color="white"
+                                    _hover={{ bg: "purple.700" }}
+                                    onClick={handleRegister}
+                                    loading={submittingReg}
+                                    loadingText="Enviando..."
+                                >
+                                    <Icon as={LuSend} mr={2} />
+                                    Enviar Solicitacao
+                                </Button>
+                            </Flex>
+                        </Flex>
+                    </MotionBox>
+                )}
+
+                {/* Edit Course Info Form */}
+                {editingCourse && (
+                    <MotionBox
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        bg="bg.surface"
+                        borderRadius="xl"
+                        boxShadow="sm"
+                        p={6}
+                        mb={6}
+                    >
+                        <Text fontWeight="700" fontSize="lg" mb={4}>
+                            Editar Informacoes do Curso
                         </Text>
 
                         <Flex direction="column" gap={4}>
@@ -285,8 +404,8 @@ export default function MyCoursesPage() {
                                     Titulo *
                                 </Text>
                                 <Input
-                                    value={formData.title}
-                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                    value={editTitle}
+                                    onChange={(e) => setEditTitle(e.target.value)}
                                     placeholder="Ex: Empreendedorismo para Iniciantes"
                                     borderRadius="lg"
                                 />
@@ -297,8 +416,8 @@ export default function MyCoursesPage() {
                                     Descricao *
                                 </Text>
                                 <Textarea
-                                    value={formData.description}
-                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                    value={editDescription}
+                                    onChange={(e) => setEditDescription(e.target.value)}
                                     placeholder="Descreva o que os alunos vao aprender..."
                                     borderRadius="lg"
                                     rows={4}
@@ -310,15 +429,13 @@ export default function MyCoursesPage() {
                                     Nivel
                                 </Text>
                                 <select
-                                    value={formData.level}
-                                    onChange={(e) =>
-                                        setFormData({ ...formData, level: e.target.value as CourseLevel })
-                                    }
+                                    value={editLevel}
+                                    onChange={(e) => setEditLevel(e.target.value as CourseLevel)}
                                     style={{
                                         width: "100%",
                                         padding: "8px",
                                         borderRadius: "8px",
-                                        border: "1px solid #e2e8f0",
+                                        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
                                         fontSize: "14px",
                                     }}
                                 >
@@ -333,8 +450,8 @@ export default function MyCoursesPage() {
                                     Tags (separadas por virgula)
                                 </Text>
                                 <Input
-                                    value={formData.tags}
-                                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                                    value={editTags}
+                                    onChange={(e) => setEditTags(e.target.value)}
                                     placeholder="empreendedorismo, marketing, financas"
                                     borderRadius="lg"
                                 />
@@ -345,8 +462,8 @@ export default function MyCoursesPage() {
                                     URL da Imagem de Capa
                                 </Text>
                                 <Input
-                                    value={formData.coverImage}
-                                    onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
+                                    value={editCoverImage}
+                                    onChange={(e) => setEditCoverImage(e.target.value)}
                                     placeholder="https://..."
                                     borderRadius="lg"
                                 />
@@ -356,10 +473,7 @@ export default function MyCoursesPage() {
                                 <Button
                                     flex="1"
                                     variant="outline"
-                                    onClick={() => {
-                                        setShowForm(false);
-                                        setEditingCourse(null);
-                                    }}
+                                    onClick={() => setEditingCourse(null)}
                                 >
                                     Cancelar
                                 </Button>
@@ -368,11 +482,11 @@ export default function MyCoursesPage() {
                                     bg="purple.600"
                                     color="white"
                                     _hover={{ bg: "purple.700" }}
-                                    onClick={handleSave}
+                                    onClick={handleSaveEdit}
                                     loading={saving}
                                     loadingText="Salvando..."
                                 >
-                                    {editingCourse ? "Atualizar" : "Criar Curso"}
+                                    Atualizar
                                 </Button>
                             </Flex>
                         </Flex>
@@ -384,7 +498,7 @@ export default function MyCoursesPage() {
                     <Flex justify="center" py={20}>
                         <Spinner size="xl" color="purple.500" />
                     </Flex>
-                ) : courses.length === 0 ? (
+                ) : courses.length === 0 && !showRegForm ? (
                     <MotionBox
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -406,19 +520,30 @@ export default function MyCoursesPage() {
                             color="white"
                             _hover={{ bg: "purple.700" }}
                             size="lg"
-                            onClick={handleCreate}
+                            onClick={() => setShowRegForm(true)}
                         >
                             <Icon as={LuPlus} mr={2} />
-                            Criar Primeiro Curso
+                            Solicitar Primeiro Curso
                         </Button>
                     </MotionBox>
-                ) : (
+                ) : courses.length > 0 ? (
                     <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" overflow="hidden">
-                        <Box px={5} py={4} bg="gray.50" borderBottom="1px solid" borderColor="gray.100">
+                        <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
                             <Text fontWeight="700">Seus Cursos ({courses.length})</Text>
                         </Box>
                         {courses.map((course, idx) => (
                             <Box key={course.id}>
+                                {/* Revision banner for this course */}
+                                {course.status === "revision" && course.adminComment && (
+                                    <Box bg="orange.50" px={5} py={3} borderBottom="1px solid" borderColor="orange.100">
+                                        <Flex align="center" gap={2}>
+                                            <Icon as={LuCircleAlert} color="orange.600" boxSize="16px" />
+                                            <Text fontSize="xs" color="orange.800">
+                                                <strong>Comentario do admin:</strong> &quot;{course.adminComment}&quot;
+                                            </Text>
+                                        </Flex>
+                                    </Box>
+                                )}
                                 <Flex px={5} py={4} align="center" gap={4} flexWrap="wrap">
                                     <Box flex="1" minW="200px">
                                         <Flex align="center" gap={2} mb={1}>
@@ -428,7 +553,7 @@ export default function MyCoursesPage() {
                                             </Badge>
                                         </Flex>
                                         <Text fontSize="xs" color="fg.muted" lineClamp={1}>
-                                            {course.description}
+                                            {course.description || course.goal || "Sem descricao"}
                                         </Text>
                                         <Flex gap={4} mt={1}>
                                             <Text fontSize="xs" color="fg.muted">
@@ -437,30 +562,45 @@ export default function MyCoursesPage() {
                                             <Text fontSize="xs" color="fg.muted">
                                                 {course.enrollmentCount || 0} alunos
                                             </Text>
-                                            <Text fontSize="xs" color="fg.muted" textTransform="capitalize">
-                                                {course.level}
-                                            </Text>
+                                            {course.categories && course.categories.length > 0 && (
+                                                <Text fontSize="xs" color="fg.muted">
+                                                    {course.categories.join(", ")}
+                                                </Text>
+                                            )}
                                         </Flex>
                                     </Box>
                                     <Flex gap={2} flexWrap="wrap">
-                                        <Link href={`/learn/${course.id}`}>
-                                            <Button size="xs" variant="outline">
-                                                <Icon as={LuEye} mr={1} /> Ver
+                                        {/* View — only if approved */}
+                                        {course.status === "approved" && (
+                                            <Link href={`/learn/${course.id}`}>
+                                                <Button size="xs" variant="outline">
+                                                    <Icon as={LuEye} mr={1} /> Ver
+                                                </Button>
+                                            </Link>
+                                        )}
+
+                                        {/* Edit Content — only if draft, revision, or approved */}
+                                        {(course.status === "draft" || course.status === "revision" || course.status === "approved") && (
+                                            <Link href={`/my-courses/${course.id}`}>
+                                                <Button size="xs" variant="outline" colorPalette="purple">
+                                                    <Icon as={LuPencil} mr={1} /> Editar Conteudo
+                                                </Button>
+                                            </Link>
+                                        )}
+
+                                        {/* Edit Info — only if draft, revision, or approved */}
+                                        {(course.status === "draft" || course.status === "revision" || course.status === "approved") && (
+                                            <Button
+                                                size="xs"
+                                                variant="outline"
+                                                onClick={() => handleEdit(course)}
+                                            >
+                                                <Icon as={LuPencil} mr={1} /> Info
                                             </Button>
-                                        </Link>
-                                        <Link href={`/my-courses/${course.id}`}>
-                                            <Button size="xs" variant="outline" colorPalette="purple">
-                                                <Icon as={LuPencil} mr={1} /> Editar Conteudo
-                                            </Button>
-                                        </Link>
-                                        <Button
-                                            size="xs"
-                                            variant="outline"
-                                            onClick={() => handleEdit(course)}
-                                        >
-                                            <Icon as={LuPencil} mr={1} /> Info
-                                        </Button>
-                                        {course.status === "draft" && (
+                                        )}
+
+                                        {/* Submit for Review — only if draft or revision */}
+                                        {(course.status === "draft" || course.status === "revision") && (
                                             <Button
                                                 size="xs"
                                                 bg="blue.500"
@@ -468,24 +608,29 @@ export default function MyCoursesPage() {
                                                 _hover={{ bg: "blue.600" }}
                                                 onClick={() => handleSubmitForReview(course.id)}
                                             >
+                                                <Icon as={LuSend} mr={1} />
                                                 Enviar para Revisao
                                             </Button>
                                         )}
-                                        <Button
-                                            size="xs"
-                                            variant="outline"
-                                            colorPalette="red"
-                                            onClick={() => handleDelete(course.id)}
-                                        >
-                                            <Icon as={LuTrash2} />
-                                        </Button>
+
+                                        {/* Delete — only if not approved or pending_review */}
+                                        {course.status !== "approved" && course.status !== "pending_review" && course.status !== "pending_registration" && (
+                                            <Button
+                                                size="xs"
+                                                variant="outline"
+                                                colorPalette="red"
+                                                onClick={() => handleDelete(course.id)}
+                                            >
+                                                <Icon as={LuTrash2} />
+                                            </Button>
+                                        )}
                                     </Flex>
                                 </Flex>
                                 {idx < courses.length - 1 && <Separator />}
                             </Box>
                         ))}
                     </Box>
-                )}
+                ) : null}
             </Container>
         </Box>
     );

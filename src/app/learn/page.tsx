@@ -48,7 +48,7 @@ export default function LearnPage() {
     return (
         <Box pb="100px">
             {/* Header */}
-            <Box px={{ base: "20px", md: "0" }} pt={{ base: "24px", md: "32px" }} bg="brand.secondary" pb="60px" borderRadius="0 0 32px 32px" mb="-30px">
+            <Box px={{ base: "20px", md: "32px" }} pt={{ base: "24px", md: "32px" }} bg="brand.secondary" pb="60px" borderRadius={{ base: "0 0 32px 32px", md: "20px" }} mb="-30px">
                 <MotionBox {...fadeInUp}>
                     <Text fontSize="2xl" fontWeight="800" color="white">
                         Aprender

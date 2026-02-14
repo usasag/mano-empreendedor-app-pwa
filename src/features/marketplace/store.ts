@@ -6,6 +6,9 @@ import {
     listStores,
     listAllProducts,
 } from "./services";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("marketplace.store");
 
 interface MarketplaceState {
     // User's Store (Seller Mode)
@@ -55,7 +58,7 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
             }
             set({ userStore: store, userProducts: products });
         } catch (error) {
-            console.error("Error fetching user store:", error);
+            log.error("Error fetching user store:", error);
         } finally {
             set({ loadingUserStore: false });
         }
@@ -79,7 +82,7 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
             ]);
             set({ marketStores: stores, marketProducts: products });
         } catch (error) {
-            console.error("Error fetching market data:", error);
+            log.error("Error fetching market data:", error);
         } finally {
             set({ loadingMarket: false });
         }

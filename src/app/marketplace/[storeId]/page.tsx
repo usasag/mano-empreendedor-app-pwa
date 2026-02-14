@@ -17,6 +17,9 @@ import { getStore, listStoreProducts } from "@/features/marketplace/services";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
 import { useCartStore } from "@/features/cart/store";
 import { Store, Product } from "@/types/store";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("store-detail");
 
 const MotionBox = motion.create(Box);
 
@@ -39,7 +42,7 @@ export default function StoreDetailPage() {
                 setStore(storeData);
                 setProducts(productsData);
             } catch (error) {
-                console.error("Error fetching store:", error);
+                log.error("Error fetching store:", error);
             } finally {
                 setLoading(false);
             }

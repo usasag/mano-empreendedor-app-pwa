@@ -18,18 +18,22 @@ import { LuPhone } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { createStore, updateStore } from "../services";
 import { Store } from "@/types/store";
+import type { OwnerRef } from "@/types/user";
 import { ImageUpload } from "./ImageUpload";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toaster";
 import { REGIONS, CATEGORIES } from "@/lib/constants";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("store-form");
 
 const storeSchema = z.object({
     name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
-    description: z.string().min(10, "Descricao deve ter pelo menos 10 caracteres"),
-    region: z.string().min(1, "Selecione uma regiao"),
+    description: z.string().min(10, "Descrição deve ter pelo menos 10 caracteres"),
+    region: z.string().min(1, "Selecione uma região"),
     categories: z.string().min(1, "Selecione pelo menos uma categoria"),
-    whatsappPhone: z.string().min(10, "WhatsApp deve ter pelo menos 10 digitos (ex: 11999998888)").max(15, "Numero invalido"),
+    whatsappPhone: z.string().min(10, "WhatsApp deve ter pelo menos 10 dígitos (ex: 11999998888)").max(15, "Número inválido"),
 });
 
 type StoreFormData = z.infer<typeof storeSchema>;
@@ -39,7 +43,7 @@ interface StoreFormProps {
 }
 
 export function StoreForm({ initialData }: StoreFormProps) {
-    const { user } = useAuthStore();
+    const { user, profile } = useAuthStore();
     const [logoUrl, setLogoUrl] = useState(initialData?.logoImage || "");
     const [coverUrl, setCoverUrl] = useState(initialData?.coverImage || "");
     const [loading, setLoading] = useState(false);
@@ -65,6 +69,14 @@ export function StoreForm({ initialData }: StoreFormProps) {
         setLoading(true);
 
         try {
+            const owner: OwnerRef = {
+                uid: user.uid,
+                displayName: profile?.displayName || user.displayName || "",
+                email: profile?.email || user.email || "",
+                phone: profile?.phone,
+                photoURL: profile?.photoURL || user.photoURL || undefined,
+            };
+
             const storeData = {
                 name: data.name,
                 description: data.description,
@@ -73,6 +85,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                 whatsappPhone: data.whatsappPhone.replace(/\D/g, ""),
                 logoImage: logoUrl,
                 coverImage: coverUrl,
+                owner,
             };
 
             if (initialData) {
@@ -88,7 +101,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                 router.push("/my-store");
             }
         } catch (error) {
-            console.error(error);
+            log.error("Failed to save store:", error);
             toaster.error({
                 title: "Erro ao salvar loja.",
             });
@@ -123,7 +136,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
             </Box>
 
             <Box>
-                <Text fontWeight="medium" mb={2}>Descricao</Text>
+                <Text fontWeight="medium" mb={2}>Descrição</Text>
                 <Textarea {...register("description")} placeholder="Descreva sua loja..." rows={4} />
                 {errors.description && <Text color="error" fontSize="sm" mt={1}>{errors.description.message}</Text>}
             </Box>
@@ -137,25 +150,25 @@ export function StoreForm({ initialData }: StoreFormProps) {
                     </Flex>
                 </Text>
                 <Text fontSize="xs" color="fg.muted" mb={2}>
-                    Este numero sera usado pelos compradores para enviar pedidos via WhatsApp
+                    Este número será usado pelos compradores para enviar pedidos via WhatsApp
                 </Text>
                 <Input
                     {...register("whatsappPhone")}
                     type="tel"
-                    placeholder="Ex: 11999998888 (apenas numeros)"
+                    placeholder="Ex: 11999998888 (apenas números)"
                 />
                 {errors.whatsappPhone && <Text color="error" fontSize="sm" mt={1}>{errors.whatsappPhone.message}</Text>}
             </Box>
 
             <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
                 <Box>
-                    <Text fontWeight="medium" mb={2}>Regiao</Text>
+                    <Text fontWeight="medium" mb={2}>Região</Text>
                     <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
                         <select
                             {...register("region")}
                             style={{ width: "100%", outline: "none", background: "transparent" }}
                         >
-                            <option value="">Selecione a regiao</option>
+                            <option value="">Selecione a região</option>
                             {REGIONS.map((r) => (
                                 <option key={r} value={r}>
                                     {r}

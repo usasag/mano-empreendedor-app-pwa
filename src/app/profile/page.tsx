@@ -25,7 +25,11 @@ import { updateProfile } from "firebase/auth";
 import { REGIONS } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import type { BrazilRegion } from "@/types";
+import { getUserEnrollments } from "@/features/learn/services";
 import Link from "next/link";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("profile");
 
 const MotionBox = motion.create(Box);
 
@@ -104,10 +108,21 @@ export default function ProfilePage() {
     const [editRegion, setEditRegion] = useState<BrazilRegion>("Sudeste");
     const [editNucleo, setEditNucleo] = useState("");
 
+    // Real stats
+    const [enrollmentCount, setEnrollmentCount] = useState(0);
+
     useEffect(() => {
         const timer = setTimeout(() => setMounted(true), 0);
         return () => clearTimeout(timer);
     }, []);
+
+    // Fetch real enrollment count
+    useEffect(() => {
+        if (!user) return;
+        getUserEnrollments(user.uid)
+            .then((enrollments) => setEnrollmentCount(enrollments.length))
+            .catch((err) => log.error("Failed to fetch enrollments:", err));
+    }, [user]);
 
     useEffect(() => {
         if (profile) {
@@ -167,7 +182,7 @@ export default function ProfilePage() {
             setIsEditing(false);
             toaster.success({ title: "Perfil atualizado com sucesso!" });
         } catch (err) {
-            console.error("Failed to update profile:", err);
+            log.error("Failed to update profile:", err);
             toaster.error({ title: "Erro ao atualizar perfil." });
         } finally {
             setSaving(false);
@@ -358,9 +373,10 @@ export default function ProfilePage() {
                                         width: "100%",
                                         padding: "8px",
                                         borderRadius: "8px",
-                                        border: "1px solid #e2e8f0",
+                                        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
                                         fontSize: "14px",
-                                        backgroundColor: "white",
+                                        backgroundColor: "var(--chakra-colors-bg-surface, white)",
+                                        color: "var(--chakra-colors-fg-default, #1F2937)",
                                     }}
                                 >
                                     {REGIONS.map((r) => (
@@ -426,19 +442,19 @@ export default function ProfilePage() {
                     <Flex justify="space-around">
                         <Flex direction="column" align="center" gap="4px">
                             <Icon as={LuStore} boxSize="24px" color="brand.primary" aria-hidden="true" />
-                            <Text fontWeight="800" fontSize="lg" color="fg.default">0</Text>
+                            <Text fontWeight="800" fontSize="lg" color="fg.default">-</Text>
                             <Text fontSize="xs" color="fg.muted">Compras</Text>
                         </Flex>
                         <Box w="1px" bg="border.default" aria-hidden="true" />
                         <Flex direction="column" align="center" gap="4px">
                             <Icon as={LuBookOpen} boxSize="24px" color="brand.secondary" aria-hidden="true" />
-                            <Text fontWeight="800" fontSize="lg" color="fg.default">0</Text>
+                            <Text fontWeight="800" fontSize="lg" color="fg.default">{enrollmentCount}</Text>
                             <Text fontSize="xs" color="fg.muted">Cursos</Text>
                         </Flex>
                         <Box w="1px" bg="border.default" aria-hidden="true" />
                         <Flex direction="column" align="center" gap="4px">
                             <Icon as={LuStar} boxSize="24px" color="#F59E0B" aria-hidden="true" />
-                            <Text fontWeight="800" fontSize="lg" color="fg.default">0</Text>
+                            <Text fontWeight="800" fontSize="lg" color="fg.default">{profile?.badges?.length || 0}</Text>
                             <Text fontSize="xs" color="fg.muted">Badges</Text>
                         </Flex>
                     </Flex>

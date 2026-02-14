@@ -5,6 +5,9 @@ import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { LuUpload } from "react-icons/lu";
 import { uploadImage } from "../services";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("image-upload");
 
 interface ImageUploadProps {
     onImageUploaded: (url: string) => void;
@@ -39,7 +42,7 @@ export function ImageUpload({
                 const downloadUrl = await uploadImage(file, path);
                 onImageUploaded(downloadUrl);
             } catch (error) {
-                console.error("Upload failed", error);
+                log.error("Upload failed:", error);
                 setPreview(null); // Revert preview on error
             } finally {
                 setUploading(false);

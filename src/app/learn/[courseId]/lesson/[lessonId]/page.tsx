@@ -114,7 +114,7 @@ export default function LessonPage() {
                 w={{ base: "100%", lg: "350px" }}
                 h={{ base: "auto", lg: "100%" }}
                 borderRight="1px solid"
-                borderColor="gray.200"
+                borderColor="border.default"
                 overflowY="auto"
                 display={{ base: "none", lg: "block" }}
             >
@@ -152,11 +152,11 @@ export default function LessonPage() {
                         bottom={0}
                         w="85%"
                         maxW="350px"
-                        bg="white"
+                        bg="bg.surface"
                         overflowY="auto"
                         boxShadow="2xl"
                     >
-                        <Flex p={3} justify="space-between" align="center" borderBottom="1px solid" borderColor="gray.200">
+                        <Flex p={3} justify="space-between" align="center" borderBottom="1px solid" borderColor="border.default">
                             <Text fontWeight="bold" fontSize="sm">Conteúdo do Curso</Text>
                             <Button size="sm" variant="ghost" onClick={() => setShowMobileSidebar(false)}>
                                 <Icon as={MdClose} />
@@ -283,9 +283,9 @@ export default function LessonPage() {
 
                     {/* Description/Materials */}
                     {currentLesson.description && (
-                        <Box bg="white" p={6} borderRadius="xl" border="1px solid" borderColor="gray.100" mb={6}>
+                        <Box bg="bg.surface" p={6} borderRadius="xl" border="1px solid" borderColor="border.default" mb={6}>
                             <Text fontWeight="bold" fontSize="lg" mb={4}>Sobre esta aula</Text>
-                            <Text color="gray.700" whiteSpace="pre-wrap">
+                            <Text color="fg.default" whiteSpace="pre-wrap">
                                 {currentLesson.description}
                             </Text>
                         </Box>
@@ -293,7 +293,7 @@ export default function LessonPage() {
 
                     {/* Progress bar */}
                     {enrollment && (
-                        <Box bg="white" p={4} borderRadius="xl" border="1px solid" borderColor="gray.100">
+                        <Box bg="bg.surface" p={4} borderRadius="xl" border="1px solid" borderColor="border.default">
                             <Flex align="center" justify="space-between" mb={2}>
                                 <Text fontSize="sm" fontWeight="600" color="fg.default">
                                     Progresso do Curso
@@ -305,7 +305,7 @@ export default function LessonPage() {
                             <Box
                                 w="100%"
                                 h="8px"
-                                bg="gray.100"
+                                bg="bg.panel"
                                 borderRadius="full"
                                 overflow="hidden"
                             >

@@ -36,6 +36,9 @@ import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
 import type { Course, CourseModule, Lesson } from "@/types/course";
 import Link from "next/link";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("course-editor");
 
 const MotionBox = motion.create(Box);
 
@@ -97,7 +100,7 @@ export default function CourseEditorPage() {
                 router.push("/my-courses");
             }
         } catch (err) {
-            console.error("Failed to load course:", err);
+            log.error("Failed to load course:", err);
             toaster.error({ title: "Erro ao carregar curso." });
         } finally {
             setLoadingCourse(false);
@@ -116,7 +119,7 @@ export default function CourseEditorPage() {
             setCourse({ ...course, modules: updatedModules });
             toaster.success({ title: "Conteudo salvo!" });
         } catch (err) {
-            console.error("Failed to save:", err);
+            log.error("Failed to save course:", err);
             toaster.error({ title: "Erro ao salvar." });
         } finally {
             setSaving(false);
@@ -321,9 +324,9 @@ export default function CourseEditorPage() {
                                 <Flex
                                     px={5}
                                     py={4}
-                                    bg="gray.50"
+                                    bg="bg.panel"
                                     borderBottom="1px solid"
-                                    borderColor="gray.100"
+                                    borderColor="border.default"
                                     align="center"
                                     gap={3}
                                 >
@@ -451,7 +454,7 @@ export default function CourseEditorPage() {
                                                         <Icon as={LuGripVertical} color="fg.muted" cursor="grab" boxSize="14px" />
                                                         <Icon
                                                             as={LuVideo}
-                                                            color={lesson.videoUrl ? "purple.500" : "gray.300"}
+                                                            color={lesson.videoUrl ? "purple.500" : "fg.muted"}
                                                             boxSize="16px"
                                                         />
                                                         <Box flex="1">
@@ -495,7 +498,7 @@ export default function CourseEditorPage() {
                                     })}
 
                                 {/* Add Lesson Button */}
-                                <Box px={5} py={3} borderTop="1px solid" borderColor="gray.100">
+                                <Box px={5} py={3} borderTop="1px solid" borderColor="border.default">
                                     <Button
                                         variant="ghost"
                                         size="xs"

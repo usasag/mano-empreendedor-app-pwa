@@ -27,6 +27,9 @@ import { useCartStore, generateWhatsAppMessage, openWhatsApp } from "@/features/
 import { useAuthStore } from "@/features/auth/store";
 import { getStore } from "@/features/marketplace/services";
 import { toaster } from "@/components/ui/toaster";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("cart");
 import type { CartByStore } from "@/types/store";
 
 const MotionBox = motion.create(Box);
@@ -76,7 +79,7 @@ export default function CartPage() {
                 });
                 setStorePhones(newPhones);
             })
-            .catch(console.error)
+            .catch((err) => log.error("Failed to fetch store phones:", err))
             .finally(() => setLoadingPhones(false));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mounted, items.length]);
@@ -202,9 +205,9 @@ export default function CartPage() {
                                             justify="space-between"
                                             px={5}
                                             py={4}
-                                            bg="gray.50"
+                                            bg="bg.panel"
                                             borderBottom="1px solid"
-                                            borderColor="gray.100"
+                                            borderColor="border.default"
                                         >
                                             <Flex align="center" gap={3}>
                                                 <Flex
@@ -254,7 +257,7 @@ export default function CartPage() {
                                                         h="70px"
                                                         borderRadius="12px"
                                                         overflow="hidden"
-                                                        bg="gray.100"
+                                                        bg="bg.panel"
                                                         flexShrink={0}
                                                     >
                                                         {item.product.images?.[0] ? (
@@ -272,7 +275,7 @@ export default function CartPage() {
                                                                 align="center"
                                                                 justify="center"
                                                             >
-                                                                <Icon as={LuStore} boxSize="24px" color="gray.400" />
+                                                                <Icon as={LuStore} boxSize="24px" color="fg.muted" />
                                                             </Flex>
                                                         )}
                                                     </Box>
@@ -353,7 +356,7 @@ export default function CartPage() {
                                         ))}
 
                                         {/* Store Subtotal + WhatsApp Button */}
-                                        <Box px={5} py={4} bg="gray.50" borderTop="1px solid" borderColor="gray.100">
+                                        <Box px={5} py={4} bg="bg.panel" borderTop="1px solid" borderColor="border.default">
                                             <Flex justify="space-between" align="center" mb={3}>
                                                 <Text fontSize="sm" color="fg.muted">
                                                     Subtotal ({storeGroup.items.reduce((a, b) => a + b.quantity, 0)} itens)
@@ -467,7 +470,7 @@ export default function CartPage() {
                         right={0}
                         bg="bg.surface"
                         borderTop="1px solid"
-                        borderColor="gray.200"
+                         borderColor="border.default"
                         px={4}
                         py={3}
                         zIndex="sticky"

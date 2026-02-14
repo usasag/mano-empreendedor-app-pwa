@@ -1,4 +1,4 @@
-export { type UserProfile, type UserRole, type BrazilRegion } from "./user";
+export { type UserProfile, type UserRole, type BrazilRegion, type OwnerRef } from "./user";
 export { type Store, type Product, type StoreStatus } from "./store";
 export {
     type Course,

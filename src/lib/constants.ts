@@ -25,3 +25,16 @@ export const CATEGORIES = [
     "Educação",
     "Tecnologia",
 ];
+
+export const COURSE_CATEGORIES = [
+    "Empreendedorismo",
+    "Marketing",
+    "Finanças",
+    "Gestão",
+    "Tecnologia",
+    "Artesanato",
+    "Culinária",
+    "Saúde e Bem-estar",
+    "Desenvolvimento Pessoal",
+    "Comunicação",
+];

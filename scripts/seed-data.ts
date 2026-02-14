@@ -1,18 +1,21 @@
 /**
- * Seed script to populate Firestore with mock data
+ * Seed script to populate Firestore with mock data and Firebase Storage with images
  * 
  * Usage:
  *   npm run seed
  * 
  * Prerequisites:
  *   - Set up .env.local with Firebase Admin credentials
+ *   - Internet connection (downloads placeholder images from picsum.photos)
  */
 
 import { config as loadEnv } from 'dotenv';
 import { resolve } from 'path';
+import { randomUUID } from 'crypto';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import type { BrazilRegion, UserRole, StoreStatus, CourseStatus, CourseLevel } from '../src/types';
+import { getStorage } from 'firebase-admin/storage';
+import type { BrazilRegion, UserRole, StoreStatus, CourseStatus, CourseLevel, OwnerRef } from '../src/types';
 
 // Load environment variables from .env.local
 const envPath = resolve(process.cwd(), '.env.local');
@@ -20,16 +23,23 @@ loadEnv({ path: envPath });
 
 console.log(`📂 Loading environment from: ${envPath}`);
 
-// Initialize Firebase Admin
+// ─── Firebase Admin Initialization ──────────────────────────────────────────
+
 function initAdmin() {
     if (getApps().length > 0) return getApps()[0];
 
     const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
 
     if (!serviceAccount) {
         console.error('❌ FIREBASE_SERVICE_ACCOUNT_KEY is not set in .env.local');
         console.error('\nExpected format in .env.local:');
         console.error('FIREBASE_SERVICE_ACCOUNT_KEY=\'{"type":"service_account",...}\'');
+        process.exit(1);
+    }
+
+    if (!storageBucket) {
+        console.error('❌ NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET is not set in .env.local');
         process.exit(1);
     }
 
@@ -43,11 +53,13 @@ function initAdmin() {
 
         const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? parsed.project_id;
         console.log(`🔐 Authenticating with Firebase project: ${projectId}`);
-        console.log(`📧 Service account: ${parsed.client_email || 'unknown'}\n`);
+        console.log(`📧 Service account: ${parsed.client_email || 'unknown'}`);
+        console.log(`🗄️  Storage bucket: ${storageBucket}\n`);
 
         return initializeApp({
             credential: cert(parsed),
             projectId,
+            storageBucket,
         });
     } catch (error) {
         console.error('❌ Error initializing Firebase:', error);
@@ -58,6 +70,166 @@ function initAdmin() {
 
 const app = initAdmin();
 const adminDb = getFirestore(app);
+const bucket = getStorage(app).bucket();
+
+// ─── Image Helpers ──────────────────────────────────────────────────────────
+
+/**
+ * Download a placeholder image from picsum.photos.
+ * Uses a seeded ID so the same seed run always produces the same images.
+ * 
+ * @param width  - Image width in pixels
+ * @param height - Image height in pixels
+ * @param seed   - A unique seed number to get a deterministic image
+ */
+async function downloadPlaceholderImage(
+    width: number,
+    height: number,
+    seed: number,
+): Promise<Buffer> {
+    // picsum.photos/seed/{seed}/{width}/{height} returns a deterministic image
+    const url = `https://picsum.photos/seed/${seed}/${width}/${height}`;
+
+    const response = await fetch(url, { redirect: 'follow' });
+
+    if (!response.ok) {
+        throw new Error(`Failed to download image from ${url}: ${response.status}`);
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    return Buffer.from(arrayBuffer);
+}
+
+/**
+ * Upload an image buffer to Firebase Storage and return a Firebase download URL.
+ * 
+ * Uses a download token in the file metadata to construct a URL compatible with
+ * Firebase Storage's uniform bucket-level access (no per-object ACLs needed).
+ */
+async function uploadImageToStorage(
+    filePath: string,
+    buffer: Buffer,
+    contentType = 'image/jpeg',
+): Promise<string> {
+    const file = bucket.file(filePath);
+    const downloadToken = randomUUID();
+
+    await file.save(buffer, {
+        metadata: {
+            contentType,
+            metadata: {
+                firebaseStorageDownloadTokens: downloadToken,
+                seeded: 'true',
+                seedDate: new Date().toISOString(),
+            },
+        },
+    });
+
+    // Construct the Firebase Storage download URL using the token
+    const bucketName = bucket.name;
+    const encodedPath = encodeURIComponent(filePath);
+    return `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodedPath}?alt=media&token=${downloadToken}`;
+}
+
+/**
+ * Download a placeholder and upload it to Storage in one step.
+ * Returns the public download URL.
+ */
+async function seedImage(
+    storagePath: string,
+    width: number,
+    height: number,
+    seed: number,
+): Promise<string> {
+    const buffer = await downloadPlaceholderImage(width, height, seed);
+    return uploadImageToStorage(storagePath, buffer);
+}
+
+// ─── Storage Wipe ───────────────────────────────────────────────────────────
+
+/**
+ * Delete all seeded files from Storage.
+ * We delete files under the prefixes used by the seed script.
+ */
+async function wipeStorage() {
+    console.log('⚠️  Wiping seeded storage files...');
+
+    const prefixes = ['seed/users', 'seed/stores', 'seed/products', 'seed/courses'];
+
+    for (const prefix of prefixes) {
+        try {
+            const [files] = await bucket.getFiles({ prefix });
+            if (files.length > 0) {
+                await Promise.all(files.map(f => f.delete()));
+                console.log(`   - Deleted ${files.length} files from ${prefix}/`);
+            } else {
+                console.log(`   - No files to delete in ${prefix}/`);
+            }
+        } catch (error) {
+            // If the prefix doesn't exist, that's fine
+            console.log(`   - Skipping ${prefix}/ (not found or empty)`);
+        }
+    }
+
+    console.log('✅ Storage wiped\n');
+}
+
+// ─── Firestore Wipe ────────────────────────────────────────────────────────
+
+async function wipeDatabase() {
+    console.log('⚠️  Wiping database...');
+    
+    // Include legacy top-level 'products' collection to prevent orphaned docs
+    // from breaking collectionGroup queries (which match both subcollections and top-level)
+    const collections = ['users', 'stores', 'courses', 'products'];
+    
+    for (const col of collections) {
+        const snapshot = await adminDb.collection(col).get();
+        
+        if (snapshot.empty) {
+            console.log(`   - No documents to delete in ${col}`);
+            continue;
+        }
+
+        // Firestore batches support max 500 operations
+        const batchSize = 500;
+        const docs = snapshot.docs;
+        
+        for (let i = 0; i < docs.length; i += batchSize) {
+            const batch = adminDb.batch();
+            const chunk = docs.slice(i, i + batchSize);
+            
+            for (const doc of chunk) {
+                // Delete subcollections first (products, modules, enrollments)
+                const subcollections = await doc.ref.listCollections();
+                for (const subcol of subcollections) {
+                    const subDocs = await subcol.get();
+                    for (const subDoc of subDocs.docs) {
+                        batch.delete(subDoc.ref);
+                    }
+                }
+                batch.delete(doc.ref);
+            }
+            
+            await batch.commit();
+        }
+        
+        console.log(`   - Deleted all documents from ${col}`);
+    }
+    
+    console.log('✅ Database wiped\n');
+}
+
+// ─── Seed Functions ─────────────────────────────────────────────────────────
+
+// Seed counter to ensure each image gets a unique picsum seed
+let imageSeedCounter = 1000;
+function nextSeed(): number {
+    return imageSeedCounter++;
+}
+
+// Map of uid -> OwnerRef, populated by seedUsers() and consumed by seedStores()/seedCourses()
+const ownerRefs: Record<string, OwnerRef> = {};
 
 async function seedUsers() {
     console.log('📝 Seeding users...');
@@ -71,8 +243,6 @@ async function seedUsers() {
             region: 'Sudeste' as BrazilRegion,
             nucleo_local: 'Núcleo São Paulo - Centro',
             badges: ['Vendedor Verificado', 'Membro Ativo'],
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             uid: 'user_2',
@@ -82,8 +252,6 @@ async function seedUsers() {
             region: 'Sul' as BrazilRegion,
             nucleo_local: 'Núcleo Porto Alegre - Zona Sul',
             badges: ['Vendedor Verificado'],
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             uid: 'user_3',
@@ -93,8 +261,6 @@ async function seedUsers() {
             region: 'Nordeste' as BrazilRegion,
             nucleo_local: 'Núcleo Salvador - Pelourinho',
             badges: ['Instrutor Certificado', 'Mentor Experiente'],
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             uid: 'user_4',
@@ -104,8 +270,6 @@ async function seedUsers() {
             region: 'Norte' as BrazilRegion,
             nucleo_local: 'Núcleo Manaus - Centro Histórico',
             badges: ['Vendedor Verificado', 'Produtos Sustentáveis'],
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             uid: 'user_5',
@@ -115,8 +279,6 @@ async function seedUsers() {
             region: 'Centro-Oeste' as BrazilRegion,
             nucleo_local: 'Núcleo Brasília - Asa Sul',
             badges: ['Vendedor Verificado', 'Destaque Regional'],
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             uid: 'user_6',
@@ -126,8 +288,6 @@ async function seedUsers() {
             region: 'Sudeste' as BrazilRegion,
             nucleo_local: 'Núcleo Rio de Janeiro - Zona Norte',
             badges: [],
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             uid: 'user_7',
@@ -137,8 +297,6 @@ async function seedUsers() {
             region: 'Sudeste' as BrazilRegion,
             nucleo_local: 'Núcleo São Paulo - Zona Leste',
             badges: ['Instrutor Certificado', 'Especialista em Marketing'],
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             uid: 'user_8',
@@ -148,16 +306,37 @@ async function seedUsers() {
             region: 'Nordeste' as BrazilRegion,
             nucleo_local: 'Núcleo Recife - Boa Viagem',
             badges: ['Vendedor Verificado', 'Produto Local'],
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
     ];
 
+    console.log('   📸 Uploading user profile photos...');
+    
     for (const user of users) {
-        await adminDb.collection('users').doc(user.uid).set(user);
+        // Upload a profile photo for each user (200x200 square avatar)
+        const photoURL = await seedImage(
+            `seed/users/${user.uid}/photo.jpg`,
+            200,
+            200,
+            nextSeed(),
+        );
+
+        // Populate the ownerRefs map for use by seedStores()/seedCourses()
+        ownerRefs[user.uid] = {
+            uid: user.uid,
+            displayName: user.displayName,
+            email: user.email,
+            photoURL,
+        };
+
+        await adminDb.collection('users').doc(user.uid).set({
+            ...user,
+            photoURL,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
     }
     
-    console.log(`✅ Created ${users.length} users`);
+    console.log(`✅ Created ${users.length} users with profile photos`);
 }
 
 async function seedStores() {
@@ -174,10 +353,6 @@ async function seedStores() {
             rating_avg: 4.8,
             rating_count: 24,
             categories: ['Artesanato', 'Moda'],
-            coverImage: '',
-            logoImage: '',
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'store_2',
@@ -189,10 +364,6 @@ async function seedStores() {
             rating_avg: 4.9,
             rating_count: 38,
             categories: ['Alimentos', 'Orgânicos'],
-            coverImage: '',
-            logoImage: '',
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'store_3',
@@ -204,10 +375,6 @@ async function seedStores() {
             rating_avg: 4.7,
             rating_count: 15,
             categories: ['Artesanato', 'Decoração'],
-            coverImage: '',
-            logoImage: '',
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'store_4',
@@ -219,10 +386,6 @@ async function seedStores() {
             rating_avg: 4.6,
             rating_count: 12,
             categories: ['Alimentos', 'Regional'],
-            coverImage: '',
-            logoImage: '',
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'store_5',
@@ -234,10 +397,6 @@ async function seedStores() {
             rating_avg: 4.5,
             rating_count: 19,
             categories: ['Vestuário', 'Moda'],
-            coverImage: '',
-            logoImage: '',
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'store_6',
@@ -249,18 +408,29 @@ async function seedStores() {
             rating_avg: 0,
             rating_count: 0,
             categories: ['Serviços'],
-            coverImage: '',
-            logoImage: '',
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
     ];
 
+    console.log('   📸 Uploading store logos and covers...');
+
     for (const store of stores) {
-        await adminDb.collection('stores').doc(store.id).set(store);
+        // Upload logo (300x300 square) and cover (1200x400 banner)
+        const [logoImage, coverImage] = await Promise.all([
+            seedImage(`seed/stores/${store.id}/logo.jpg`, 300, 300, nextSeed()),
+            seedImage(`seed/stores/${store.id}/cover.jpg`, 1200, 400, nextSeed()),
+        ]);
+
+        await adminDb.collection('stores').doc(store.id).set({
+            ...store,
+            owner: ownerRefs[store.ownerId],
+            logoImage,
+            coverImage,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
     }
     
-    console.log(`✅ Created ${stores.length} stores`);
+    console.log(`✅ Created ${stores.length} stores with logos and covers`);
 }
 
 async function seedProducts() {
@@ -276,12 +446,10 @@ async function seedProducts() {
             title: 'Bolsa de crochê média',
             description: 'Bolsa artesanal feita em crochê com alça reforçada. Perfeita para o dia a dia!',
             price: 89.90,
-            images: [],
             tags: ['artesanato', 'bolsa', 'crochê', 'moda'],
             is_featured: true,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 2,
         },
         {
             id: 'product_2',
@@ -291,12 +459,10 @@ async function seedProducts() {
             title: 'Toalha de mesa artesanal',
             description: 'Toalha de mesa em crochê, 1.5m x 1.5m. Linda para decorar sua casa!',
             price: 150.00,
-            images: [],
             tags: ['artesanato', 'crochê', 'decoração', 'casa'],
             is_featured: false,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 1,
         },
         {
             id: 'product_3',
@@ -306,12 +472,10 @@ async function seedProducts() {
             title: 'Jogo americano (4 peças)',
             description: 'Conjunto com 4 jogos americanos em crochê para sua mesa',
             price: 75.00,
-            images: [],
             tags: ['artesanato', 'crochê', 'decoração', 'mesa'],
             is_featured: false,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 1,
         },
         // Store 2 - Sabores da Terra
         {
@@ -322,12 +486,10 @@ async function seedProducts() {
             title: 'Cesta de hortaliças orgânicas',
             description: 'Cesta com variedade de hortaliças da estação, colhidas na semana',
             price: 45.00,
-            images: [],
             tags: ['alimentos', 'orgânico', 'hortaliças', 'saudável'],
             is_featured: true,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 2,
         },
         {
             id: 'product_5',
@@ -337,12 +499,10 @@ async function seedProducts() {
             title: 'Mel orgânico 500g',
             description: 'Mel puro de abelhas sem ferrão, produção artesanal',
             price: 35.00,
-            images: [],
             tags: ['alimentos', 'mel', 'orgânico', 'natural'],
             is_featured: true,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 1,
         },
         {
             id: 'product_6',
@@ -352,12 +512,10 @@ async function seedProducts() {
             title: 'Ovos caipira (dúzia)',
             description: 'Ovos de galinhas criadas soltas, alimentação natural',
             price: 18.00,
-            images: [],
             tags: ['alimentos', 'ovos', 'caipira', 'natural'],
             is_featured: false,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 1,
         },
         // Store 3 - Artesanato Amazônico
         {
@@ -368,12 +526,10 @@ async function seedProducts() {
             title: 'Colar de sementes amazônicas',
             description: 'Colar artesanal feito com sementes nativas da Amazônia',
             price: 45.00,
-            images: [],
             tags: ['artesanato', 'acessório', 'amazônia', 'sustentável'],
             is_featured: true,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 2,
         },
         {
             id: 'product_8',
@@ -383,12 +539,10 @@ async function seedProducts() {
             title: 'Cestaria indígena',
             description: 'Cesta artesanal com técnica tradicional indígena',
             price: 120.00,
-            images: [],
             tags: ['artesanato', 'cestaria', 'indígena', 'cultura'],
             is_featured: false,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 1,
         },
         // Store 4 - Delícias do Cerrado
         {
@@ -399,12 +553,10 @@ async function seedProducts() {
             title: 'Castanha de baru torrada 200g',
             description: 'Castanha de baru torrada e levemente salgada',
             price: 28.00,
-            images: [],
             tags: ['alimentos', 'cerrado', 'castanha', 'snack'],
             is_featured: true,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 1,
         },
         {
             id: 'product_10',
@@ -414,12 +566,10 @@ async function seedProducts() {
             title: 'Doce de pequi caseiro 300g',
             description: 'Doce tradicional de pequi, receita da vovó',
             price: 22.00,
-            images: [],
             tags: ['alimentos', 'cerrado', 'doce', 'regional'],
             is_featured: false,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 1,
         },
         // Store 5 - Moda Nordestina
         {
@@ -430,12 +580,10 @@ async function seedProducts() {
             title: 'Vestido estampado nordestino',
             description: 'Vestido leve com estampas inspiradas na cultura nordestina',
             price: 95.00,
-            images: [],
             tags: ['vestuário', 'vestido', 'moda', 'nordeste'],
             is_featured: true,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 2,
         },
         {
             id: 'product_12',
@@ -445,21 +593,42 @@ async function seedProducts() {
             title: 'Chapéu de palha decorado',
             description: 'Chapéu de palha com decoração artesanal',
             price: 42.00,
-            images: [],
             tags: ['acessório', 'chapéu', 'artesanato', 'moda'],
             is_featured: false,
             status: 'approved' as StoreStatus,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            imageCount: 1,
         },
     ];
 
+    console.log('   📸 Uploading product images...');
+
     for (const product of products) {
-        const storeId = product.storeId;
-        await adminDb.collection('stores').doc(storeId).collection('products').doc(product.id).set(product);
+        const { imageCount, ...productData } = product;
+
+        // Upload 1-2 product images (600x600 square product photos)
+        const imagePromises: Promise<string>[] = [];
+        for (let i = 0; i < imageCount; i++) {
+            imagePromises.push(
+                seedImage(
+                    `seed/products/${product.storeId}/${product.id}_${i}.jpg`,
+                    600,
+                    600,
+                    nextSeed(),
+                )
+            );
+        }
+        const images = await Promise.all(imagePromises);
+
+        // Write to store's products subcollection
+        await adminDb.collection('stores').doc(product.storeId).collection('products').doc(product.id).set({
+            ...productData,
+            images,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
     }
     
-    console.log(`✅ Created ${products.length} products as subcollection of stores`);
+    console.log(`✅ Created ${products.length} products with images`);
 }
 
 async function seedCourses() {
@@ -469,122 +638,110 @@ async function seedCourses() {
         {
             id: 'course_1',
             instructorId: 'user_3',
-            instructorName: 'Ana Costa',
             title: 'Gestão Financeira para Pequenos Negócios',
             description: 'Aprenda a controlar as finanças do seu negócio de forma simples e eficaz. Conceitos básicos, fluxo de caixa e mais!',
-            coverImage: '',
             modules: [],
             status: 'approved' as CourseStatus,
             level: 'beginner' as CourseLevel,
             tags: ['gestão', 'finanças', 'negócios'],
             enrollmentCount: 142,
             rating_avg: 4.8,
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'course_2',
             instructorId: 'user_3',
-            instructorName: 'Ana Costa',
             title: 'Marketing Digital para Iniciantes',
             description: 'Descubra como divulgar seu negócio nas redes sociais e conquistar mais clientes',
-            coverImage: '',
             modules: [],
             status: 'approved' as CourseStatus,
             level: 'beginner' as CourseLevel,
             tags: ['marketing', 'digital', 'redes sociais'],
             enrollmentCount: 238,
             rating_avg: 4.9,
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'course_3',
             instructorId: 'user_7',
-            instructorName: 'Fernanda Lima',
             title: 'Fotografia de Produtos com Celular',
             description: 'Tire fotos profissionais dos seus produtos usando apenas o celular. Aprenda técnicas de iluminação e composição.',
-            coverImage: '',
             modules: [],
             status: 'approved' as CourseStatus,
             level: 'beginner' as CourseLevel,
             tags: ['fotografia', 'marketing', 'produtos'],
             enrollmentCount: 187,
             rating_avg: 4.7,
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'course_4',
             instructorId: 'user_3',
-            instructorName: 'Ana Costa',
             title: 'Precificação Inteligente',
             description: 'Como calcular o preço dos seus produtos de forma justa e lucrativa',
-            coverImage: '',
             modules: [],
             status: 'approved' as CourseStatus,
             level: 'intermediate' as CourseLevel,
             tags: ['gestão', 'finanças', 'vendas'],
             enrollmentCount: 95,
             rating_avg: 4.6,
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'course_5',
             instructorId: 'user_7',
-            instructorName: 'Fernanda Lima',
             title: 'Estratégias de Vendas Online',
             description: 'Técnicas comprovadas para vender mais pela internet e fidelizar clientes',
-            coverImage: '',
             modules: [],
             status: 'approved' as CourseStatus,
             level: 'intermediate' as CourseLevel,
             tags: ['vendas', 'online', 'estratégia'],
             enrollmentCount: 156,
             rating_avg: 4.8,
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'course_6',
             instructorId: 'user_3',
-            instructorName: 'Ana Costa',
             title: 'Atendimento ao Cliente de Excelência',
             description: 'Como encantar seus clientes e transformá-los em promotores do seu negócio',
-            coverImage: '',
             modules: [],
             status: 'approved' as CourseStatus,
             level: 'beginner' as CourseLevel,
             tags: ['atendimento', 'cliente', 'vendas'],
             enrollmentCount: 203,
             rating_avg: 4.9,
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
         {
             id: 'course_7',
             instructorId: 'user_7',
-            instructorName: 'Fernanda Lima',
             title: 'Embalagens Criativas para Seus Produtos',
             description: 'Aprenda a criar embalagens atrativas que valorizam seus produtos',
-            coverImage: '',
             modules: [],
             status: 'pending' as CourseStatus,
             level: 'beginner' as CourseLevel,
             tags: ['design', 'embalagem', 'produtos'],
             enrollmentCount: 0,
             rating_avg: 0,
-            createdAt: new Date(),
-            updatedAt: new Date(),
         },
     ];
 
+    console.log('   📸 Uploading course cover images...');
+
     for (const course of courses) {
-        await adminDb.collection('courses').doc(course.id).set(course);
+        // Upload cover image (1200x630 - social/card aspect ratio)
+        const coverImage = await seedImage(
+            `seed/courses/${course.id}/cover.jpg`,
+            1200,
+            630,
+            nextSeed(),
+        );
+
+        await adminDb.collection('courses').doc(course.id).set({
+            ...course,
+            owner: ownerRefs[course.instructorId],
+            coverImage,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
     }
     
-    console.log(`✅ Created ${courses.length} courses`);
+    console.log(`✅ Created ${courses.length} courses with cover images`);
 }
 
 async function seedCourseModules() {
@@ -732,8 +889,8 @@ async function seedEnrollments() {
             courseId: 'course_1',
             progress: 45,
             completed_lessons: ['lesson_1_1_1', 'lesson_1_1_2'],
-            enrolledAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000), // 15 days ago
-            lastAccessedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
+            enrolledAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
+            lastAccessedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
         },
         {
             id: 'enrollment_2',
@@ -741,8 +898,8 @@ async function seedEnrollments() {
             courseId: 'course_2',
             progress: 100,
             completed_lessons: ['lesson_2_1_1', 'lesson_2_1_2', 'lesson_2_2_1', 'lesson_2_2_2'],
-            enrolledAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // 30 days ago
-            lastAccessedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), // 5 days ago
+            enrolledAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+            lastAccessedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
         },
         {
             id: 'enrollment_3',
@@ -750,8 +907,8 @@ async function seedEnrollments() {
             courseId: 'course_1',
             progress: 25,
             completed_lessons: ['lesson_1_1_1'],
-            enrolledAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 7 days ago
-            lastAccessedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // 1 day ago
+            enrolledAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+            lastAccessedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
         },
         {
             id: 'enrollment_4',
@@ -759,7 +916,7 @@ async function seedEnrollments() {
             courseId: 'course_3',
             progress: 60,
             completed_lessons: [],
-            enrolledAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), // 10 days ago
+            enrolledAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
             lastAccessedAt: new Date(),
         },
         {
@@ -768,7 +925,7 @@ async function seedEnrollments() {
             courseId: 'course_2',
             progress: 10,
             completed_lessons: ['lesson_2_1_1'],
-            enrolledAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
+            enrolledAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
             lastAccessedAt: new Date(),
         },
         {
@@ -786,8 +943,8 @@ async function seedEnrollments() {
             courseId: 'course_6',
             progress: 30,
             completed_lessons: [],
-            enrolledAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), // 5 days ago
-            lastAccessedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // 1 day ago
+            enrolledAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+            lastAccessedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
         },
     ];
 
@@ -799,33 +956,17 @@ async function seedEnrollments() {
     console.log(`✅ Created ${enrollments.length} enrollments as subcollection of courses`);
 }
 
-async function wipeDatabase() {
-    // TODO: Delete this function once the app is in production
-    console.log('⚠️  Wiping database...');
-    
-    const collections = ['users', 'stores', 'courses'];
-    
-    for (const col of collections) {
-        const snapshot = await adminDb.collection(col).get();
-        const batch = adminDb.batch();
-        
-        for (const doc of snapshot.docs) {
-            batch.delete(doc.ref);
-        }
-        
-        await batch.commit();
-        console.log(`   - Deleted all documents from ${col}`);
-    }
-    
-    console.log('✅ Database wiped\n');
-}
+// ─── Main ───────────────────────────────────────────────────────────────────
 
 async function main() {
     console.log('🚀 Starting seed process...\n');
     
     try {
+        // Wipe existing data
+        await wipeStorage();
         await wipeDatabase();
         
+        // Seed all data with images
         await seedUsers();
         await seedStores();
         await seedProducts();
@@ -835,12 +976,13 @@ async function main() {
         
         console.log('\n✨ Seed completed successfully!');
         console.log('\n📊 Summary:');
-        console.log('   - 8 users');
-        console.log('   - 6 stores');
-        console.log('   - 12 products');
-        console.log('   - 7 courses');
+        console.log('   - 8 users (with profile photos)');
+        console.log('   - 6 stores (with logos and covers)');
+        console.log('   - 12 products (with 1-2 images each)');
+        console.log('   - 7 courses (with cover images)');
         console.log('   - 4 course modules with lessons');
         console.log('   - 7 enrollments');
+        console.log(`   - ${imageSeedCounter - 1000} images uploaded to Storage`);
         
         process.exit(0);
     } catch (error) {

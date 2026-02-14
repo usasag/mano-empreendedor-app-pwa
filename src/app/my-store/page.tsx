@@ -13,25 +13,55 @@ import {
     Icon,
     Container,
     Badge,
+    Textarea,
+    Input,
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import { StoreForm } from "@/features/marketplace/components/StoreForm";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
-import { LuPlus, LuPencil, LuStore, LuPackage, LuEye, LuMessageCircle, LuCircleAlert, LuCircleCheck } from "react-icons/lu";
+import {
+    LuPlus,
+    LuPencil,
+    LuStore,
+    LuPackage,
+    LuEye,
+    LuCircleAlert,
+    LuCircleCheck,
+    LuClock,
+    LuSend,
+    LuMessageCircle,
+} from "react-icons/lu";
 import { FaWhatsapp } from "react-icons/fa";
 import Link from "next/link";
+import { registerStore, submitStoreForReview } from "@/features/marketplace/services";
+import { CATEGORIES } from "@/lib/constants";
+import { toaster } from "@/components/ui/toaster";
+import type { StoreStatus } from "@/types/store";
+import { createLogger } from "@/lib/logger";
 
-const STATUS_MAP: Record<string, { label: string; colorPalette: string; icon: any }> = {
+const log = createLogger("my-store");
+
+const STATUS_MAP: Record<StoreStatus, { label: string; colorPalette: string; icon: any }> = {
+    pending_registration: { label: "Aguardando Aprovacao", colorPalette: "blue", icon: LuClock },
+    draft: { label: "Rascunho", colorPalette: "gray", icon: LuPencil },
+    pending_review: { label: "Em Revisao", colorPalette: "yellow", icon: LuClock },
     approved: { label: "Aprovada", colorPalette: "green", icon: LuCircleCheck },
-    pending: { label: "Em Análise", colorPalette: "yellow", icon: LuCircleAlert },
+    revision: { label: "Revisao Solicitada", colorPalette: "orange", icon: LuCircleAlert },
     rejected: { label: "Rejeitada", colorPalette: "red", icon: LuCircleAlert },
 };
 
 export default function MyStorePage() {
-    const { user, loading: authLoading } = useAuthStore();
+    const { user, profile, loading: authLoading } = useAuthStore();
     const { userStore, userProducts, loadingUserStore, fetchUserStore } = useMarketplaceStore();
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<"products" | "settings">("products");
+
+    // Registration form state
+    const [regName, setRegName] = useState("");
+    const [regGoal, setRegGoal] = useState("");
+    const [regCategories, setRegCategories] = useState<string[]>([]);
+    const [submittingReg, setSubmittingReg] = useState(false);
+    const [submittingForReview, setSubmittingForReview] = useState(false);
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -49,29 +79,222 @@ export default function MyStorePage() {
         );
     }
 
+    // --- REGISTRATION FORM (no store exists yet) ---
     if (!userStore) {
+        const toggleCategory = (cat: string) => {
+            setRegCategories((prev) =>
+                prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+            );
+        };
+
+        const handleRegister = async () => {
+            if (!user || !profile) return;
+            if (!regName.trim()) {
+                toaster.error({ title: "Informe o nome da loja." });
+                return;
+            }
+            if (!regGoal.trim()) {
+                toaster.error({ title: "Descreva o objetivo principal da sua loja." });
+                return;
+            }
+            if (regCategories.length === 0) {
+                toaster.error({ title: "Selecione pelo menos uma categoria." });
+                return;
+            }
+
+            setSubmittingReg(true);
+            try {
+                await registerStore(user.uid, {
+                    name: regName.trim(),
+                    goal: regGoal.trim(),
+                    categories: regCategories,
+                    owner: {
+                        uid: user.uid,
+                        displayName: profile.displayName || user.displayName || "",
+                        email: profile.email || user.email || "",
+                        phone: profile.phone || "",
+                        photoURL: profile.photoURL || user.photoURL || "",
+                    },
+                });
+                toaster.success({ title: "Solicitacao enviada com sucesso!" });
+                fetchUserStore(user.uid);
+            } catch (err) {
+                log.error("Failed to register store:", err);
+                toaster.error({ title: "Erro ao enviar solicitacao." });
+            } finally {
+                setSubmittingReg(false);
+            }
+        };
+
         return (
             <Container maxW="container.md" py={8}>
                 <Box textAlign="center" mb={8}>
                     <Icon as={LuStore} boxSize="64px" color="fg.muted" mb={4} />
                     <Text fontSize="2xl" fontWeight="bold" color="fg.default">
-                        Crie sua Loja
+                        Solicitar Abertura de Loja
                     </Text>
-                    <Text color="fg.muted">
-                        Comece a vender seus produtos para a comunidade.
+                    <Text color="fg.muted" maxW="400px" mx="auto">
+                        Preencha o formulario abaixo para solicitar a abertura da sua loja na Casa da Uniao. Um administrador ira analisar sua solicitacao.
                     </Text>
                 </Box>
                 <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="sm">
-                    <StoreForm />
+                    <Flex direction="column" gap={5}>
+                        <Box>
+                            <Text fontWeight="600" mb={2}>Nome da Loja *</Text>
+                            <Input
+                                value={regName}
+                                onChange={(e) => setRegName(e.target.value)}
+                                placeholder="Ex: Artesanatos da Maria"
+                                borderRadius="lg"
+                            />
+                        </Box>
+                        <Box>
+                            <Text fontWeight="600" mb={2}>Qual o objetivo principal da sua loja? *</Text>
+                            <Text fontSize="xs" color="fg.muted" mb={2}>
+                                Conte-nos sobre o que voce pretende vender e como isso pode beneficiar a comunidade.
+                            </Text>
+                            <Textarea
+                                value={regGoal}
+                                onChange={(e) => setRegGoal(e.target.value)}
+                                placeholder="Descreva o objetivo da sua loja..."
+                                borderRadius="lg"
+                                rows={4}
+                            />
+                        </Box>
+                        <Box>
+                            <Text fontWeight="600" mb={2}>Categorias de Produtos *</Text>
+                            <Text fontSize="xs" color="fg.muted" mb={3}>
+                                Selecione as categorias que melhor descrevem o que voce pretende vender.
+                            </Text>
+                            <Flex gap={2} flexWrap="wrap">
+                                {CATEGORIES.map((cat) => (
+                                    <Button
+                                        key={cat}
+                                        size="sm"
+                                        variant={regCategories.includes(cat) ? "solid" : "outline"}
+                                        colorPalette={regCategories.includes(cat) ? "blue" : "gray"}
+                                        onClick={() => toggleCategory(cat)}
+                                        borderRadius="full"
+                                    >
+                                        {cat}
+                                    </Button>
+                                ))}
+                            </Flex>
+                        </Box>
+                        <Button
+                            bg="brand.primary"
+                            color="white"
+                            _hover={{ bg: "brand.primary.dark" }}
+                            size="lg"
+                            onClick={handleRegister}
+                            loading={submittingReg}
+                            loadingText="Enviando..."
+                            mt={2}
+                        >
+                            <Icon as={LuSend} mr={2} />
+                            Enviar Solicitacao
+                        </Button>
+                    </Flex>
                 </Box>
             </Container>
         );
     }
 
-    const storeStatus = STATUS_MAP[userStore.status] || STATUS_MAP.pending;
+    // --- PENDING REGISTRATION ---
+    if (userStore.status === "pending_registration") {
+        return (
+            <Container maxW="container.md" py={8}>
+                <Box textAlign="center" bg="bg.surface" p={8} borderRadius="xl" boxShadow="sm">
+                    <Icon as={LuClock} boxSize="64px" color="blue.500" mb={4} />
+                    <Text fontSize="2xl" fontWeight="bold" mb={2}>
+                        Solicitacao Enviada!
+                    </Text>
+                    <Text color="fg.muted" mb={4} maxW="400px" mx="auto">
+                        Sua solicitacao para abrir a loja &quot;{userStore.name}&quot; esta sendo analisada por um administrador. Voce sera notificado quando houver uma atualizacao.
+                    </Text>
+                    <Box bg="blue.50" p={4} borderRadius="lg" maxW="400px" mx="auto">
+                        <Text fontSize="sm" fontWeight="600" color="blue.800" mb={2}>Resumo da Solicitacao</Text>
+                        <Flex direction="column" gap={1} textAlign="left">
+                            <Text fontSize="xs" color="blue.700"><strong>Nome:</strong> {userStore.name}</Text>
+                            <Text fontSize="xs" color="blue.700"><strong>Objetivo:</strong> {userStore.goal}</Text>
+                            <Text fontSize="xs" color="blue.700"><strong>Categorias:</strong> {userStore.categories?.join(", ")}</Text>
+                        </Flex>
+                    </Box>
+                </Box>
+            </Container>
+        );
+    }
+
+    // --- REJECTED ---
+    if (userStore.status === "rejected") {
+        return (
+            <Container maxW="container.md" py={8}>
+                <Box textAlign="center" bg="bg.surface" p={8} borderRadius="xl" boxShadow="sm">
+                    <Icon as={LuCircleAlert} boxSize="64px" color="red.500" mb={4} />
+                    <Text fontSize="2xl" fontWeight="bold" mb={2} color="red.600">
+                        Solicitacao Rejeitada
+                    </Text>
+                    <Text color="fg.muted" mb={4} maxW="400px" mx="auto">
+                        Infelizmente, sua solicitacao para a loja &quot;{userStore.name}&quot; foi rejeitada.
+                    </Text>
+                    {userStore.adminComment && (
+                        <Box bg="red.50" p={4} borderRadius="lg" maxW="400px" mx="auto" mb={4}>
+                            <Text fontSize="sm" fontWeight="600" color="red.800" mb={1}>Comentario do Administrador:</Text>
+                            <Text fontSize="sm" color="red.700">{userStore.adminComment}</Text>
+                        </Box>
+                    )}
+                    <Text fontSize="xs" color="fg.muted">
+                        Entre em contato com a administracao para mais informacoes.
+                    </Text>
+                </Box>
+            </Container>
+        );
+    }
+
+    // --- PENDING REVIEW (submitted for final review) ---
+    if (userStore.status === "pending_review") {
+        return (
+            <Container maxW="container.md" py={8}>
+                <Box textAlign="center" bg="bg.surface" p={8} borderRadius="xl" boxShadow="sm">
+                    <Icon as={LuClock} boxSize="64px" color="yellow.500" mb={4} />
+                    <Text fontSize="2xl" fontWeight="bold" mb={2}>
+                        Loja Enviada para Revisao
+                    </Text>
+                    <Text color="fg.muted" mb={4} maxW="400px" mx="auto">
+                        Sua loja &quot;{userStore.name}&quot; foi enviada para revisao final de um administrador. Voce sera notificado quando houver uma atualizacao.
+                    </Text>
+                    <Badge colorPalette="yellow" fontSize="sm" px={4} py={1}>
+                        <Icon as={LuClock} mr={2} />
+                        Aguardando Revisao Final
+                    </Badge>
+                </Box>
+            </Container>
+        );
+    }
+
+    // --- REVISION (admin requested changes) ---
+    // Falls through to draft/approved view below but with a revision banner
+
+    // --- DRAFT / REVISION / APPROVED — Full Dashboard ---
+    const handleSubmitForReview = async () => {
+        setSubmittingForReview(true);
+        try {
+            await submitStoreForReview(userStore.id);
+            toaster.success({ title: "Loja enviada para revisao!" });
+            if (user) fetchUserStore(user.uid);
+        } catch (err) {
+            log.error("Failed to submit store for review:", err);
+            toaster.error({ title: "Erro ao enviar para revisao." });
+        } finally {
+            setSubmittingForReview(false);
+        }
+    };
+
+    const storeStatus = STATUS_MAP[userStore.status];
     const approvedProducts = userProducts.filter(p => p.status === "approved").length;
     const pendingProducts = userProducts.filter(p => p.status === "pending").length;
     const hasWhatsApp = !!userStore.whatsappPhone;
+    const isDraftOrRevision = userStore.status === "draft" || userStore.status === "revision";
 
     return (
         <Box pb="100px">
@@ -94,23 +317,76 @@ export default function MyStorePage() {
                                 {storeStatus.label}
                             </Badge>
                         </Flex>
-                        <Link href={`/marketplace/${userStore.id}`} passHref>
-                            <Button
-                                variant="outline"
-                                colorPalette="whiteAlpha"
-                                size="sm"
-                            >
-                                <Icon as={LuEye} mr={2} />
-                                Ver Loja Pública
-                            </Button>
-                        </Link>
+                        {userStore.status === "approved" && (
+                            <Link href={`/marketplace/${userStore.id}`} passHref>
+                                <Button
+                                    variant="outline"
+                                    colorPalette="whiteAlpha"
+                                    size="sm"
+                                >
+                                    <Icon as={LuEye} mr={2} />
+                                    Ver Loja Publica
+                                </Button>
+                            </Link>
+                        )}
                     </Flex>
                     <Text opacity={0.9}>{userStore.name}</Text>
-                    <Text fontSize="sm" opacity={0.7}>{userStore.region} · {userStore.categories?.join(", ")}</Text>
+                    <Text fontSize="sm" opacity={0.7}>{userStore.region || "Sem regiao"} · {userStore.categories?.join(", ")}</Text>
                 </Container>
             </Box>
 
             <Container maxW="container.lg" mt="-40px">
+                {/* Revision banner */}
+                {userStore.status === "revision" && (
+                    <Box bg="orange.50" border="1px solid" borderColor="orange.200" borderRadius="xl" p={4} mb={4}>
+                        <Flex align="start" gap={3}>
+                            <Icon as={LuCircleAlert} boxSize="20px" color="orange.600" mt={0.5} />
+                            <Box flex="1">
+                                <Text fontSize="sm" fontWeight="600" color="orange.800" mb={1}>
+                                    Revisao Solicitada pelo Administrador
+                                </Text>
+                                {userStore.adminComment && (
+                                    <Text fontSize="sm" color="orange.700" mb={2}>
+                                        &quot;{userStore.adminComment}&quot;
+                                    </Text>
+                                )}
+                                <Text fontSize="xs" color="orange.600">
+                                    Faca as alteracoes necessarias e reenvie para revisao.
+                                </Text>
+                            </Box>
+                        </Flex>
+                    </Box>
+                )}
+
+                {/* Submit for review banner (draft/revision) */}
+                {isDraftOrRevision && (
+                    <Box bg="blue.50" border="1px solid" borderColor="blue.200" borderRadius="xl" p={4} mb={4}>
+                        <Flex align="center" gap={3} flexWrap="wrap">
+                            <Icon as={LuSend} boxSize="20px" color="blue.600" />
+                            <Box flex="1">
+                                <Text fontSize="sm" fontWeight="600" color="blue.800">
+                                    {userStore.status === "draft" ? "Configure sua loja" : "Reenvie para revisao"}
+                                </Text>
+                                <Text fontSize="xs" color="blue.700">
+                                    Preencha as informacoes da loja, adicione produtos e envie para revisao final do administrador.
+                                </Text>
+                            </Box>
+                            <Button
+                                size="sm"
+                                bg="blue.500"
+                                color="white"
+                                _hover={{ bg: "blue.600" }}
+                                onClick={handleSubmitForReview}
+                                loading={submittingForReview}
+                                loadingText="Enviando..."
+                            >
+                                <Icon as={LuSend} mr={2} />
+                                Enviar para Revisao
+                            </Button>
+                        </Flex>
+                    </Box>
+                )}
+
                 {/* Quick Stats */}
                 <SimpleGrid columns={{ base: 2, md: 4 }} gap={4} mb={4}>
                     <Box bg="bg.surface" p={4} borderRadius="xl" boxShadow="sm" textAlign="center">
@@ -154,7 +430,7 @@ export default function MyStorePage() {
                                     Configure seu WhatsApp
                                 </Text>
                                 <Text fontSize="xs" color="yellow.700">
-                                    Os clientes enviam pedidos pelo WhatsApp. Vá em Configurações e adicione o número da sua loja.
+                                    Os clientes enviam pedidos pelo WhatsApp. Va em Configuracoes e adicione o numero da sua loja.
                                 </Text>
                             </Box>
                             <Button
@@ -165,29 +441,6 @@ export default function MyStorePage() {
                             >
                                 Configurar
                             </Button>
-                        </Flex>
-                    </Box>
-                )}
-
-                {/* Store pending/rejected alert */}
-                {userStore.status === "pending" && (
-                    <Box bg="blue.50" border="1px solid" borderColor="blue.200" borderRadius="xl" p={4} mb={4}>
-                        <Flex align="center" gap={3}>
-                            <Icon as={LuCircleAlert} boxSize="20px" color="blue.600" />
-                            <Text fontSize="sm" color="blue.800">
-                                Sua loja está em análise. Ela ficará visível no marketplace após a aprovação de um administrador.
-                            </Text>
-                        </Flex>
-                    </Box>
-                )}
-
-                {userStore.status === "rejected" && (
-                    <Box bg="red.50" border="1px solid" borderColor="red.200" borderRadius="xl" p={4} mb={4}>
-                        <Flex align="center" gap={3}>
-                            <Icon as={LuCircleAlert} boxSize="20px" color="red.600" />
-                            <Text fontSize="sm" color="red.800">
-                                Sua loja foi rejeitada. Verifique as informações em Configurações e reenvie para análise.
-                            </Text>
                         </Flex>
                     </Box>
                 )}
@@ -219,7 +472,7 @@ export default function MyStorePage() {
                             pb={4}
                             fontWeight="600"
                         >
-                            Configurações
+                            Configuracoes
                             {!hasWhatsApp && (
                                 <Badge colorPalette="red" ml={2} fontSize="2xs" borderRadius="full">!</Badge>
                             )}
@@ -264,7 +517,7 @@ export default function MyStorePage() {
                                             Nenhum produto cadastrado
                                         </Text>
                                         <Text color="fg.muted" mb={4} fontSize="sm">
-                                            Comece adicionando seu primeiro produto à loja.
+                                            Comece adicionando seu primeiro produto a loja.
                                         </Text>
                                         <Link href="/my-store/products/new" passHref>
                                             <Button
@@ -279,7 +532,6 @@ export default function MyStorePage() {
                                     <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap={6}>
                                         {userProducts.map((product) => (
                                             <Box key={product.id} position="relative">
-                                                {/* Product status badge */}
                                                 {product.status !== "approved" && (
                                                     <Badge
                                                         position="absolute"
@@ -290,7 +542,7 @@ export default function MyStorePage() {
                                                         fontSize="2xs"
                                                         borderRadius="full"
                                                     >
-                                                        {product.status === "pending" ? "Em Análise" : "Rejeitado"}
+                                                        {product.status === "pending" ? "Em Analise" : "Rejeitado"}
                                                     </Badge>
                                                 )}
                                                 <ProductCard product={product} />
@@ -324,8 +576,8 @@ export default function MyStorePage() {
                                     </Flex>
                                     <Text fontSize="xs" color="blue.700" lineHeight="1.5">
                                         Quando um cliente adicionar seus produtos ao carrinho e finalizar o pedido,
-                                        uma mensagem formatada será gerada automaticamente e enviada para o número de WhatsApp
-                                        cadastrado aqui. Certifique-se de que o número está correto e com DDD.
+                                        uma mensagem formatada sera gerada automaticamente e enviada para o numero de WhatsApp
+                                        cadastrado aqui. Certifique-se de que o numero esta correto e com DDD.
                                     </Text>
                                 </Box>
                                 <StoreForm initialData={userStore} />

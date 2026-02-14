@@ -56,10 +56,10 @@ export default function MarketplacePage() {
                 animate={{ opacity: 1 }}
                 bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)"
                 color="white"
-                px={{ base: "20px", md: "32px" }}
+                px={{ base: "20px", md: "40px" }}
                 pt={{ base: "32px", md: "40px" }}
-                pb={{ base: "60px", md: "60px" }}
-                borderRadius={{ base: "0 0 28px 28px", md: "0 0 32px 32px" }}
+                pb={{ base: "60px", md: "56px" }}
+                borderRadius={{ base: "0 0 28px 28px", md: "20px" }}
                 position="relative"
             >
                 <Flex justify="space-between" align="center" mb="16px">
@@ -242,7 +242,7 @@ export default function MarketplacePage() {
                                 <Text fontSize="sm">Tente outros filtros ou termos de busca</Text>
                             </Flex>
                         ) : (
-                            <SimpleGrid columns={{ base: 2, md: 3, lg: 4 }} gap="14px">
+                            <SimpleGrid columns={{ base: 2, md: 3, lg: 4, xl: 5 }} gap="14px">
                                 {marketProducts.map((product) => (
                                     <ProductCard key={product.id} product={product} showStoreName />
                                 ))}
@@ -261,7 +261,7 @@ export default function MarketplacePage() {
                                 <Text fontSize="sm">Tente outros filtros</Text>
                             </Flex>
                         ) : (
-                            <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="14px">
+                            <SimpleGrid columns={{ base: 1, md: 2, lg: 3, xl: 4 }} gap="14px">
                                 {marketStores.map((store) => (
                                     <StoreCard key={store.id} store={store} />
                                 ))}

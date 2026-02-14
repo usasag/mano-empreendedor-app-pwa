@@ -1,5 +1,6 @@
 import {
     collection,
+    collectionGroup,
     doc,
     addDoc,
     updateDoc,
@@ -18,10 +19,11 @@ import {
     getDownloadURL,
 } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import { Store, Product, StoreStatus } from "@/types/store";
+import { Store, StoreStatus, Product } from "@/types/store";
+import type { OwnerRef } from "@/types/user";
 
 const STORES_COLLECTION = "stores";
-const PRODUCTS_COLLECTION = "products";
+const PRODUCTS_SUBCOLLECTION = "products";
 
 // --- Storage Services ---
 
@@ -36,6 +38,41 @@ export const uploadImage = async (
 
 // --- Store Services ---
 
+/**
+ * Stage 1: Register a store application (3 fields + owner snapshot).
+ * Status starts as "pending_registration".
+ */
+export const registerStore = async (
+    userId: string,
+    data: {
+        name: string;
+        goal: string;
+        categories: string[];
+        owner: OwnerRef;
+    }
+): Promise<string> => {
+    const storeData = {
+        ownerId: userId,
+        owner: data.owner,
+        name: data.name,
+        goal: data.goal,
+        categories: data.categories,
+        description: "",
+        region: "",
+        whatsappPhone: "",
+        status: "pending_registration" as StoreStatus,
+        rating_avg: 0,
+        rating_count: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+    const docRef = await addDoc(collection(db, STORES_COLLECTION), storeData);
+    return docRef.id;
+};
+
+/**
+ * Legacy createStore kept for backward compat but now uses registerStore flow.
+ */
 export const createStore = async (
     userId: string,
     data: Omit<Store, "id" | "ownerId" | "createdAt" | "updatedAt" | "rating_avg" | "rating_count" | "status">
@@ -43,7 +80,7 @@ export const createStore = async (
     const storeData = {
         ...data,
         ownerId: userId,
-        status: "pending" as StoreStatus,
+        status: "pending_registration" as StoreStatus,
         rating_avg: 0,
         rating_count: 0,
         createdAt: serverTimestamp(),
@@ -123,7 +160,28 @@ export const listAllStores = async (limitCount: number = 50): Promise<Store[]> =
     })) as Store[];
 };
 
-// --- Product Services (all using top-level products collection) ---
+/**
+ * Submit a populated draft store for final admin review.
+ * Transitions status from "draft" (or "revision") to "pending_review".
+ */
+export const submitStoreForReview = async (storeId: string): Promise<void> => {
+    const docRef = doc(db, STORES_COLLECTION, storeId);
+    await updateDoc(docRef, {
+        status: "pending_review" as StoreStatus,
+        adminComment: "",
+        updatedAt: serverTimestamp(),
+    });
+};
+
+// --- Product Services (subcollection: /stores/{storeId}/products/{productId}) ---
+
+/** Helper to get the products subcollection ref for a given store. */
+const productsCol = (storeId: string) =>
+    collection(db, STORES_COLLECTION, storeId, PRODUCTS_SUBCOLLECTION);
+
+/** Helper to get a specific product document ref. */
+const productDoc = (storeId: string, productId: string) =>
+    doc(db, STORES_COLLECTION, storeId, PRODUCTS_SUBCOLLECTION, productId);
 
 export const createProduct = async (
     storeId: string,
@@ -132,43 +190,53 @@ export const createProduct = async (
     const productData = {
         ...data,
         storeId,
-        status: "approved" as StoreStatus,
+        status: "approved" as Product["status"],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };
-    const docRef = await addDoc(collection(db, PRODUCTS_COLLECTION), productData);
+    const docRef = await addDoc(productsCol(storeId), productData);
     return docRef.id;
 };
 
 export const updateProduct = async (
+    storeId: string,
     productId: string,
     data: Partial<Product>
 ): Promise<void> => {
-    const docRef = doc(db, PRODUCTS_COLLECTION, productId);
+    const docRef = productDoc(storeId, productId);
     await updateDoc(docRef, {
         ...data,
         updatedAt: serverTimestamp(),
     });
 };
 
-export const deleteProduct = async (productId: string): Promise<void> => {
-    const docRef = doc(db, PRODUCTS_COLLECTION, productId);
+export const deleteProduct = async (storeId: string, productId: string): Promise<void> => {
+    const docRef = productDoc(storeId, productId);
     await deleteDoc(docRef);
 };
 
+/**
+ * Get a single product by ID. Uses collectionGroup so callers only need the productId.
+ * This works because product detail pages receive only the productId from the URL.
+ */
 export const getProduct = async (productId: string): Promise<Product | null> => {
-    const docRef = doc(db, PRODUCTS_COLLECTION, productId);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
+    const q = query(
+        collectionGroup(db, PRODUCTS_SUBCOLLECTION),
+        where("__name__", "==", productId),
+        limit(1)
+    );
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+        const docSnap = snap.docs[0];
         return { id: docSnap.id, ...docSnap.data() } as Product;
     }
     return null;
 };
 
+/** List products for a specific store (direct subcollection query). */
 export const listStoreProducts = async (storeId: string): Promise<Product[]> => {
     const q = query(
-        collection(db, PRODUCTS_COLLECTION),
-        where("storeId", "==", storeId),
+        productsCol(storeId),
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
@@ -178,6 +246,7 @@ export const listStoreProducts = async (storeId: string): Promise<Product[]> => 
     })) as Product[];
 };
 
+/** List products across all stores (collectionGroup query). */
 export const listAllProducts = async (
     filters?: { region?: string; search?: string },
     limitCount: number = 40
@@ -193,7 +262,7 @@ export const listAllProducts = async (
     constraints.push(orderBy("createdAt", "desc"));
     constraints.push(limit(limitCount));
 
-    const q = query(collection(db, PRODUCTS_COLLECTION), ...constraints);
+    const q = query(collectionGroup(db, PRODUCTS_SUBCOLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
     let products = querySnapshot.docs.map((doc) => ({
         id: doc.id,
@@ -218,20 +287,26 @@ export const listAllProducts = async (
 
 export const updateStoreStatus = async (
     storeId: string,
-    status: StoreStatus
+    status: StoreStatus,
+    adminComment?: string
 ): Promise<void> => {
     const docRef = doc(db, STORES_COLLECTION, storeId);
-    await updateDoc(docRef, {
+    const updateData: Record<string, any> = {
         status,
         updatedAt: serverTimestamp(),
-    });
+    };
+    if (adminComment !== undefined) {
+        updateData.adminComment = adminComment;
+    }
+    await updateDoc(docRef, updateData);
 };
 
 export const updateProductStatus = async (
+    storeId: string,
     productId: string,
-    status: StoreStatus
+    status: Product["status"]
 ): Promise<void> => {
-    const docRef = doc(db, PRODUCTS_COLLECTION, productId);
+    const docRef = productDoc(storeId, productId);
     await updateDoc(docRef, {
         status,
         updatedAt: serverTimestamp(),

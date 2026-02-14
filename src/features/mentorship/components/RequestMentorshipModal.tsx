@@ -1,3 +1,5 @@
+"use client";
+
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -50,20 +52,19 @@ export const RequestMentorshipModal = ({
         handleSubmit,
         formState: { errors, isSubmitting },
         reset,
-    } = useForm({
-        resolver: zodResolver(schema),
+    } = useForm<FormData>({
+        resolver: zodResolver(schema) as never,
     });
 
-    const onSubmit = async (data: any) => {
-        const formData = data as FormData;
+    const onSubmit = async (data: FormData) => {
         try {
             await createMentorshipRequest({
                 mentorId: mentor.id,
                 mentorName: mentor.displayName,
                 menteeId,
                 menteeName,
-                message: formData.message,
-                contactInfo: formData.contactInfo,
+                message: data.message,
+                contactInfo: data.contactInfo,
             });
 
             toaster.create({

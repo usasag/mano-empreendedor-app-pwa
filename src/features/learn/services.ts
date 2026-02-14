@@ -7,14 +7,18 @@ import {
     query,
     where,
     orderBy,
+    limit,
     setDoc,
     updateDoc,
+    deleteDoc,
+    addDoc,
     serverTimestamp,
     increment,
     arrayUnion,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Course, Enrollment } from "@/types/course";
+import { Course, CourseStatus, Enrollment } from "@/types/course";
+import type { OwnerRef } from "@/types/user";
 
 const COURSES_COLLECTION = "courses";
 
@@ -42,6 +46,112 @@ export const getCourse = async (courseId: string): Promise<Course | null> => {
     return null;
 };
 
+/**
+ * List all courses (admin use — no status filter).
+ */
+export const listAllCourses = async (limitCount: number = 100): Promise<Course[]> => {
+    const q = query(
+        collection(db, COURSES_COLLECTION),
+        orderBy("createdAt", "desc"),
+        limit(limitCount)
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as Course[];
+};
+
+/**
+ * Stage 1: Register a course application (3 fields + owner snapshot).
+ * Status starts as "pending_registration".
+ */
+export const registerCourse = async (
+    userId: string,
+    data: {
+        title: string;
+        goal: string;
+        categories: string[];
+        owner: OwnerRef;
+    }
+): Promise<string> => {
+    const courseData = {
+        instructorId: userId,
+        owner: data.owner,
+        title: data.title,
+        goal: data.goal,
+        categories: data.categories,
+        description: "",
+        modules: [],
+        status: "pending_registration" as CourseStatus,
+        level: "beginner" as const,
+        tags: [],
+        enrollmentCount: 0,
+        rating_avg: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+    const docRef = await addDoc(collection(db, COURSES_COLLECTION), courseData);
+    return docRef.id;
+};
+
+/**
+ * Submit a populated draft course for final admin review.
+ * Transitions status from "draft" (or "revision") to "pending_review".
+ */
+export const submitCourseForReview = async (courseId: string): Promise<void> => {
+    const docRef = doc(db, COURSES_COLLECTION, courseId);
+    await updateDoc(docRef, {
+        status: "pending_review" as CourseStatus,
+        adminComment: "",
+        updatedAt: serverTimestamp(),
+    });
+};
+
+/**
+ * Admin: update course status with optional comment.
+ */
+export const updateCourseStatus = async (
+    courseId: string,
+    status: CourseStatus,
+    adminComment?: string
+): Promise<void> => {
+    const docRef = doc(db, COURSES_COLLECTION, courseId);
+    const updateData: Record<string, any> = {
+        status,
+        updatedAt: serverTimestamp(),
+    };
+    if (adminComment !== undefined) {
+        updateData.adminComment = adminComment;
+    }
+    await updateDoc(docRef, updateData);
+};
+
+/**
+ * Update course fields (used by course info editor).
+ */
+export const updateCourse = async (
+    courseId: string,
+    data: Partial<Pick<Course, "title" | "description" | "level" | "tags" | "coverImage" | "categories" | "modules">>
+): Promise<void> => {
+    const docRef = doc(db, COURSES_COLLECTION, courseId);
+    await updateDoc(docRef, {
+        ...data,
+        updatedAt: serverTimestamp(),
+    });
+};
+
+/**
+ * Delete a course and its enrollments subcollection.
+ * Note: Firestore does not recursively delete subcollections from client SDK.
+ * This deletes the course document only — orphaned enrollments will be ignored
+ * since they are only accessed via course context.
+ */
+export const deleteCourse = async (courseId: string): Promise<void> => {
+    const docRef = doc(db, COURSES_COLLECTION, courseId);
+    await deleteDoc(docRef);
+};
+
 // --- Enrollment Services ---
 
 export const getEnrollment = async (userId: string, courseId: string): Promise<Enrollment | null> => {
@@ -57,13 +167,13 @@ export const getEnrollment = async (userId: string, courseId: string): Promise<E
 
 export const enrollCourse = async (userId: string, courseId: string): Promise<void> => {
     const enrollmentId = `${userId}_${courseId}`;
-    const enrollmentData: Omit<Enrollment, "id"> = {
+    const enrollmentData = {
         userId,
         courseId,
         progress: 0,
         completed_lessons: [],
-        enrolledAt: new Date(),
-        lastAccessedAt: new Date(),
+        enrolledAt: serverTimestamp(),
+        lastAccessedAt: serverTimestamp(),
     };
 
     await setDoc(doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId), enrollmentData);

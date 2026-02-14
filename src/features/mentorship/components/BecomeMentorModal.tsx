@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -58,22 +60,21 @@ export const BecomeMentorModal = ({
         handleSubmit,
         formState: { errors, isSubmitting },
         reset,
-    } = useForm({
-        resolver: zodResolver(schema),
+    } = useForm<FormData>({
+        resolver: zodResolver(schema) as never,
     });
 
-    const onSubmit = async (data: any) => {
-        const formData = data as FormData;
+    const onSubmit = async (data: FormData) => {
         try {
             await createMentorProfile(userId, {
                 displayName: userDisplayName,
                 photoURL: userPhotoURL,
                 region: userRegion,
-                bio: formData.bio,
-                expertise: formData.expertise.split(",").map((s) => s.trim()).filter(Boolean),
-                yearsOfExperience: formData.yearsOfExperience,
-                availability: formData.availability,
-                linkedin: formData.linkedinUrl || undefined,
+                bio: data.bio,
+                expertise: data.expertise.split(",").map((s) => s.trim()).filter(Boolean),
+                yearsOfExperience: data.yearsOfExperience,
+                availability: data.availability,
+                linkedin: data.linkedinUrl || undefined,
             });
 
             toaster.create({

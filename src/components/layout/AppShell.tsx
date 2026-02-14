@@ -28,11 +28,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 pb={{ base: "80px", md: 0 }}
                 minH="100dvh"
                 bg="bg.canvas"
-                px={{ base: 0, md: "32px", lg: "48px" }}
-                maxW={{ base: "100%", xl: "1400px" }}
-                mx="auto"
             >
-                {children}
+                <Box
+                    maxW="1100px"
+                    mx="auto"
+                    px={{ base: 0, md: "32px", lg: "48px" }}
+                    py={{ base: 0, md: "8px" }}
+                >
+                    {children}
+                </Box>
             </Box>
             <BottomNav />
         </>

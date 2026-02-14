@@ -10,6 +10,7 @@ import {
     LuBookOpen,
     LuUser,
     LuShoppingCart,
+    LuUsers,
 } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import { useCartStore } from "@/features/cart/store";
@@ -27,6 +28,7 @@ const navItems: NavItem[] = [
     { label: "Marketplace", href: "/marketplace", icon: LuStore },
     { label: "Carrinho", href: "/cart", icon: LuShoppingCart },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
+    { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
@@ -41,11 +43,12 @@ export function BottomNav() {
 
     const cartCount = mounted ? getItemCount() : 0;
 
-    // Hide on auth pages
+    // Hide on auth pages and complete-profile
     if (
         pathname.startsWith("/login") ||
         pathname.startsWith("/register") ||
-        pathname.startsWith("/recovery")
+        pathname.startsWith("/recovery") ||
+        pathname.startsWith("/complete-profile")
     ) {
         return null;
     }

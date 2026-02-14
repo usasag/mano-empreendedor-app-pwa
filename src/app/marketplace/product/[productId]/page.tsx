@@ -20,6 +20,9 @@ import Link from "next/link";
 import { FaWhatsapp } from "react-icons/fa";
 import { useCartStore } from "@/features/cart/store";
 import { toaster } from "@/components/ui/toaster";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("product-detail");
 
 export default function ProductDetailsPage() {
     const params = useParams();
@@ -42,7 +45,7 @@ export default function ProductDetailsPage() {
                     setStore(storeData);
                 }
             } catch (error) {
-                console.error("Failed to load product", error);
+                log.error("Failed to load product:", error);
             } finally {
                 setLoading(false);
             }
@@ -92,9 +95,9 @@ export default function ProductDetailsPage() {
     const hasMultipleImages = product.images && product.images.length > 1;
 
     return (
-        <Box pb="100px" bg="white" minH="100vh">
+        <Box pb="100px" bg="bg.canvas" minH="100vh">
             {/* Product Image */}
-            <Box h={{ base: "300px", md: "400px" }} bg="gray.100" position="relative">
+            <Box h={{ base: "300px", md: "400px" }} bg="bg.panel" position="relative">
                 {product.images?.[selectedImage] ? (
                     <Image
                         src={product.images[selectedImage]}
@@ -104,7 +107,7 @@ export default function ProductDetailsPage() {
                         objectFit="cover"
                     />
                 ) : (
-                    <Flex w="100%" h="100%" align="center" justify="center" color="gray.400">
+                    <Flex w="100%" h="100%" align="center" justify="center" color="fg.muted">
                         Sem Foto
                     </Flex>
                 )}
@@ -115,7 +118,7 @@ export default function ProductDetailsPage() {
                         position="absolute"
                         top={4}
                         left={4}
-                        bg="white"
+                        bg="bg.surface"
                         p={2}
                         borderRadius="full"
                         boxShadow="md"
@@ -149,7 +152,7 @@ export default function ProductDetailsPage() {
             )}
 
             <Container maxW="container.md" mt={hasMultipleImages ? "0" : "-30px"} position="relative" zIndex={1}>
-                <Box bg="white" p={6} borderRadius="xl" boxShadow="lg">
+                <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="lg">
                     {/* Store Link */}
                     <Link href={`/marketplace/${product.storeId}`}>
                         <Flex align="center" gap={2} mb={3} cursor="pointer">
@@ -160,7 +163,7 @@ export default function ProductDetailsPage() {
                         </Flex>
                     </Link>
 
-                    <Text fontSize="2xl" fontWeight="bold" color="gray.800" lineHeight="tight" mb={2}>
+                    <Text fontSize="2xl" fontWeight="bold" color="fg.default" lineHeight="tight" mb={2}>
                         {product.title}
                     </Text>
 
@@ -176,7 +179,7 @@ export default function ProductDetailsPage() {
                         </Badge>
                     </Flex>
 
-                    <Flex align="center" gap={2} mb={6} color="gray.600">
+                    <Flex align="center" gap={2} mb={6} color="fg.muted">
                         <Icon as={MdLocationOn} />
                         <Text fontSize="sm">{product.region}</Text>
                     </Flex>
@@ -184,7 +187,7 @@ export default function ProductDetailsPage() {
                     <Text fontSize="lg" fontWeight="600" mb={2}>
                         Descrição
                     </Text>
-                    <Text color="gray.600" lineHeight="tall" mb={8} whiteSpace="pre-wrap">
+                    <Text color="fg.muted" lineHeight="tall" mb={8} whiteSpace="pre-wrap">
                         {product.description}
                     </Text>
 

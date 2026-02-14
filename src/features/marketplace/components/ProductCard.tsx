@@ -5,7 +5,7 @@ import { Product } from "@/types/store";
 import { motion } from "framer-motion";
 import { LuShoppingCart, LuCheck } from "react-icons/lu";
 import { useCartStore } from "@/features/cart/store";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 
 const MotionBox = motion.create(Box);
@@ -19,6 +19,13 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
     const addItem = useCartStore((s) => s.addItem);
     const items = useCartStore((s) => s.items);
     const [justAdded, setJustAdded] = useState(false);
+    const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (timerRef.current) clearTimeout(timerRef.current);
+        };
+    }, []);
 
     const isInCart = items.some((item) => item.product.id === product.id);
 
@@ -27,7 +34,8 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
         e.stopPropagation();
         addItem(product);
         setJustAdded(true);
-        setTimeout(() => setJustAdded(false), 1500);
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => setJustAdded(false), 1500);
     };
 
     return (
@@ -78,6 +86,7 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
                         <Box
                             as="button"
                             onClick={handleAddToCart}
+                            aria-label={isInCart ? "Produto no carrinho" : "Adicionar ao carrinho"}
                             w="32px"
                             h="32px"
                             borderRadius="10px"

@@ -18,6 +18,9 @@ import { useAuthStore } from "@/features/auth/store";
 import { MentorshipStatus } from "@/types/mentorship";
 import { updateMentorshipRequestStatus } from "@/features/mentorship/services";
 import { toaster } from "@/components/ui/toaster";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("mentorship.requests");
 
 const StatusBadge = ({ status }: { status: MentorshipStatus }) => {
     const colorMap: Record<MentorshipStatus, string> = {
@@ -86,7 +89,7 @@ export default function MyRequestsPage() {
                 fetchRequests(user.uid, !!userMentorProfile);
             }
         } catch (error) {
-            console.error("Error updating status:", error);
+            log.error("Error updating status:", error);
             toaster.create({
                 title: "Erro ao atualizar status",
                 type: "error",

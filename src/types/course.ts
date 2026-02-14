@@ -1,4 +1,13 @@
-export type CourseStatus = "draft" | "pending" | "approved" | "rejected";
+import type { OwnerRef } from "./user";
+
+export type CourseStatus =
+    | "pending_registration"
+    | "draft"
+    | "pending_review"
+    | "approved"
+    | "revision"
+    | "rejected";
+
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
 
 export interface Lesson {
@@ -22,7 +31,7 @@ export interface CourseModule {
 export interface Course {
     id: string;
     instructorId: string;
-    instructorName: string;
+    owner: OwnerRef;
     title: string;
     description: string;
     coverImage?: string;
@@ -30,8 +39,12 @@ export interface Course {
     status: CourseStatus;
     level: CourseLevel;
     tags: string[];
+    categories?: string[];
     enrollmentCount: number;
     rating_avg: number;
+    // 2-stage approval fields
+    goal?: string;
+    adminComment?: string;
     createdAt: Date;
     updatedAt: Date;
 }

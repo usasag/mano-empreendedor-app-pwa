@@ -78,9 +78,32 @@ export const listMentors = async (
 
 // --- Request Services ---
 
+/**
+ * Check if a mentee already has a pending or accepted request with a specific mentor.
+ */
+export const hasExistingRequest = async (
+    menteeId: string,
+    mentorId: string
+): Promise<boolean> => {
+    const q = query(
+        collection(db, REQUESTS_COLLECTION),
+        where("menteeId", "==", menteeId),
+        where("mentorId", "==", mentorId),
+        where("status", "in", ["pending", "accepted"])
+    );
+    const snapshot = await getDocs(q);
+    return !snapshot.empty;
+};
+
 export const createMentorshipRequest = async (
     data: Omit<MentorshipRequest, "id" | "status" | "createdAt" | "updatedAt">
 ): Promise<string> => {
+    // Prevent duplicate pending/accepted requests
+    const duplicate = await hasExistingRequest(data.menteeId, data.mentorId);
+    if (duplicate) {
+        throw new Error("Voce ja possui uma solicitacao pendente ou aceita com este mentor.");
+    }
+
     const requestData = {
         ...data,
         status: "pending" as MentorshipStatus,

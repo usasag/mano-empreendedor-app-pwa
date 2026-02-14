@@ -18,6 +18,17 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
     const isEnrolled = !!enrollment;
     const progress = enrollment?.progress || 0;
 
+    // Build the "continue" link: use first lesson of first module as entry point
+    const firstModule = course.modules?.length
+        ? [...course.modules].sort((a, b) => a.order - b.order)[0]
+        : null;
+    const firstLesson = firstModule?.lessons?.length
+        ? [...firstModule.lessons].sort((a, b) => a.order - b.order)[0]
+        : null;
+    const continueHref = firstLesson
+        ? `/learn/${course.id}/lesson/${firstLesson.id}`
+        : `/learn/${course.id}`;
+
     return (
         <Box
             bg="bg.surface"
@@ -30,14 +41,20 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
             borderColor="border.default"
         >
             {/* Cover Image */}
-            <Box position="relative" h="160px">
-                <Image
-                    src={course.coverImage || "/images/course-placeholder.jpg"}
-                    alt={course.title}
-                    objectFit="cover"
-                    w="100%"
-                    h="100%"
-                />
+            <Box position="relative" h="160px" bg="bg.panel">
+                {course.coverImage ? (
+                    <Image
+                        src={course.coverImage}
+                        alt={course.title}
+                        objectFit="cover"
+                        w="100%"
+                        h="100%"
+                    />
+                ) : (
+                    <Flex w="100%" h="100%" align="center" justify="center" bg="linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%)">
+                        <Icon as={LuGraduationCap} boxSize="48px" color="white" opacity={0.5} />
+                    </Flex>
+                )}
                 <Badge
                     position="absolute"
                     top={3}
@@ -57,7 +74,7 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
 
                 <Flex align="center" gap={2} mb={4} opacity={0.7} color="fg.muted">
                     <Icon as={LuGraduationCap} boxSize="16px" />
-                    <Text fontSize="sm">{course.instructorName}</Text>
+                    <Text fontSize="sm">{course.owner.displayName}</Text>
                 </Flex>
 
                 {/* Progress Bar if enrolled */}
@@ -76,7 +93,7 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
                 )}
 
                 {/* Actions */}
-                <Link href={isEnrolled ? `/learn/${course.id}/lesson/last` : `/learn/${course.id}`} passHref>
+                <Link href={isEnrolled ? continueHref : `/learn/${course.id}`} passHref>
                     <Button
                         w="100%"
                         colorPalette={isEnrolled ? "brand.primary" : "gray"}

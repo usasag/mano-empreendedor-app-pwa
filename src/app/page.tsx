@@ -20,6 +20,9 @@ import { listStores, listAllProducts } from "@/features/marketplace/services";
 import { listCourses } from "@/features/learn/services";
 import { Store, Product } from "@/types/store";
 import { Course } from "@/types/course";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("home");
 
 const MotionBox = motion.create(Box);
 const MotionFlex = motion.create(Flex);
@@ -71,7 +74,7 @@ export default function HomePage() {
         setCourses(coursesData.slice(0, 4));
         setProducts(productsData);
       } catch (error) {
-        console.error("Failed to load home data:", error);
+        log.error("Failed to load home data:", error);
       } finally {
         setLoading(false);
       }
@@ -95,10 +98,10 @@ export default function HomePage() {
         transition={{ duration: 0.6 }}
         bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 60%, #14B8A6 100%)"
         color="white"
-        px={{ base: "20px", md: "32px" }}
-        pt={{ base: "40px", md: "60px" }}
-        pb={{ base: "48px", md: "60px" }}
-        borderRadius={{ base: "0 0 28px 28px", md: "0 0 32px 32px" }}
+        px={{ base: "20px", md: "40px" }}
+        pt={{ base: "40px", md: "48px" }}
+        pb={{ base: "48px", md: "56px" }}
+        borderRadius={{ base: "0 0 28px 28px", md: "20px" }}
         position="relative"
         overflow="hidden"
       >
@@ -156,7 +159,7 @@ export default function HomePage() {
 
       {/* Quick Actions */}
       <Box px={{ base: "16px", md: "0" }} mt="-24px" position="relative" zIndex={1}>
-        <SimpleGrid columns={{ base: 1, sm: 2 }} gap="14px">
+        <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} gap="14px">
           {quickActions.map((action, i) => (
             <Link key={action.href} href={action.href}>
               <MotionFlex
@@ -263,7 +266,7 @@ export default function HomePage() {
               </Link>
             </Flex>
 
-            <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap="12px">
+            <SimpleGrid columns={{ base: 1, sm: 2, lg: 3, xl: 4 }} gap="12px">
               {stores.slice(0, 6).map((store) => (
                 <Link key={store.id} href={`/marketplace/${store.id}`}>
                   <Box
@@ -325,7 +328,7 @@ export default function HomePage() {
               </Link>
             </Flex>
 
-            <SimpleGrid columns={{ base: 1, sm: 2 }} gap="12px">
+            <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} gap="12px">
               {courses.map((course) => (
                 <Link key={course.id} href={`/learn/${course.id}`}>
                   <Box

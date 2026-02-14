@@ -1,8 +1,17 @@
-export type StoreStatus = "pending" | "approved" | "rejected";
+import type { OwnerRef } from "./user";
+
+export type StoreStatus =
+    | "pending_registration"
+    | "draft"
+    | "pending_review"
+    | "approved"
+    | "revision"
+    | "rejected";
 
 export interface Store {
     id: string;
     ownerId: string;
+    owner: OwnerRef;
     name: string;
     description: string;
     region: string;
@@ -13,6 +22,9 @@ export interface Store {
     categories: string[];
     coverImage?: string;
     logoImage?: string;
+    // 2-stage approval fields
+    goal?: string;
+    adminComment?: string;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -28,7 +40,7 @@ export interface Product {
     images: string[];
     tags: string[];
     is_featured: boolean;
-    status: StoreStatus;
+    status: "pending" | "approved" | "rejected";
     createdAt: Date;
     updatedAt: Date;
 }
