@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, Text, Icon, Input, Button, Spinner } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, Input, Button, Spinner, Tooltip } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
     LuUser,
@@ -15,6 +15,7 @@ import {
     LuX,
     LuShieldCheck,
     LuShoppingCart,
+    LuRocket,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,7 @@ import { useEffect, useState } from "react";
 import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { updateProfile } from "firebase/auth";
-import { REGIONS } from "@/lib/constants";
+import { REGIONS, BADGES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import type { BrazilRegion } from "@/types";
 import { getUserEnrollments } from "@/features/learn/services";
@@ -36,6 +37,13 @@ const MotionBox = motion.create(Box);
 const fadeInUp = {
     initial: { opacity: 0, y: 16 },
     animate: { opacity: 1, y: 0 },
+};
+
+const badgeIcons: Record<string, React.ElementType> = {
+    LuStore: LuStore,
+    LuBookOpen: LuBookOpen,
+    LuStar: LuStar,
+    LuRocket: LuRocket,
 };
 
 interface MenuItemProps {
@@ -457,6 +465,43 @@ export default function ProfilePage() {
                             <Text fontWeight="800" fontSize="lg" color="fg.default">{profile?.badges?.length || 0}</Text>
                             <Text fontSize="xs" color="fg.muted">Badges</Text>
                         </Flex>
+                    </Flex>
+                </MotionBox>
+            </Box>
+
+            {/* Badges Display */}
+            <Box px={{ base: "16px", md: "40px" }} mt="20px">
+                <MotionBox {...fadeInUp} transition={{ delay: 0.15 }}>
+                    <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
+                        Conquistas
+                    </Text>
+                    <Flex gap="12px" overflowX="auto" pb="4px">
+                        {profile?.badges?.map((badgeId) => {
+                            const badgeDef = BADGES.find((b) => b.id === badgeId);
+                            if (!badgeDef) return null;
+                            const BadgeIcon = badgeIcons[badgeDef.iconName] || LuStar;
+                            return (
+                                <Box
+                                    key={badgeId}
+                                    p="8px"
+                                    borderRadius="12px"
+                                    bg={`${badgeDef.color}15`}
+                                    title={badgeDef.label}
+                                    minW="60px"
+                                    textAlign="center"
+                                >
+                                    <Icon as={BadgeIcon} boxSize="24px" color={badgeDef.color} mb="4px" />
+                                    <Text fontSize="9px" fontWeight="600" color="fg.default" lineClamp={1}>
+                                        {badgeDef.label}
+                                    </Text>
+                                </Box>
+                            );
+                        })}
+                        {(!profile?.badges || profile.badges.length === 0) && (
+                            <Text fontSize="sm" color="fg.muted" fontStyle="italic">
+                                Complete cursos e vendas para ganhar badges!
+                            </Text>
+                        )}
                     </Flex>
                 </MotionBox>
             </Box>
