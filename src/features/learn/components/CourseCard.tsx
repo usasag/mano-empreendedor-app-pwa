@@ -1,7 +1,8 @@
 import { Box, Image, Text, Flex, Badge, Button, Icon, Progress } from "@chakra-ui/react";
 import { Course, Enrollment } from "@/types/course";
-import { LuPlay, LuGraduationCap } from "react-icons/lu";
+import { LuPlay, LuGraduationCap, LuStar, LuUsers, LuBookOpen, LuVideo } from "react-icons/lu";
 import Link from "next/link";
+import { useMemo } from "react";
 
 interface CourseCardProps {
     course: Course;
@@ -29,6 +30,13 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
         ? `/learn/${course.id}/lesson/${firstLesson.id}`
         : `/learn/${course.id}`;
 
+    // Compute stats
+    const stats = useMemo(() => {
+        const moduleCount = course.modules?.length || 0;
+        const lessonCount = course.modules?.reduce((acc, m) => acc + (m.lessons?.length || 0), 0) || 0;
+        return { moduleCount, lessonCount };
+    }, [course.modules]);
+
     return (
         <Box
             bg="bg.surface"
@@ -39,9 +47,11 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
             _hover={{ transform: "translateY(-4px)", boxShadow: "md" }}
             border="1px solid"
             borderColor="border.default"
+            display="flex"
+            flexDirection="column"
         >
             {/* Cover Image */}
-            <Box position="relative" h="160px" bg="bg.panel">
+            <Box position="relative" h="160px" bg="bg.panel" flexShrink={0}>
                 {course.coverImage ? (
                     <Image
                         src={course.coverImage}
@@ -67,14 +77,50 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
             </Box>
 
             {/* Content */}
-            <Box p={5}>
-                <Text fontSize="lg" fontWeight="bold" mb={2} lineClamp={2} h="56px" color="fg.default">
+            <Box p={5} display="flex" flexDirection="column" flex="1">
+                <Text fontSize="lg" fontWeight="bold" mb={1} lineClamp={2} minH="52px" color="fg.default">
                     {course.title}
                 </Text>
 
-                <Flex align="center" gap={2} mb={4} opacity={0.7} color="fg.muted">
-                    <Icon as={LuGraduationCap} boxSize="16px" />
+                {/* Short description */}
+                {course.description && (
+                    <Text fontSize="xs" color="fg.muted" lineClamp={2} mb={3} lineHeight="1.4">
+                        {course.description}
+                    </Text>
+                )}
+
+                {/* Instructor */}
+                <Flex align="center" gap={2} mb={2} color="fg.muted">
+                    <Icon as={LuGraduationCap} boxSize="14px" />
                     <Text fontSize="sm">{course.owner.displayName}</Text>
+                </Flex>
+
+                {/* Stats row: rating, enrollments, modules, lessons */}
+                <Flex gap={3} mb={3} flexWrap="wrap" fontSize="xs" color="fg.muted">
+                    {course.rating_avg > 0 && (
+                        <Flex align="center" gap="4px">
+                            <Icon as={LuStar} boxSize="13px" color="yellow.500" />
+                            <Text fontWeight="600">{course.rating_avg.toFixed(1)}</Text>
+                        </Flex>
+                    )}
+                    {course.enrollmentCount > 0 && (
+                        <Flex align="center" gap="4px">
+                            <Icon as={LuUsers} boxSize="13px" />
+                            <Text>{course.enrollmentCount} aluno{course.enrollmentCount !== 1 ? "s" : ""}</Text>
+                        </Flex>
+                    )}
+                    {stats.moduleCount > 0 && (
+                        <Flex align="center" gap="4px">
+                            <Icon as={LuBookOpen} boxSize="13px" />
+                            <Text>{stats.moduleCount} módulo{stats.moduleCount !== 1 ? "s" : ""}</Text>
+                        </Flex>
+                    )}
+                    {stats.lessonCount > 0 && (
+                        <Flex align="center" gap="4px">
+                            <Icon as={LuVideo} boxSize="13px" />
+                            <Text>{stats.lessonCount} aula{stats.lessonCount !== 1 ? "s" : ""}</Text>
+                        </Flex>
+                    )}
                 </Flex>
 
                 {/* Progress Bar if enrolled */}
@@ -92,23 +138,25 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
                     </Box>
                 )}
 
-                {/* Actions */}
-                <Link href={isEnrolled ? continueHref : `/learn/${course.id}`} passHref>
-                    <Button
-                        w="100%"
-                        colorPalette={isEnrolled ? "brand.primary" : "gray"}
-                        variant={isEnrolled ? "solid" : "outline"}
-                    >
-                        {isEnrolled ? (
-                            <>
-                                <Icon as={LuPlay} mr={2} />
-                                Continuar
-                            </>
-                        ) : (
-                            "Ver Detalhes"
-                        )}
-                    </Button>
-                </Link>
+                {/* Actions - pushed to bottom */}
+                <Box mt="auto">
+                    <Link href={isEnrolled ? continueHref : `/learn/${course.id}`} passHref>
+                        <Button
+                            w="100%"
+                            colorPalette={isEnrolled ? "brand.primary" : "gray"}
+                            variant={isEnrolled ? "solid" : "outline"}
+                        >
+                            {isEnrolled ? (
+                                <>
+                                    <Icon as={LuPlay} mr={2} />
+                                    Continuar
+                                </>
+                            ) : (
+                                "Ver Detalhes"
+                            )}
+                        </Button>
+                    </Link>
+                </Box>
             </Box>
         </Box>
     );

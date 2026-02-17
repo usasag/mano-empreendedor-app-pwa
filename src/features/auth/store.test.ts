@@ -53,8 +53,9 @@ describe('Auth Store - SignUp', () => {
             password: 'password123',
             displayName: 'Test User',
             phone: '11999998888',
-            region: 'Sudeste' as const,
+            region: '1ª Região' as const,
             nucleo_local: 'Test Nucleo',
+            interests: [],
         };
 
         // Mock implementation
@@ -112,8 +113,9 @@ describe('Auth Store - SignUp', () => {
             password: 'password123',
             displayName: 'Test User',
             phone: '11999998888',
-            region: 'Sudeste' as const,
+            region: '1ª Região' as const,
             nucleo_local: 'Test Nucleo',
+            interests: [],
         };
 
         const errorMessage = 'Email already in use';
@@ -136,8 +138,9 @@ describe('Auth Store - SignUp', () => {
             password: 'password123',
             displayName: 'Test User',
             phone: '11999998888',
-            region: 'Sudeste' as const,
+            region: '1ª Região' as const,
             nucleo_local: 'Test Nucleo',
+            interests: [],
         };
 
         vi.mocked(firebaseAuth.createUserWithEmailAndPassword).mockResolvedValue({

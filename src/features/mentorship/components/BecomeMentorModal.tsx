@@ -26,6 +26,9 @@ import { BrazilRegion } from "@/types/user";
 import { useMentorshipStore } from "../store";
 import { createMentorProfile } from "../services";
 import { toaster } from "@/components/ui/toaster";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("mentorship.become-mentor");
 
 const schema = z.object({
     bio: z.string().min(10, "A biografia deve ter pelo menos 10 caracteres"),
@@ -88,7 +91,7 @@ export const BecomeMentorModal = ({
             fetchMentors(userRegion); // Refresh list
             onSuccess?.();
         } catch (error) {
-            console.error("Error creating mentor profile:", error);
+            log.error("Error creating mentor profile:", error);
             toaster.create({
                 title: "Erro ao criar perfil",
                 description: "Tente novamente mais tarde.",

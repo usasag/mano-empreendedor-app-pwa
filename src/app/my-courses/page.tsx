@@ -46,6 +46,7 @@ import { registerCourse, submitCourseForReview } from "@/features/learn/services
 import { COURSE_CATEGORIES } from "@/lib/constants";
 import type { Course, CourseLevel, CourseStatus } from "@/types/course";
 import Link from "next/link";
+import { ImageUpload } from "@/features/marketplace/components/ImageUpload";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("my-courses");
@@ -304,7 +305,7 @@ export default function MyCoursesPage() {
                             Solicitar Novo Curso
                         </Text>
                         <Text fontSize="sm" color="fg.muted" mb={4}>
-                            Preencha o formulario abaixo para solicitar a criacao de um curso. Um administrador ira analisar sua solicitacao.
+                            Preencha o formulário abaixo para solicitar a criação de um curso. Um administrador irá analisar sua solicitação.
                         </Text>
 
                         <Flex direction="column" gap={4}>
@@ -376,7 +377,7 @@ export default function MyCoursesPage() {
                                     loadingText="Enviando..."
                                 >
                                     <Icon as={LuSend} mr={2} />
-                                    Enviar Solicitacao
+                                    Enviar Solicitação
                                 </Button>
                             </Flex>
                         </Flex>
@@ -395,13 +396,13 @@ export default function MyCoursesPage() {
                         mb={6}
                     >
                         <Text fontWeight="700" fontSize="lg" mb={4}>
-                            Editar Informacoes do Curso
+                            Editar Informações do Curso
                         </Text>
 
                         <Flex direction="column" gap={4}>
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Titulo *
+                                    Título *
                                 </Text>
                                 <Input
                                     value={editTitle}
@@ -413,12 +414,12 @@ export default function MyCoursesPage() {
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Descricao *
+                                    Descrição *
                                 </Text>
                                 <Textarea
                                     value={editDescription}
                                     onChange={(e) => setEditDescription(e.target.value)}
-                                    placeholder="Descreva o que os alunos vao aprender..."
+                                    placeholder="Descreva o que os alunos vão aprender..."
                                     borderRadius="lg"
                                     rows={4}
                                 />
@@ -426,7 +427,7 @@ export default function MyCoursesPage() {
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Nivel
+                                    Nível
                                 </Text>
                                 <select
                                     value={editLevel}
@@ -440,32 +441,30 @@ export default function MyCoursesPage() {
                                     }}
                                 >
                                     <option value="beginner">Iniciante</option>
-                                    <option value="intermediate">Intermediario</option>
-                                    <option value="advanced">Avancado</option>
+                                    <option value="intermediate">Intermediário</option>
+                                    <option value="advanced">Avançado</option>
                                 </select>
                             </Box>
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Tags (separadas por virgula)
+                                    Tags (separa    das por vírgula)
                                 </Text>
                                 <Input
                                     value={editTags}
                                     onChange={(e) => setEditTags(e.target.value)}
-                                    placeholder="empreendedorismo, marketing, financas"
+                                    placeholder="empreendedorismo, marketing, finanças"
                                     borderRadius="lg"
                                 />
                             </Box>
 
                             <Box>
-                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    URL da Imagem de Capa
-                                </Text>
-                                <Input
-                                    value={editCoverImage}
-                                    onChange={(e) => setEditCoverImage(e.target.value)}
-                                    placeholder="https://..."
-                                    borderRadius="lg"
+                                <ImageUpload
+                                    label="Imagem de Capa"
+                                    description="Arraste ou clique para enviar a capa do curso"
+                                    path={`courses/${editingCourse.id}/cover`}
+                                    currentImage={editCoverImage || undefined}
+                                    onImageUploaded={(url) => setEditCoverImage(url)}
                                 />
                             </Box>
 
@@ -539,7 +538,7 @@ export default function MyCoursesPage() {
                                         <Flex align="center" gap={2}>
                                             <Icon as={LuCircleAlert} color="orange.600" boxSize="16px" />
                                             <Text fontSize="xs" color="orange.800">
-                                                <strong>Comentario do admin:</strong> &quot;{course.adminComment}&quot;
+                                                <strong>Comentário do admin:</strong> &quot;{course.adminComment}&quot;
                                             </Text>
                                         </Flex>
                                     </Box>
@@ -553,11 +552,11 @@ export default function MyCoursesPage() {
                                             </Badge>
                                         </Flex>
                                         <Text fontSize="xs" color="fg.muted" lineClamp={1}>
-                                            {course.description || course.goal || "Sem descricao"}
+                                            {course.description || course.goal || "Sem descrição"}
                                         </Text>
                                         <Flex gap={4} mt={1}>
                                             <Text fontSize="xs" color="fg.muted">
-                                                {course.modules?.length || 0} modulos
+                                                {course.modules?.length || 0} módulos
                                             </Text>
                                             <Text fontSize="xs" color="fg.muted">
                                                 {course.enrollmentCount || 0} alunos
@@ -574,7 +573,7 @@ export default function MyCoursesPage() {
                                         {course.status === "approved" && (
                                             <Link href={`/learn/${course.id}`}>
                                                 <Button size="xs" variant="outline">
-                                                    <Icon as={LuEye} mr={1} /> Ver
+                                                    <Icon as={LuEye} mr={2} /> Ver
                                                 </Button>
                                             </Link>
                                         )}
@@ -583,7 +582,7 @@ export default function MyCoursesPage() {
                                         {(course.status === "draft" || course.status === "revision" || course.status === "approved") && (
                                             <Link href={`/my-courses/${course.id}`}>
                                                 <Button size="xs" variant="outline" colorPalette="purple">
-                                                    <Icon as={LuPencil} mr={1} /> Editar Conteudo
+                                                    <Icon as={LuPencil} mr={2} /> Editar Conteúdo
                                                 </Button>
                                             </Link>
                                         )}
@@ -595,7 +594,7 @@ export default function MyCoursesPage() {
                                                 variant="outline"
                                                 onClick={() => handleEdit(course)}
                                             >
-                                                <Icon as={LuPencil} mr={1} /> Info
+                                                <Icon as={LuPencil} mr={2} /> Editar Informações
                                             </Button>
                                         )}
 
@@ -608,8 +607,8 @@ export default function MyCoursesPage() {
                                                 _hover={{ bg: "blue.600" }}
                                                 onClick={() => handleSubmitForReview(course.id)}
                                             >
-                                                <Icon as={LuSend} mr={1} />
-                                                Enviar para Revisao
+                                                <Icon as={LuSend} mr={2} />
+                                                Enviar para Revisão
                                             </Button>
                                         )}
 

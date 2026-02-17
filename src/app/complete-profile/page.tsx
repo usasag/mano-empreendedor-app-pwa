@@ -9,32 +9,25 @@ import { z } from "zod";
 import { motion } from "framer-motion";
 import { LuUser, LuPhone, LuMapPin, LuArrowRight } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
-import type { BrazilRegion } from "@/types";
+import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
-import { REGIONS, REGION_DETAILS } from "@/lib/constants";
+import { REGIONS, NUCLEOS, INTEREST_OPTIONS } from "@/lib/constants";
 
 const MotionBox = motion.create(Box);
 
 const profileSchema = z.object({
-    displayName: z.string().min(3, "Minimo 3 caracteres"),
-    phone: z.string().min(10, "Telefone invalido (min. 10 digitos)").max(15, "Telefone invalido"),
+    displayName: z.string().min(3, "Mínimo 3 caracteres"),
+    phone: z.string().min(10, "Telefone inválido (mín. 10 dígitos)").max(15, "Telefone inválido"),
 });
 
 type ProfileForm = z.infer<typeof profileSchema>;
 
-const regions: { value: BrazilRegion; label: string; emoji: string }[] = REGIONS.map(
-    (region) => ({
-        value: region,
-        label: REGION_DETAILS[region].label,
-        emoji: REGION_DETAILS[region].emoji,
-    })
-);
-
 export default function CompleteProfilePage() {
     const router = useRouter();
     const { user, profile, completeProfile, loading } = useAuthStore();
-    const [selectedRegion, setSelectedRegion] = useState<BrazilRegion | null>(null);
+    const [selectedRegion, setSelectedRegion] = useState<UDVRegion | "">("");
     const [nucleo, setNucleo] = useState("");
+    const [selectedInterests, setSelectedInterests] = useState<UserInterest[]>([]);
 
     const {
         register,
@@ -48,9 +41,17 @@ export default function CompleteProfilePage() {
         },
     });
 
+    const toggleInterest = (interest: UserInterest) => {
+        setSelectedInterests((prev) =>
+            prev.includes(interest)
+                ? prev.filter((i) => i !== interest)
+                : [...prev, interest]
+        );
+    };
+
     const onSubmit = async (data: ProfileForm) => {
         if (!selectedRegion) {
-            toaster.error({ title: "Selecione uma regiao" });
+            toaster.error({ title: "Selecione uma região" });
             return;
         }
 
@@ -60,6 +61,7 @@ export default function CompleteProfilePage() {
                 phone: data.phone,
                 region: selectedRegion,
                 nucleo_local: nucleo,
+                interests: selectedInterests,
             });
             toaster.success({ title: "Perfil completo!" });
             router.push("/");
@@ -90,7 +92,7 @@ export default function CompleteProfilePage() {
                     Completar Perfil
                 </Text>
                 <Text fontSize="sm" opacity={0.8} mt="4px">
-                    Precisamos de algumas informacoes para continuar
+                    Precisamos de algumas informações para continuar
                 </Text>
             </MotionBox>
 
@@ -171,44 +173,45 @@ export default function CompleteProfilePage() {
                             )}
                         </Box>
 
-                        <Text fontSize="sm" fontWeight="600" color="fg.default" mt="8px">
-                            Sua Regiao
-                        </Text>
-                        <Flex direction="column" gap="8px">
-                            {regions.map((r) => (
-                                <Box
-                                    key={r.value}
-                                    as="button"
-                                    onClick={(e: React.MouseEvent) => { e.preventDefault(); setSelectedRegion(r.value); }}
-                                    bg="bg.panel"
-                                    border="1.5px solid"
-                                    borderColor={selectedRegion === r.value ? "brand.secondary" : "border.default"}
-                                    borderRadius="14px"
-                                    py="12px"
-                                    px="16px"
-                                    cursor="pointer"
-                                    transition="all 0.2s"
-                                    textAlign="left"
-                                    _hover={{ borderColor: "brand.secondary" }}
-                                    color="fg.default"
+                        {/* Region Dropdown */}
+                        <Box>
+                            <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px" mt="8px">
+                                Região
+                            </Text>
+                            <Flex
+                                align="center"
+                                bg="bg.panel"
+                                borderRadius="14px"
+                                border="1.5px solid"
+                                borderColor={selectedRegion ? "brand.secondary" : "border.default"}
+                                px="14px"
+                            >
+                                <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
+                                <select
+                                    value={selectedRegion}
+                                    onChange={(e) => setSelectedRegion(e.target.value as UDVRegion)}
+                                    style={{
+                                        width: "100%",
+                                        padding: "13px 0",
+                                        border: "none",
+                                        outline: "none",
+                                        background: "transparent",
+                                        fontSize: "14px",
+                                        color: "inherit",
+                                    }}
                                 >
-                                    <Flex align="center" gap="12px">
-                                        <Text fontSize="xl">{r.emoji}</Text>
-                                        <Text
-                                            fontWeight={selectedRegion === r.value ? "700" : "500"}
-                                            color={selectedRegion === r.value ? "brand.secondary" : "fg.muted"}
-                                            fontSize="md"
-                                        >
-                                            {r.label}
-                                        </Text>
-                                    </Flex>
-                                </Box>
-                            ))}
-                        </Flex>
+                                    <option value="">Selecione sua região</option>
+                                    {REGIONS.map((r) => (
+                                        <option key={r} value={r}>{r}</option>
+                                    ))}
+                                </select>
+                            </Flex>
+                        </Box>
 
+                        {/* Núcleo Dropdown */}
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Nucleo Local (opcional)
+                                Núcleo Local (opcional)
                             </Text>
                             <Flex
                                 align="center"
@@ -217,21 +220,59 @@ export default function CompleteProfilePage() {
                                 border="1.5px solid"
                                 borderColor="border.default"
                                 px="14px"
-                                _focusWithin={{ borderColor: "brand.secondary" }}
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <Input
+                                <select
                                     value={nucleo}
                                     onChange={(e) => setNucleo(e.target.value)}
-                                    placeholder="Nome do seu nucleo"
-                                    border="none"
-                                    bg="transparent"
-                                    py="13px"
-                                    px="0"
-                                    _focus={{ outline: "none", boxShadow: "none" }}
-                                    _placeholder={{ color: "fg.muted" }}
-                                    color="fg.default"
-                                />
+                                    style={{
+                                        width: "100%",
+                                        padding: "13px 0",
+                                        border: "none",
+                                        outline: "none",
+                                        background: "transparent",
+                                        fontSize: "14px",
+                                        color: "inherit",
+                                    }}
+                                >
+                                    <option value="">Selecione seu núcleo</option>
+                                    {NUCLEOS.map((n) => (
+                                        <option key={n} value={n}>{n}</option>
+                                    ))}
+                                </select>
+                            </Flex>
+                        </Box>
+
+                        {/* Interest Chips */}
+                        <Box>
+                            <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
+                                Como deseja participar?
+                            </Text>
+                            <Text fontSize="xs" color="fg.muted" mb="10px">
+                                Selecione uma ou mais opções
+                            </Text>
+                            <Flex gap="10px" flexWrap="wrap">
+                                {INTEREST_OPTIONS.map((opt) => (
+                                    <Box
+                                        key={opt.value}
+                                        as="button"
+                                        onClick={(e: React.MouseEvent) => { e.preventDefault(); toggleInterest(opt.value); }}
+                                        px="16px"
+                                        py="10px"
+                                        borderRadius="full"
+                                        bg={selectedInterests.includes(opt.value) ? "brand.secondary" : "bg.panel"}
+                                        color={selectedInterests.includes(opt.value) ? "white" : "fg.muted"}
+                                        border="1.5px solid"
+                                        borderColor={selectedInterests.includes(opt.value) ? "brand.secondary" : "border.default"}
+                                        fontWeight="600"
+                                        fontSize="sm"
+                                        cursor="pointer"
+                                        transition="all 0.2s"
+                                        _hover={{ borderColor: "brand.secondary" }}
+                                    >
+                                        {opt.label}
+                                    </Box>
+                                ))}
                             </Flex>
                         </Box>
 

@@ -1,13 +1,15 @@
 "use client";
 
-import { Box, Flex, Text, Icon, SimpleGrid, Spinner, Button } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, SimpleGrid, Spinner, Button, Input } from "@chakra-ui/react";
 import { motion } from "framer-motion";
-import { LuBookOpen, LuGraduationCap } from "react-icons/lu";
+import { LuBookOpen, LuGraduationCap, LuSearch } from "react-icons/lu";
 import { useLearnStore } from "@/features/learn/store";
 import { useAuthStore } from "@/features/auth/store";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { CourseCard } from "@/features/learn/components/CourseCard";
-import { Course, Enrollment } from "@/types/course";
+import { Course, Enrollment, CourseLevel } from "@/types/course";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { COURSE_CATEGORIES } from "@/lib/constants";
 
 const MotionBox = motion.create(Box);
 
@@ -16,19 +18,26 @@ const fadeInUp = {
     animate: { opacity: 1, y: 0 },
 };
 
+const LEVEL_OPTIONS = [
+    { value: "beginner", label: "Iniciante" },
+    { value: "intermediate", label: "Intermediário" },
+    { value: "advanced", label: "Avançado" },
+];
+
 export default function LearnPage() {
     const { user } = useAuthStore();
     const {
         courses,
         userEnrollments,
         loadingCourses,
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        loadingEnrollment,
         fetchCourses,
         fetchUserEnrollments
     } = useLearnStore();
 
     const [activeTab, setActiveTab] = useState<"all" | "my">("all");
+    const [searchInput, setSearchInput] = useState("");
+    const [categoryFilter, setCategoryFilter] = useState("");
+    const [levelFilter, setLevelFilter] = useState("");
 
     useEffect(() => {
         fetchCourses();
@@ -40,10 +49,69 @@ export default function LearnPage() {
         }
     }, [user, fetchUserEnrollments]);
 
-    const myCourses = userEnrollments.map(enrollment => {
+    const myCourses = useMemo(() => userEnrollments.map(enrollment => {
         const course = courses.find(c => c.id === enrollment.courseId);
         return course ? { course, enrollment } : null;
-    }).filter(Boolean) as { course: Course, enrollment: Enrollment }[];
+    }).filter(Boolean) as { course: Course; enrollment: Enrollment }[], [courses, userEnrollments]);
+
+    // Filter logic applied to courses
+    const filteredCourses = useMemo(() => {
+        let result = courses;
+
+        // Text search (title + description)
+        if (searchInput.trim()) {
+            const term = searchInput.toLowerCase().trim();
+            result = result.filter(c =>
+                c.title.toLowerCase().includes(term) ||
+                c.description?.toLowerCase().includes(term) ||
+                c.owner.displayName.toLowerCase().includes(term)
+            );
+        }
+
+        // Category filter
+        if (categoryFilter) {
+            result = result.filter(c =>
+                c.categories?.includes(categoryFilter) ||
+                c.tags?.includes(categoryFilter)
+            );
+        }
+
+        // Level filter
+        if (levelFilter) {
+            result = result.filter(c => c.level === levelFilter as CourseLevel);
+        }
+
+        return result;
+    }, [courses, searchInput, categoryFilter, levelFilter]);
+
+    // Same filters applied to "my courses"
+    const filteredMyCourses = useMemo(() => {
+        let result = myCourses;
+
+        if (searchInput.trim()) {
+            const term = searchInput.toLowerCase().trim();
+            result = result.filter(({ course }) =>
+                course.title.toLowerCase().includes(term) ||
+                course.description?.toLowerCase().includes(term) ||
+                course.owner.displayName.toLowerCase().includes(term)
+            );
+        }
+
+        if (categoryFilter) {
+            result = result.filter(({ course }) =>
+                course.categories?.includes(categoryFilter) ||
+                course.tags?.includes(categoryFilter)
+            );
+        }
+
+        if (levelFilter) {
+            result = result.filter(({ course }) => course.level === levelFilter as CourseLevel);
+        }
+
+        return result;
+    }, [myCourses, searchInput, categoryFilter, levelFilter]);
+
+    const hasActiveFilters = searchInput.trim() || categoryFilter || levelFilter;
 
     return (
         <Box pb="100px">
@@ -60,9 +128,88 @@ export default function LearnPage() {
             </Box>
 
             <Box px={{ base: "16px", md: "0" }}>
+                {/* Search & Filters Card */}
+                <Box
+                    bg="bg.surface"
+                    borderRadius="20px"
+                    p="16px"
+                    boxShadow="card"
+                    mt="-20px"
+                    position="relative"
+                    zIndex={2}
+                    mb={4}
+                >
+                    {/* Search Bar */}
+                    <Flex
+                        bg="bg.panel"
+                        borderRadius="12px"
+                        px="12px"
+                        align="center"
+                        gap="8px"
+                        mb="12px"
+                    >
+                        <Icon as={LuSearch} boxSize="18px" color="fg.muted" />
+                        <Input
+                            value={searchInput}
+                            onChange={(e) => setSearchInput(e.target.value)}
+                            placeholder="Buscar cursos, instrutores..."
+                            border="none"
+                            bg="transparent"
+                            py="12px"
+                            px="0"
+                            size="sm"
+                            _focus={{ outline: "none", boxShadow: "none" }}
+                        />
+                    </Flex>
+
+                    {/* Filter Dropdowns */}
+                    <Flex gap="12px" direction={{ base: "column", sm: "row" }}>
+                        <Box flex="1">
+                            <NativeSelectRoot size="sm">
+                                <NativeSelectField
+                                    placeholder="Todas as Categorias"
+                                    value={categoryFilter}
+                                    onChange={(e) => setCategoryFilter(e.target.value)}
+                                    items={COURSE_CATEGORIES}
+                                />
+                            </NativeSelectRoot>
+                        </Box>
+                        <Box flex="1">
+                            <NativeSelectRoot size="sm">
+                                <NativeSelectField
+                                    placeholder="Todos os Níveis"
+                                    value={levelFilter}
+                                    onChange={(e) => setLevelFilter(e.target.value)}
+                                    items={LEVEL_OPTIONS}
+                                />
+                            </NativeSelectRoot>
+                        </Box>
+                    </Flex>
+
+                    {/* Active filter indicator + clear */}
+                    {hasActiveFilters && (
+                        <Flex justify="space-between" align="center" mt="10px" pt="10px" borderTop="1px solid" borderColor="border.default">
+                            <Text fontSize="xs" color="fg.muted">
+                                {activeTab === "all"
+                                    ? `${filteredCourses.length} curso${filteredCourses.length !== 1 ? "s" : ""} encontrado${filteredCourses.length !== 1 ? "s" : ""}`
+                                    : `${filteredMyCourses.length} curso${filteredMyCourses.length !== 1 ? "s" : ""} encontrado${filteredMyCourses.length !== 1 ? "s" : ""}`
+                                }
+                            </Text>
+                            <Button
+                                variant="ghost"
+                                size="xs"
+                                color="brand.secondary"
+                                onClick={() => { setSearchInput(""); setCategoryFilter(""); setLevelFilter(""); }}
+                            >
+                                Limpar filtros
+                            </Button>
+                        </Flex>
+                    )}
+                </Box>
+
                 {/* Tabs (only if logged in) */}
                 {user && (
-                    <Flex bg="bg.surface" p={1} borderRadius="xl" boxShadow="sm" mb={6} width="fit-content" mx="auto" mt="-20px" position="relative" zIndex={2}>
+                    <Flex bg="bg.surface" p={1} borderRadius="xl" boxShadow="sm" mb={6} width="fit-content" mx="auto">
                         <Button
                             variant="ghost"
                             size="sm"
@@ -94,18 +241,24 @@ export default function LearnPage() {
                         <Spinner color="brand.secondary" size="xl" />
                     </Flex>
                 ) : (
-                    <Box mt={user ? 0 : "-20px"} position="relative" zIndex={1}>
+                    <Box>
                         {activeTab === "all" ? (
                             <Box>
-                                <Flex align="center" gap={2} mb={4}>
-                                    <Icon as={LuBookOpen} color="brand.secondary" />
-                                    <Text fontWeight="bold" fontSize="lg" color="fg.default">Cursos Disponíveis ({courses.length})</Text>
-                                </Flex>
-                                {courses.length === 0 ? (
-                                    <Text color="fg.muted" textAlign="center" py={10}>Nenhum curso disponível no momento.</Text>
+                                {!hasActiveFilters && (
+                                    <Flex align="center" gap={2} mb={4}>
+                                        <Icon as={LuBookOpen} color="brand.secondary" />
+                                        <Text fontWeight="bold" fontSize="lg" color="fg.default">Cursos Disponíveis ({filteredCourses.length})</Text>
+                                    </Flex>
+                                )}
+                                {filteredCourses.length === 0 ? (
+                                    <Flex direction="column" align="center" py="60px" gap="12px" color="fg.muted">
+                                        <Icon as={LuBookOpen} boxSize="48px" opacity={0.3} />
+                                        <Text fontWeight="600">Nenhum curso encontrado</Text>
+                                        <Text fontSize="sm">Tente outros filtros ou termos de busca</Text>
+                                    </Flex>
                                 ) : (
                                     <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
-                                        {courses.map((course) => {
+                                        {filteredCourses.map((course) => {
                                             const enrollment = userEnrollments.find(e => e.courseId === course.id);
                                             return (
                                                 <CourseCard key={course.id} course={course} enrollment={enrollment} />
@@ -116,20 +269,29 @@ export default function LearnPage() {
                             </Box>
                         ) : (
                             <Box>
-                                <Flex align="center" gap={2} mb={4}>
-                                    <Icon as={LuGraduationCap} color="brand.secondary" />
-                                    <Text fontWeight="bold" fontSize="lg" color="fg.default">Continuar Aprendendo</Text>
-                                </Flex>
-                                {myCourses.length === 0 ? (
+                                {!hasActiveFilters && (
+                                    <Flex align="center" gap={2} mb={4}>
+                                        <Icon as={LuGraduationCap} color="brand.secondary" />
+                                        <Text fontWeight="bold" fontSize="lg" color="fg.default">Continuar Aprendendo</Text>
+                                    </Flex>
+                                )}
+                                {filteredMyCourses.length === 0 ? (
                                     <Box textAlign="center" py={10} bg="bg.surface" borderRadius="xl" border="1px dashed" borderColor="border.default">
-                                        <Text color="fg.muted" mb={2}>Você ainda não se matriculou em nenhum curso.</Text>
-                                        <Button variant="outline" size="sm" onClick={() => setActiveTab("all")}>
-                                            Ver cursos disponíveis
-                                        </Button>
+                                        <Text color="fg.muted" mb={2}>
+                                            {hasActiveFilters
+                                                ? "Nenhum curso matriculado corresponde aos filtros."
+                                                : "Você ainda não se matriculou em nenhum curso."
+                                            }
+                                        </Text>
+                                        {!hasActiveFilters && (
+                                            <Button variant="outline" size="sm" onClick={() => setActiveTab("all")}>
+                                                Ver cursos disponíveis
+                                            </Button>
+                                        )}
                                     </Box>
                                 ) : (
                                     <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
-                                        {myCourses.map(({ course, enrollment }) => (
+                                        {filteredMyCourses.map(({ course, enrollment }) => (
                                             <CourseCard key={course.id} course={course} enrollment={enrollment} />
                                         ))}
                                     </SimpleGrid>

@@ -20,8 +20,9 @@ import { BecomeMentorModal } from "@/features/mentorship/components/BecomeMentor
 import { RequestMentorshipModal } from "@/features/mentorship/components/RequestMentorshipModal";
 import { useAuthStore } from "@/features/auth/store";
 import { MentorProfile } from "@/types/mentorship";
-import { BrazilRegion } from "@/types/user";
+import { UDVRegion } from "@/types/user";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { REGIONS } from "@/lib/constants";
 
 export default function MentorshipPage() {
     const { user, profile } = useAuthStore();
@@ -33,7 +34,7 @@ export default function MentorshipPage() {
         fetchUserMentorProfile,
     } = useMentorshipStore();
 
-    const [selectedRegion, setSelectedRegion] = useState<BrazilRegion | "">("");
+    const [selectedRegion, setSelectedRegion] = useState<UDVRegion | "">("");
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedMentor, setSelectedMentor] = useState<MentorProfile | null>(null);
 
@@ -49,7 +50,7 @@ export default function MentorshipPage() {
     }, [user, fetchUserMentorProfile]);
 
     const handleRegionChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const region = e.target.value as BrazilRegion;
+        const region = e.target.value as UDVRegion;
         setSelectedRegion(region);
         fetchMentors(region || undefined);
     };
@@ -132,7 +133,7 @@ export default function MentorshipPage() {
                                 placeholder="Todas as Regiões"
                                 value={selectedRegion}
                                 onChange={handleRegionChange}
-                                items={["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]}
+                                items={REGIONS}
                             />
                         </NativeSelectRoot>
                     </Box>

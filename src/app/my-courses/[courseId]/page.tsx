@@ -349,7 +349,7 @@ export default function CourseEditorPage() {
                                             />
                                             <Flex gap={2}>
                                                 <Button size="xs" bg="purple.600" color="white" _hover={{ bg: "purple.700" }} onClick={() => updateModule(moduleIdx)}>
-                                                    <Icon as={LuSave} mr={1} /> Salvar
+                                                    <Icon as={LuSave} mr={2} /> Salvar
                                                 </Button>
                                                 <Button size="xs" variant="outline" onClick={() => setEditingModuleIdx(null)}>
                                                     Cancelar
@@ -441,7 +441,7 @@ export default function CourseEditorPage() {
                                                             </Flex>
                                                             <Flex gap={2}>
                                                                 <Button size="xs" bg="purple.600" color="white" _hover={{ bg: "purple.700" }} onClick={() => updateLesson(moduleIdx, lessonIdx)}>
-                                                                    <Icon as={LuSave} mr={1} /> Salvar
+                                                                    <Icon as={LuSave} mr={2} /> Salvar
                                                                 </Button>
                                                                 <Button size="xs" variant="outline" onClick={() => setEditingLessonKey(null)}>
                                                                     Cancelar
@@ -505,7 +505,7 @@ export default function CourseEditorPage() {
                                         color="purple.600"
                                         onClick={() => addLesson(moduleIdx)}
                                     >
-                                        <Icon as={LuPlus} mr={1} />
+                                        <Icon as={LuPlus} mr={2} />
                                         Adicionar Aula
                                     </Button>
                                 </Box>

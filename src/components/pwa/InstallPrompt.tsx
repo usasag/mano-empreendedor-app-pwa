@@ -83,10 +83,10 @@ export function InstallPrompt() {
                     transition={{ type: "spring", damping: 25, stiffness: 300 }}
                     position="fixed"
                     bottom={{ base: "72px", md: "24px" }}
-                    left="50%"
-                    transform="translateX(-50%)"
+                    left="16px"
+                    right="16px"
                     maxW="400px"
-                    w="calc(100% - 32px)"
+                    mx="auto"
                     bg="brand.primary"
                     color="white"
                     borderRadius="16px"
@@ -147,10 +147,10 @@ export function InstallPrompt() {
                     transition={{ type: "spring", damping: 25, stiffness: 300 }}
                     position="fixed"
                     bottom={{ base: "72px", md: "24px" }}
-                    left="50%"
-                    transform="translateX(-50%)"
+                    left="16px"
+                    right="16px"
                     maxW="400px"
-                    w="calc(100% - 32px)"
+                    mx="auto"
                     bg="brand.primary"
                     color="white"
                     borderRadius="16px"

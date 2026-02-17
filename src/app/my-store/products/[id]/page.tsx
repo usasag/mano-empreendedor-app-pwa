@@ -33,9 +33,9 @@ export default function EditProductPage() {
 
     useEffect(() => {
         const loadProduct = async () => {
-            if (!id) return;
+            if (!id || !userStore) return;
             try {
-                const data = await getProduct(id);
+                const data = await getProduct(userStore.id, id);
                 setProduct(data);
             } catch (error) {
                 log.error("Failed to load product:", error);
@@ -43,10 +43,10 @@ export default function EditProductPage() {
                 setLoadingProduct(false);
             }
         };
-        if (id) {
+        if (id && userStore) {
             loadProduct();
         }
-    }, [id]);
+    }, [id, userStore]);
 
     if (authLoading || loadingUserStore || loadingProduct) {
         return (

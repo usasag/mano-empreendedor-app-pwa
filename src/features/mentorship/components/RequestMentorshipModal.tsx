@@ -24,6 +24,9 @@ import { Field } from "@/components/ui/field";
 import { MentorProfile } from "@/types/mentorship";
 import { createMentorshipRequest } from "../services";
 import { toaster } from "@/components/ui/toaster";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("mentorship.request-modal");
 
 const schema = z.object({
     message: z.string().min(20, "A mensagem deve ser mais detalhada (mínimo 20 caracteres)"),
@@ -76,7 +79,7 @@ export const RequestMentorshipModal = ({
             reset();
             onClose();
         } catch (error) {
-            console.error("Error creating mentorship request:", error);
+            log.error("Error creating mentorship request:", error);
             toaster.create({
                 title: "Erro ao enviar solicitação",
                 description: "Tente novamente mais tarde.",

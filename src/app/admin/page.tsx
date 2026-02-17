@@ -41,7 +41,7 @@ import {
     updateProductStatus,
 } from "@/features/marketplace/services";
 import { listAllCourses, updateCourseStatus } from "@/features/learn/services";
-import { collection, getDocs, query, orderBy, limit, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, query, orderBy, limit, doc, updateDoc, startAfter, QueryDocumentSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
 import type { Store, Product } from "@/types/store";
@@ -119,6 +119,12 @@ export default function AdminPage() {
     const [commentTarget, setCommentTarget] = useState<{ id: string; type: "store" | "course" } | null>(null);
     const [adminComment, setAdminComment] = useState("");
 
+    // User pagination state
+    const USERS_PER_PAGE = 20;
+    const [userLastDoc, setUserLastDoc] = useState<QueryDocumentSnapshot | null>(null);
+    const [hasMoreUsers, setHasMoreUsers] = useState(true);
+    const [loadingMoreUsers, setLoadingMoreUsers] = useState(false);
+
     useEffect(() => {
         if (initialized && !loading && profile?.role === "admin") {
             loadData();
@@ -148,9 +154,43 @@ export default function AdminPage() {
     };
 
     const loadAllUsers = async (): Promise<UserProfile[]> => {
-        const q = query(collection(db, "users"), orderBy("createdAt", "desc"), limit(100));
+        const q = query(collection(db, "users"), orderBy("createdAt", "desc"), limit(USERS_PER_PAGE));
         const snap = await getDocs(q);
+        if (snap.docs.length < USERS_PER_PAGE) {
+            setHasMoreUsers(false);
+        } else {
+            setHasMoreUsers(true);
+        }
+        if (snap.docs.length > 0) {
+            setUserLastDoc(snap.docs[snap.docs.length - 1]);
+        }
         return snap.docs.map((d) => ({ uid: d.id, ...d.data() })) as UserProfile[];
+    };
+
+    const loadMoreUsers = async () => {
+        if (!userLastDoc || !hasMoreUsers) return;
+        setLoadingMoreUsers(true);
+        try {
+            const q = query(
+                collection(db, "users"),
+                orderBy("createdAt", "desc"),
+                startAfter(userLastDoc),
+                limit(USERS_PER_PAGE)
+            );
+            const snap = await getDocs(q);
+            const newUsers = snap.docs.map((d) => ({ uid: d.id, ...d.data() })) as UserProfile[];
+            setUsers((prev) => [...prev, ...newUsers]);
+            if (snap.docs.length < USERS_PER_PAGE) {
+                setHasMoreUsers(false);
+            }
+            if (snap.docs.length > 0) {
+                setUserLastDoc(snap.docs[snap.docs.length - 1]);
+            }
+        } catch (err) {
+            log.error("Failed to load more users:", err);
+        } finally {
+            setLoadingMoreUsers(false);
+        }
     };
 
     // --- Store Actions ---
@@ -509,7 +549,7 @@ export default function AdminPage() {
                                                                 }
                                                             }}
                                                         >
-                                                            <Icon as={LuCheck} mr={1} /> Aprovar para Rascunho
+                                                            <Icon as={LuCheck} mr={2} /> Aprovar para Rascunho
                                                         </Button>
                                                         <Button
                                                             size="sm"
@@ -524,7 +564,7 @@ export default function AdminPage() {
                                                                 }
                                                             }}
                                                         >
-                                                            <Icon as={LuX} mr={1} /> Rejeitar
+                                                            <Icon as={LuX} mr={2} /> Rejeitar
                                                         </Button>
                                                     </Flex>
                                                 </Box>
@@ -609,14 +649,14 @@ export default function AdminPage() {
                                                         {isStore && (
                                                             <Link href={`/marketplace/${id}`}>
                                                                 <Button size="sm" variant="outline">
-                                                                    <Icon as={LuEye} mr={1} /> Ver Loja
+                                                                    <Icon as={LuEye} mr={2} /> Ver Loja
                                                                 </Button>
                                                             </Link>
                                                         )}
                                                         {!isStore && (
                                                             <Link href={`/learn/${id}`}>
                                                                 <Button size="sm" variant="outline">
-                                                                    <Icon as={LuEye} mr={1} /> Ver Curso
+                                                                    <Icon as={LuEye} mr={2} /> Ver Curso
                                                                 </Button>
                                                             </Link>
                                                         )}
@@ -633,7 +673,7 @@ export default function AdminPage() {
                                                                 }
                                                             }}
                                                         >
-                                                            <Icon as={LuCheck} mr={1} /> Aprovar
+                                                            <Icon as={LuCheck} mr={2} /> Aprovar
                                                         </Button>
                                                         <Button
                                                             size="sm"
@@ -642,7 +682,7 @@ export default function AdminPage() {
                                                             _hover={{ bg: "orange.600" }}
                                                             onClick={() => setCommentTarget({ id, type: isStore ? "store" : "course" })}
                                                         >
-                                                            <Icon as={LuMessageCircle} mr={1} /> Solicitar Revisao
+                                                            <Icon as={LuMessageCircle} mr={2} /> Solicitar Revisao
                                                         </Button>
                                                         <Button
                                                             size="sm"
@@ -657,7 +697,7 @@ export default function AdminPage() {
                                                                 }
                                                             }}
                                                         >
-                                                            <Icon as={LuX} mr={1} /> Rejeitar
+                                                            <Icon as={LuX} mr={2} /> Rejeitar
                                                         </Button>
                                                     </Flex>
                                                 </Box>
@@ -701,7 +741,7 @@ export default function AdminPage() {
                                                             _hover={{ bg: "green.600" }}
                                                             onClick={() => handleProductStatus(product.storeId, product.id, "approved")}
                                                         >
-                                                            <Icon as={LuCheck} mr={1} /> Aprovar
+                                                            <Icon as={LuCheck} mr={2} /> Aprovar
                                                         </Button>
                                                     )}
                                                     {product.status !== "rejected" && (
@@ -712,7 +752,7 @@ export default function AdminPage() {
                                                             _hover={{ bg: "red.600" }}
                                                             onClick={() => handleProductStatus(product.storeId, product.id, "rejected")}
                                                         >
-                                                            <Icon as={LuX} mr={1} /> Rejeitar
+                                                            <Icon as={LuX} mr={2} /> Rejeitar
                                                         </Button>
                                                     )}
                                                 </Flex>
@@ -767,6 +807,19 @@ export default function AdminPage() {
                                             {idx < filteredUsers.length - 1 && <Separator />}
                                         </Box>
                                     ))
+                                )}
+                                {hasMoreUsers && !searchTerm && (
+                                    <Flex justify="center" py={4} borderTop="1px solid" borderColor="border.default">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={loadMoreUsers}
+                                            loading={loadingMoreUsers}
+                                            loadingText="Carregando..."
+                                        >
+                                            Carregar mais
+                                        </Button>
+                                    </Flex>
                                 )}
                             </Box>
                         )}

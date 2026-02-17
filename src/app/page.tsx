@@ -13,7 +13,7 @@ import {
   LuGraduationCap,
 } from "react-icons/lu";
 import Link from "next/link";
-import { REGIONS, REGION_DETAILS } from "@/lib/constants";
+import { REGIONS } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/features/auth/store";
 import { listStores, listAllProducts } from "@/features/marketplace/services";
@@ -423,7 +423,7 @@ export default function HomePage() {
                   _hover={{ borderColor: "brand.primary", color: "brand.primary" }}
                   transition="all 0.2s"
                 >
-                  {REGION_DETAILS[region]?.emoji} {region}
+                  {region}
                 </Box>
               </Link>
             ))}

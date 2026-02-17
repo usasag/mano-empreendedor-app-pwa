@@ -14,7 +14,7 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import type { UserProfile, UserRole, BrazilRegion } from "@/types";
+import type { UserProfile, UserRole, UDVRegion, UserInterest } from "@/types";
 
 interface AuthState {
     user: User | null;
@@ -39,15 +39,17 @@ export interface SignUpData {
     password: string;
     displayName: string;
     phone: string;
-    region: BrazilRegion;
+    region: UDVRegion;
     nucleo_local: string;
+    interests: UserInterest[];
 }
 
 export interface CompleteProfileData {
     displayName: string;
     phone: string;
-    region: BrazilRegion;
+    region: UDVRegion;
     nucleo_local: string;
+    interests: UserInterest[];
 }
 
 const googleProvider = new GoogleAuthProvider();
@@ -71,8 +73,9 @@ async function createUserProfile(
         photoURL: data.photoURL || "",
         phone: data.phone || "",
         role: "member" as UserRole,
-        region: data.region || "Sudeste",
+        region: data.region || "1ª Região",
         nucleo_local: data.nucleo_local || "",
+        interests: data.interests || [],
         badges: [],
         profileComplete: data.profileComplete ?? false,
         authProvider: data.authProvider || "email",
@@ -142,6 +145,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 phone: data.phone,
                 region: data.region,
                 nucleo_local: data.nucleo_local,
+                interests: data.interests,
                 profileComplete: true,
                 authProvider: "email",
             });
@@ -193,6 +197,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 phone: data.phone,
                 region: data.region,
                 nucleo_local: data.nucleo_local,
+                interests: data.interests,
                 profileComplete: true,
                 updatedAt: serverTimestamp(),
             };

@@ -22,9 +22,9 @@ import { useEffect, useState } from "react";
 import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { updateProfile } from "firebase/auth";
-import { REGIONS } from "@/lib/constants";
+import { REGIONS, NUCLEOS, INTEREST_OPTIONS } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
-import type { BrazilRegion } from "@/types";
+import type { UDVRegion, UserInterest } from "@/types";
 import { getUserEnrollments } from "@/features/learn/services";
 import Link from "next/link";
 import { createLogger } from "@/lib/logger";
@@ -105,8 +105,9 @@ export default function ProfilePage() {
     // Edit form state
     const [editName, setEditName] = useState("");
     const [editPhone, setEditPhone] = useState("");
-    const [editRegion, setEditRegion] = useState<BrazilRegion>("Sudeste");
+    const [editRegion, setEditRegion] = useState<UDVRegion>("1ª Região");
     const [editNucleo, setEditNucleo] = useState("");
+    const [editInterests, setEditInterests] = useState<UserInterest[]>([]);
 
     // Real stats
     const [enrollmentCount, setEnrollmentCount] = useState(0);
@@ -128,8 +129,9 @@ export default function ProfilePage() {
         if (profile) {
             setEditName(profile.displayName || "");
             setEditPhone(profile.phone || "");
-            setEditRegion(profile.region || "Sudeste");
+            setEditRegion(profile.region as UDVRegion || "1ª Região");
             setEditNucleo(profile.nucleo_local || "");
+            setEditInterests(profile.interests || []);
         }
     }, [profile]);
 
@@ -142,14 +144,23 @@ export default function ProfilePage() {
         if (profile) {
             setEditName(profile.displayName || "");
             setEditPhone(profile.phone || "");
-            setEditRegion(profile.region || "Sudeste");
+            setEditRegion(profile.region as UDVRegion || "1ª Região");
             setEditNucleo(profile.nucleo_local || "");
+            setEditInterests(profile.interests || []);
         }
         setIsEditing(true);
     };
 
     const handleCancelEdit = () => {
         setIsEditing(false);
+    };
+
+    const toggleInterest = (interest: UserInterest) => {
+        setEditInterests((prev) =>
+            prev.includes(interest)
+                ? prev.filter((i) => i !== interest)
+                : [...prev, interest]
+        );
     };
 
     const handleSaveProfile = async () => {
@@ -164,6 +175,7 @@ export default function ProfilePage() {
                 phone: editPhone,
                 region: editRegion,
                 nucleo_local: editNucleo,
+                interests: editInterests,
                 updatedAt: serverTimestamp(),
             });
 
@@ -175,6 +187,7 @@ export default function ProfilePage() {
                           phone: editPhone,
                           region: editRegion,
                           nucleo_local: editNucleo,
+                          interests: editInterests,
                       }
                     : null,
             }));
@@ -340,6 +353,7 @@ export default function ProfilePage() {
                                 </Text>
                                 <Input
                                     value={editName}
+                                    style={{ padding: "12px" }}
                                     onChange={(e) => setEditName(e.target.value)}
                                     placeholder="Seu nome completo"
                                     size="sm"
@@ -353,6 +367,7 @@ export default function ProfilePage() {
                                 </Text>
                                 <Input
                                     value={editPhone}
+                                    style={{ padding: "12px" }}
                                     onChange={(e) => setEditPhone(e.target.value)}
                                     placeholder="(00) 00000-0000"
                                     size="sm"
@@ -367,7 +382,7 @@ export default function ProfilePage() {
                                 <select
                                     value={editRegion}
                                     onChange={(e) =>
-                                        setEditRegion(e.target.value as BrazilRegion)
+                                        setEditRegion(e.target.value as UDVRegion)
                                     }
                                     style={{
                                         width: "100%",
@@ -375,8 +390,8 @@ export default function ProfilePage() {
                                         borderRadius: "8px",
                                         border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
                                         fontSize: "14px",
-                                        backgroundColor: "var(--chakra-colors-bg-surface, white)",
-                                        color: "var(--chakra-colors-fg-default, #1F2937)",
+                                        backgroundColor: "var(--chakra-colors-bg-surface, fg-muted)",
+                                        color: "var(--chakra-colors-fg-default, white)",
                                     }}
                                 >
                                     {REGIONS.map((r) => (
@@ -389,15 +404,57 @@ export default function ProfilePage() {
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Nucleo Local
+                                    Núcleo Local
                                 </Text>
-                                <Input
+                                <select
                                     value={editNucleo}
                                     onChange={(e) => setEditNucleo(e.target.value)}
-                                    placeholder="Nome do nucleo"
-                                    size="sm"
-                                    borderRadius="lg"
-                                />
+                                    style={{
+                                        width: "100%",
+                                        padding: "8px",
+                                        borderRadius: "8px",
+                                        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
+                                        fontSize: "14px",
+                                        backgroundColor: "var(--chakra-colors-bg-surface, fg-muted)",
+                                        color: "var(--chakra-colors-fg-default, white)",
+                                    }}
+                                >
+                                    <option value="">Selecione seu núcleo</option>
+                                    {NUCLEOS.map((n) => (
+                                        <option key={n} value={n}>
+                                            {n}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Box>
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Como deseja participar?
+                                </Text>
+                                <Flex gap="8px" flexWrap="wrap" mt={2}>
+                                    {INTEREST_OPTIONS.map((opt) => (
+                                        <Box
+                                            key={opt.value}
+                                            as="button"
+                                            onClick={(e: React.MouseEvent) => { e.preventDefault(); toggleInterest(opt.value); }}
+                                            px="14px"
+                                            py="8px"
+                                            borderRadius="full"
+                                            bg={editInterests.includes(opt.value) ? "brand.secondary" : "bg.panel"}
+                                            color={editInterests.includes(opt.value) ? "white" : "fg.muted"}
+                                            border="1.5px solid"
+                                            borderColor={editInterests.includes(opt.value) ? "brand.secondary" : "border.default"}
+                                            fontWeight="600"
+                                            fontSize="xs"
+                                            cursor="pointer"
+                                            transition="all 0.2s"
+                                            _hover={{ borderColor: "brand.secondary" }}
+                                        >
+                                            {opt.label}
+                                        </Box>
+                                    ))}
+                                </Flex>
                             </Box>
 
                             <Flex gap={3} mt={2}>
@@ -480,7 +537,7 @@ export default function ProfilePage() {
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuMapPin}
-                                label="Regiao e Nucleo"
+                                label="Região e Núcleo"
                                 desc={regionDesc}
                                 color="#14B8A6"
                                 onClick={handleStartEdit}

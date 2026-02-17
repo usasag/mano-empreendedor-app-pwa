@@ -134,7 +134,7 @@ export default function MyStorePage() {
                         Solicitar Abertura de Loja
                     </Text>
                     <Text color="fg.muted" maxW="400px" mx="auto">
-                        Preencha o formulario abaixo para solicitar a abertura da sua loja na Casa da Uniao. Um administrador ira analisar sua solicitacao.
+                        Preencha o formulário abaixo para solicitar a abertura da sua loja na Casa da União. Um administrador irá analisar sua solicitação.
                     </Text>
                 </Box>
                 <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="sm">
@@ -151,7 +151,7 @@ export default function MyStorePage() {
                         <Box>
                             <Text fontWeight="600" mb={2}>Qual o objetivo principal da sua loja? *</Text>
                             <Text fontSize="xs" color="fg.muted" mb={2}>
-                                Conte-nos sobre o que voce pretende vender e como isso pode beneficiar a comunidade.
+                                Conte-nos sobre o que você pretende vender e como isso pode beneficiar a comunidade.
                             </Text>
                             <Textarea
                                 value={regGoal}
@@ -164,7 +164,7 @@ export default function MyStorePage() {
                         <Box>
                             <Text fontWeight="600" mb={2}>Categorias de Produtos *</Text>
                             <Text fontSize="xs" color="fg.muted" mb={3}>
-                                Selecione as categorias que melhor descrevem o que voce pretende vender.
+                                Selecione as categorias que melhor descrevem o que você pretende vender.
                             </Text>
                             <Flex gap={2} flexWrap="wrap">
                                 {CATEGORIES.map((cat) => (
@@ -192,7 +192,7 @@ export default function MyStorePage() {
                             mt={2}
                         >
                             <Icon as={LuSend} mr={2} />
-                            Enviar Solicitacao
+                            Enviar Solicitação
                         </Button>
                     </Flex>
                 </Box>
@@ -207,13 +207,13 @@ export default function MyStorePage() {
                 <Box textAlign="center" bg="bg.surface" p={8} borderRadius="xl" boxShadow="sm">
                     <Icon as={LuClock} boxSize="64px" color="blue.500" mb={4} />
                     <Text fontSize="2xl" fontWeight="bold" mb={2}>
-                        Solicitacao Enviada!
+                        Solicitação Enviada!
                     </Text>
                     <Text color="fg.muted" mb={4} maxW="400px" mx="auto">
-                        Sua solicitacao para abrir a loja &quot;{userStore.name}&quot; esta sendo analisada por um administrador. Voce sera notificado quando houver uma atualizacao.
+                        Sua solicitação para abrir a loja &quot;{userStore.name}&quot; está sendo analisada por um administrador. Você será notificado quando houver uma atualização.
                     </Text>
                     <Box bg="blue.50" p={4} borderRadius="lg" maxW="400px" mx="auto">
-                        <Text fontSize="sm" fontWeight="600" color="blue.800" mb={2}>Resumo da Solicitacao</Text>
+                        <Text fontSize="sm" fontWeight="600" color="blue.800" mb={2}>Resumo da Solicitação</Text>
                         <Flex direction="column" gap={1} textAlign="left">
                             <Text fontSize="xs" color="blue.700"><strong>Nome:</strong> {userStore.name}</Text>
                             <Text fontSize="xs" color="blue.700"><strong>Objetivo:</strong> {userStore.goal}</Text>
@@ -232,19 +232,19 @@ export default function MyStorePage() {
                 <Box textAlign="center" bg="bg.surface" p={8} borderRadius="xl" boxShadow="sm">
                     <Icon as={LuCircleAlert} boxSize="64px" color="red.500" mb={4} />
                     <Text fontSize="2xl" fontWeight="bold" mb={2} color="red.600">
-                        Solicitacao Rejeitada
+                        Solicitação Rejeitada
                     </Text>
                     <Text color="fg.muted" mb={4} maxW="400px" mx="auto">
-                        Infelizmente, sua solicitacao para a loja &quot;{userStore.name}&quot; foi rejeitada.
+                        Infelizmente, sua solicitação para a loja &quot;{userStore.name}&quot; foi rejeitada.
                     </Text>
                     {userStore.adminComment && (
                         <Box bg="red.50" p={4} borderRadius="lg" maxW="400px" mx="auto" mb={4}>
-                            <Text fontSize="sm" fontWeight="600" color="red.800" mb={1}>Comentario do Administrador:</Text>
+                            <Text fontSize="sm" fontWeight="600" color="red.800" mb={1}>Comentário do Administrador:</Text>
                             <Text fontSize="sm" color="red.700">{userStore.adminComment}</Text>
                         </Box>
                     )}
                     <Text fontSize="xs" color="fg.muted">
-                        Entre em contato com a administracao para mais informacoes.
+                        Entre em contato com a administração para mais informações.
                     </Text>
                 </Box>
             </Container>
@@ -258,14 +258,14 @@ export default function MyStorePage() {
                 <Box textAlign="center" bg="bg.surface" p={8} borderRadius="xl" boxShadow="sm">
                     <Icon as={LuClock} boxSize="64px" color="yellow.500" mb={4} />
                     <Text fontSize="2xl" fontWeight="bold" mb={2}>
-                        Loja Enviada para Revisao
+                        Loja Enviada para Revisão
                     </Text>
                     <Text color="fg.muted" mb={4} maxW="400px" mx="auto">
-                        Sua loja &quot;{userStore.name}&quot; foi enviada para revisao final de um administrador. Voce sera notificado quando houver uma atualizacao.
+                        Sua loja &quot;{userStore.name}&quot; foi enviada para revisão final de um administrador. Você será notificado quando houver uma atualização.
                     </Text>
                     <Badge colorPalette="yellow" fontSize="sm" px={4} py={1}>
                         <Icon as={LuClock} mr={2} />
-                        Aguardando Revisao Final
+                        Aguardando Revisão Final
                     </Badge>
                 </Box>
             </Container>
@@ -280,11 +280,11 @@ export default function MyStorePage() {
         setSubmittingForReview(true);
         try {
             await submitStoreForReview(userStore.id);
-            toaster.success({ title: "Loja enviada para revisao!" });
+            toaster.success({ title: "Loja enviada para revisão!" });
             if (user) fetchUserStore(user.uid);
         } catch (err) {
             log.error("Failed to submit store for review:", err);
-            toaster.error({ title: "Erro ao enviar para revisao." });
+            toaster.error({ title: "Erro ao enviar para revisão." });
         } finally {
             setSubmittingForReview(false);
         }
@@ -313,7 +313,7 @@ export default function MyStorePage() {
                                 py={0.5}
                                 borderRadius="full"
                             >
-                                <Icon as={storeStatus.icon} mr={1} />
+                                <Icon as={storeStatus.icon} mr={2} />
                                 {storeStatus.label}
                             </Badge>
                         </Flex>
@@ -325,7 +325,7 @@ export default function MyStorePage() {
                                     size="sm"
                                 >
                                     <Icon as={LuEye} mr={2} />
-                                    Ver Loja Publica
+                                    Ver Loja Pública
                                 </Button>
                             </Link>
                         )}
@@ -343,7 +343,7 @@ export default function MyStorePage() {
                             <Icon as={LuCircleAlert} boxSize="20px" color="orange.600" mt={0.5} />
                             <Box flex="1">
                                 <Text fontSize="sm" fontWeight="600" color="orange.800" mb={1}>
-                                    Revisao Solicitada pelo Administrador
+                                    Revisão Solicitada pelo Administrador
                                 </Text>
                                 {userStore.adminComment && (
                                     <Text fontSize="sm" color="orange.700" mb={2}>
@@ -351,7 +351,7 @@ export default function MyStorePage() {
                                     </Text>
                                 )}
                                 <Text fontSize="xs" color="orange.600">
-                                    Faca as alteracoes necessarias e reenvie para revisao.
+                                    Faça as alterações necessárias e reenvie para revisão.
                                 </Text>
                             </Box>
                         </Flex>
@@ -365,10 +365,10 @@ export default function MyStorePage() {
                             <Icon as={LuSend} boxSize="20px" color="blue.600" />
                             <Box flex="1">
                                 <Text fontSize="sm" fontWeight="600" color="blue.800">
-                                    {userStore.status === "draft" ? "Configure sua loja" : "Reenvie para revisao"}
+                                    {userStore.status === "draft" ? "Configure sua loja" : "Reenvie para revisão"}
                                 </Text>
                                 <Text fontSize="xs" color="blue.700">
-                                    Preencha as informacoes da loja, adicione produtos e envie para revisao final do administrador.
+                                    Preencha as informações da loja, adicione produtos e envie para revisão final do administrador.
                                 </Text>
                             </Box>
                             <Button
@@ -381,7 +381,7 @@ export default function MyStorePage() {
                                 loadingText="Enviando..."
                             >
                                 <Icon as={LuSend} mr={2} />
-                                Enviar para Revisao
+                                Enviar para Revisão
                             </Button>
                         </Flex>
                     </Box>
@@ -430,7 +430,7 @@ export default function MyStorePage() {
                                     Configure seu WhatsApp
                                 </Text>
                                 <Text fontSize="xs" color="yellow.700">
-                                    Os clientes enviam pedidos pelo WhatsApp. Va em Configuracoes e adicione o numero da sua loja.
+                                    Os clientes enviam pedidos pelo WhatsApp. Vá em Configurações e adicione o número de WhatsApp da sua loja. Caso não possua, informe seu número pessoal.
                                 </Text>
                             </Box>
                             <Button
@@ -542,7 +542,7 @@ export default function MyStorePage() {
                                                         fontSize="2xs"
                                                         borderRadius="full"
                                                     >
-                                                        {product.status === "pending" ? "Em Analise" : "Rejeitado"}
+                                                        {product.status === "pending" ? "Em Análise" : "Rejeitado"}
                                                     </Badge>
                                                 )}
                                                 <ProductCard product={product} />
@@ -576,8 +576,8 @@ export default function MyStorePage() {
                                     </Flex>
                                     <Text fontSize="xs" color="blue.700" lineHeight="1.5">
                                         Quando um cliente adicionar seus produtos ao carrinho e finalizar o pedido,
-                                        uma mensagem formatada sera gerada automaticamente e enviada para o numero de WhatsApp
-                                        cadastrado aqui. Certifique-se de que o numero esta correto e com DDD.
+                                        uma mensagem formatada será gerada automaticamente e enviada para o número de WhatsApp
+                                        cadastrado aqui. Certifique-se de que o número esta correto e com DDD.
                                     </Text>
                                 </Box>
                                 <StoreForm initialData={userStore} />

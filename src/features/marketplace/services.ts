@@ -190,6 +190,7 @@ export const createProduct = async (
     const productData = {
         ...data,
         storeId,
+        titleLower: data.title.toLowerCase(),
         status: "approved" as Product["status"],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -204,10 +205,14 @@ export const updateProduct = async (
     data: Partial<Product>
 ): Promise<void> => {
     const docRef = productDoc(storeId, productId);
-    await updateDoc(docRef, {
+    const updateData: Record<string, any> = {
         ...data,
         updatedAt: serverTimestamp(),
-    });
+    };
+    if (data.title) {
+        updateData.titleLower = data.title.toLowerCase();
+    }
+    await updateDoc(docRef, updateData);
 };
 
 export const deleteProduct = async (storeId: string, productId: string): Promise<void> => {
@@ -216,18 +221,13 @@ export const deleteProduct = async (storeId: string, productId: string): Promise
 };
 
 /**
- * Get a single product by ID. Uses collectionGroup so callers only need the productId.
- * This works because product detail pages receive only the productId from the URL.
+ * Get a single product by store ID and product ID.
+ * Uses a direct document read (1 read) instead of a collectionGroup query.
  */
-export const getProduct = async (productId: string): Promise<Product | null> => {
-    const q = query(
-        collectionGroup(db, PRODUCTS_SUBCOLLECTION),
-        where("__name__", "==", productId),
-        limit(1)
-    );
-    const snap = await getDocs(q);
-    if (!snap.empty) {
-        const docSnap = snap.docs[0];
+export const getProduct = async (storeId: string, productId: string): Promise<Product | null> => {
+    const docRef = productDoc(storeId, productId);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
         return { id: docSnap.id, ...docSnap.data() } as Product;
     }
     return null;
@@ -259,7 +259,15 @@ export const listAllProducts = async (
         constraints.push(where("region", "==", filters.region));
     }
 
-    constraints.push(orderBy("createdAt", "desc"));
+    // Server-side prefix search on titleLower field
+    if (filters?.search) {
+        const searchLower = filters.search.toLowerCase();
+        const searchEnd = searchLower.slice(0, -1) + String.fromCharCode(searchLower.charCodeAt(searchLower.length - 1) + 1);
+        constraints.push(where("titleLower", ">=", searchLower));
+        constraints.push(where("titleLower", "<", searchEnd));
+    }
+
+    constraints.push(orderBy(filters?.search ? "titleLower" : "createdAt", filters?.search ? "asc" : "desc"));
     constraints.push(limit(limitCount));
 
     const q = query(collectionGroup(db, PRODUCTS_SUBCOLLECTION), ...constraints);
@@ -268,17 +276,6 @@ export const listAllProducts = async (
         id: doc.id,
         ...doc.data(),
     })) as Product[];
-
-    // Client-side search filter (Firestore doesn't support full-text search)
-    if (filters?.search) {
-        const searchLower = filters.search.toLowerCase();
-        products = products.filter(
-            (p) =>
-                p.title.toLowerCase().includes(searchLower) ||
-                p.description.toLowerCase().includes(searchLower) ||
-                p.storeName.toLowerCase().includes(searchLower)
-        );
-    }
 
     return products;
 };

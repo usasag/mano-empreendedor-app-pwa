@@ -26,9 +26,8 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['vendor', 'admin'];
     }
 
-    // Valid store/course statuses for the 2-stage approval workflow
     function isValidStatus(status) {
-      return status in ['pending_registration', 'draft', 'pending_review', 'approved', 'revision', 'rejected'];
+      return status in ['draft', 'pending_registration', 'pending_review', 'revision', 'approved', 'rejected', 'suspended'];
     }
 
     // --- Users Collection ---
@@ -155,6 +154,23 @@ service cloud.firestore {
       allow update: if isAuthenticated()
                     && (resource.data.mentorId == request.auth.uid || isAdmin());
       allow delete: if isAdmin();
+    }
+
+    // --- Collection Group Rules ---
+    // Required for collectionGroup() queries from the client SDK.
+    // Without these, the client SDK rejects collectionGroup reads even if
+    // the nested rules allow them, because it cannot guarantee all possible
+    // paths are covered.
+
+    // Products: public read across all stores
+    match /{path=**}/products/{productId} {
+      allow read: if true;
+    }
+
+    // Enrollments: authenticated user can read their own enrollments across all courses
+    match /{path=**}/enrollments/{enrollmentId} {
+      allow read: if isAuthenticated()
+                  && resource.data.userId == request.auth.uid;
     }
 
     // --- Default Deny ---

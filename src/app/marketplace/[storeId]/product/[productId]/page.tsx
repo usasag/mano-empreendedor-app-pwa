@@ -26,6 +26,7 @@ const log = createLogger("product-detail");
 
 export default function ProductDetailsPage() {
     const params = useParams();
+    const storeId = params?.storeId as string;
     const productId = params?.productId as string;
     const [product, setProduct] = useState<Product | null>(null);
     const [store, setStore] = useState<Store | null>(null);
@@ -35,13 +36,13 @@ export default function ProductDetailsPage() {
 
     useEffect(() => {
         const loadData = async () => {
-            if (!productId) return;
+            if (!storeId || !productId) return;
             try {
-                const productData = await getProduct(productId);
+                const productData = await getProduct(storeId, productId);
                 setProduct(productData);
                 // Fetch store to get WhatsApp phone
-                if (productData?.storeId) {
-                    const storeData = await getStore(productData.storeId);
+                if (productData) {
+                    const storeData = await getStore(storeId);
                     setStore(storeData);
                 }
             } catch (error) {
@@ -50,10 +51,10 @@ export default function ProductDetailsPage() {
                 setLoading(false);
             }
         };
-        if (productId) {
+        if (storeId && productId) {
             loadData();
         }
-    }, [productId]);
+    }, [storeId, productId]);
 
     const handleAddToCart = () => {
         if (!product) return;
@@ -112,7 +113,7 @@ export default function ProductDetailsPage() {
                     </Flex>
                 )}
 
-                <Link href={`/marketplace/${product.storeId}`} passHref>
+                <Link href={`/marketplace/${storeId}`} passHref>
                     <Box
                         as="a"
                         position="absolute"
@@ -154,7 +155,7 @@ export default function ProductDetailsPage() {
             <Container maxW="container.md" mt={hasMultipleImages ? "0" : "-30px"} position="relative" zIndex={1}>
                 <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="lg">
                     {/* Store Link */}
-                    <Link href={`/marketplace/${product.storeId}`}>
+                    <Link href={`/marketplace/${storeId}`}>
                         <Flex align="center" gap={2} mb={3} cursor="pointer">
                             <Icon as={MdStorefront} color="brand.primary" />
                             <Text fontSize="sm" fontWeight="600" color="brand.primary">

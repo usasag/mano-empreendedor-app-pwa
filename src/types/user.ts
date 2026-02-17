@@ -1,6 +1,29 @@
 export type UserRole = "member" | "vendor" | "instructor" | "moderator" | "admin";
 
-export type BrazilRegion = "Norte" | "Nordeste" | "Centro-Oeste" | "Sudeste" | "Sul";
+/** @deprecated Use UDVRegion instead */
+export type BrazilRegion = UDVRegion;
+
+export type UDVRegion =
+    | "1ª Região"
+    | "2ª Região"
+    | "3ª Região"
+    | "4ª Região"
+    | "5ª Região"
+    | "6ª Região"
+    | "7ª Região"
+    | "8ª Região"
+    | "9ª Região"
+    | "10ª Região"
+    | "11ª Região"
+    | "12ª Região"
+    | "13ª Região"
+    | "14ª Região"
+    | "15ª Região"
+    | "16ª Região"
+    | "17ª Região"
+    | "18ª Região";
+
+export type UserInterest = "seller" | "buyer" | "instructor";
 
 /**
  * Embedded snapshot of the user who owns/created a resource (Store, Course, etc.).
@@ -21,8 +44,9 @@ export interface UserProfile {
     photoURL?: string;
     phone?: string;
     role: UserRole;
-    region: BrazilRegion;
+    region: UDVRegion;
     nucleo_local: string;
+    interests: UserInterest[];
     badges: string[];
     profileComplete: boolean;
     authProvider?: "email" | "google" | string;

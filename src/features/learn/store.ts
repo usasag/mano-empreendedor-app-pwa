@@ -71,7 +71,7 @@ export const useLearnStore = create<LearnState>((set, get) => ({
             const enrollments = await getUserEnrollments(userId);
             set({ userEnrollments: enrollments });
         } catch (error) {
-            console.error("Failed to fetch enrollments:", error);
+            log.error("Failed to fetch enrollments:", error);
         } finally {
             set({ loadingEnrollment: false });
         }
@@ -88,7 +88,7 @@ export const useLearnStore = create<LearnState>((set, get) => ({
                 await get().fetchCourseDetails(courseId);
             }
         } catch (error) {
-            console.error("Failed to enroll:", error);
+            log.error("Failed to enroll:", error);
             throw error;
         } finally {
             set({ enrolling: false });
@@ -110,7 +110,7 @@ export const useLearnStore = create<LearnState>((set, get) => ({
             // Refresh enrollments to show progress update
             await get().fetchUserEnrollments(userId);
         } catch (error) {
-            console.error("Failed to complete lesson:", error);
+            log.error("Failed to complete lesson:", error);
         }
     },
 }));

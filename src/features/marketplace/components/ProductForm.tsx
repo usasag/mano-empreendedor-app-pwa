@@ -14,7 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { createProduct, updateProduct } from "../services";
 import { Product } from "@/types/store";
-import { ImageUpload } from "./ImageUpload";
+import { MultiImageUpload } from "./MultiImageUpload";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toaster";
@@ -38,7 +38,7 @@ interface ProductFormProps {
 }
 
 export function ProductForm({ storeId, storeName, region, initialData }: ProductFormProps) {
-    const [imageUrl, setImageUrl] = useState(initialData?.images?.[0] || "");
+    const [images, setImages] = useState<string[]>(initialData?.images || []);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
 
@@ -64,7 +64,7 @@ export function ProductForm({ storeId, storeName, region, initialData }: Product
                 title: data.title,
                 description: data.description,
                 price: parseFloat(data.price),
-                images: imageUrl ? [imageUrl] : [],
+                images: images,
                 storeId,
                 storeName,
                 region,
@@ -96,11 +96,12 @@ export function ProductForm({ storeId, storeName, region, initialData }: Product
 
     return (
         <VStack as="form" onSubmit={handleSubmit(onSubmit)} gap={6} align="stretch" w="100%">
-            <ImageUpload
-                label="Foto do Produto"
-                path={`products/${storeId}/${Date.now()}`} // Caminho simples por enquanto
-                currentImage={imageUrl}
-                onImageUploaded={setImageUrl}
+            <MultiImageUpload
+                label="Fotos do Produto"
+                basePath={`products/${storeId}`}
+                currentImages={images}
+                onImagesChanged={setImages}
+                maxImages={5}
             />
 
             <Box>

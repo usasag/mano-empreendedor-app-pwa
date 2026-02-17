@@ -242,7 +242,7 @@ export default function CartPage() {
                                                 _hover={{ bg: "red.50" }}
                                                 onClick={() => clearStoreItems(storeGroup.storeId)}
                                             >
-                                                <Icon as={LuTrash2} mr={1} />
+                                                <Icon as={LuTrash2} mr={2} />
                                                 Limpar
                                             </Button>
                                         </Flex>
@@ -491,7 +491,7 @@ export default function CartPage() {
                                 size="sm"
                                 onClick={clearCart}
                             >
-                                <Icon as={LuTrash2} mr={1} />
+                                <Icon as={LuTrash2} mr={2} />
                                 Limpar
                             </Button>
                         </Flex>

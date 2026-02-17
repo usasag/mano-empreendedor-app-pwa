@@ -13,6 +13,7 @@ import { useCartStore } from "@/features/cart/store";
 import { StoreCard } from "@/features/marketplace/components/StoreCard";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
 import { REGIONS, CATEGORIES } from "@/lib/constants";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import Link from "next/link";
 
 const MotionBox = motion.create(Box);
@@ -122,66 +123,27 @@ export default function MarketplacePage() {
             {/* Filters */}
             <Box px={{ base: "16px", md: "0" }} mt="-24px" position="relative" zIndex={1}>
                 <Box bg="bg.surface" borderRadius="20px" p="16px" boxShadow="card">
-                    <Flex gap="8px" overflowX="auto" pb="8px" css={{ "&::-webkit-scrollbar": { display: "none" } }}>
-                        <Box
-                            as="button"
-                            onClick={() => { setRegionFilter(""); }}
-                            px="14px"
-                            py="6px"
-                            borderRadius="full"
-                            bg={!regionFilter ? "brand.primary" : "bg.panel"}
-                            color={!regionFilter ? "white" : "fg.muted"}
-                            fontSize="xs"
-                            fontWeight="600"
-                            whiteSpace="nowrap"
-                            cursor="pointer"
-                            transition="all 0.2s"
-                        >
-                            Todas
+                    <Flex gap="12px" direction={{ base: "column", md: "row" }}>
+                        <Box flex="1">
+                            <NativeSelectRoot size="sm">
+                                <NativeSelectField
+                                    placeholder="Todas as Regiões"
+                                    value={regionFilter}
+                                    onChange={(e) => setRegionFilter(e.target.value)}
+                                    items={REGIONS}
+                                />
+                            </NativeSelectRoot>
                         </Box>
-                        {REGIONS.map((r) => (
-                            <Box
-                                key={r}
-                                as="button"
-                                onClick={() => { setRegionFilter(regionFilter === r ? "" : r); }}
-                                px="14px"
-                                py="6px"
-                                borderRadius="full"
-                                bg={regionFilter === r ? "brand.primary" : "bg.panel"}
-                                color={regionFilter === r ? "white" : "fg.muted"}
-                                fontSize="xs"
-                                fontWeight="600"
-                                whiteSpace="nowrap"
-                                cursor="pointer"
-                                transition="all 0.2s"
-                            >
-                                {r}
-                            </Box>
-                        ))}
-                    </Flex>
-
-                    <Flex gap="8px" overflowX="auto" mt="8px" css={{ "&::-webkit-scrollbar": { display: "none" } }}>
-                        {CATEGORIES.map((c) => (
-                            <Box
-                                key={c}
-                                as="button"
-                                onClick={() => { setCategoryFilter(categoryFilter === c ? "" : c); }}
-                                px="12px"
-                                py="4px"
-                                borderRadius="full"
-                                border="1px solid"
-                                borderColor={categoryFilter === c ? "brand.primary" : "border.default"}
-                                bg={categoryFilter === c ? "brand.primary/10" : "transparent"}
-                                color={categoryFilter === c ? "brand.primary" : "fg.muted"}
-                                fontSize="xs"
-                                fontWeight="500"
-                                whiteSpace="nowrap"
-                                cursor="pointer"
-                                transition="all 0.2s"
-                            >
-                                {c}
-                            </Box>
-                        ))}
+                        <Box flex="1">
+                            <NativeSelectRoot size="sm">
+                                <NativeSelectField
+                                    placeholder="Todas as Categorias"
+                                    value={categoryFilter}
+                                    onChange={(e) => setCategoryFilter(e.target.value)}
+                                    items={CATEGORIES}
+                                />
+                            </NativeSelectRoot>
+                        </Box>
                     </Flex>
                 </Box>
             </Box>

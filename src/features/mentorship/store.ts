@@ -1,18 +1,21 @@
 import { create } from "zustand";
 import { MentorProfile, MentorshipRequest } from "@/types/mentorship";
-import { BrazilRegion } from "@/types/user";
+import { UDVRegion } from "@/types/user";
 import {
     listMentors,
     getMentorProfile,
     getMentorshipRequestsForMentor,
     getMentorshipRequestsForMentee,
 } from "./services";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("mentorship.store");
 
 interface MentorshipState {
     // Public Data
     mentors: MentorProfile[];
     loadingMentors: boolean;
-    fetchMentors: (region?: BrazilRegion, expertise?: string) => Promise<void>;
+    fetchMentors: (region?: UDVRegion, expertise?: string) => Promise<void>;
 
     // User Data
     userMentorProfile: MentorProfile | null;
@@ -35,7 +38,7 @@ export const useMentorshipStore = create<MentorshipState>((set) => ({
             const mentors = await listMentors(region, expertise);
             set({ mentors });
         } catch (error) {
-            console.error("Error fetching mentors:", error);
+            log.error("Error fetching mentors:", error);
         } finally {
             set({ loadingMentors: false });
         }
@@ -49,7 +52,7 @@ export const useMentorshipStore = create<MentorshipState>((set) => ({
             const profile = await getMentorProfile(userId);
             set({ userMentorProfile: profile });
         } catch (error) {
-            console.error("Error fetching user mentor profile:", error);
+            log.error("Error fetching user mentor profile:", error);
         } finally {
             set({ loadingUserMentorProfile: false });
         }
@@ -71,7 +74,7 @@ export const useMentorshipStore = create<MentorshipState>((set) => ({
                 set({ receivedRequests: [] });
             }
         } catch (error) {
-            console.error("Error fetching mentorship requests:", error);
+            log.error("Error fetching mentorship requests:", error);
         } finally {
             set({ loadingRequests: false });
         }
