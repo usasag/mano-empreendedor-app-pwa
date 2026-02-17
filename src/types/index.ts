@@ -16,3 +16,4 @@ export {
     type MentorProfile,
     type MentorshipRequest,
 } from "./mentorship";
+export { type Resource } from "./resource";
