@@ -3,6 +3,59 @@ import ResourcesPage from './page';
 import { toaster } from '@/components/ui/toaster';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
+const mockResources = [
+  {
+    id: "1",
+    title: "Modelo de Plano de Negócios",
+    description: "Estrutura completa para você planejar seu novo empreendimento.",
+    category: "Gestão",
+    type: "DOC",
+  },
+  {
+    id: "2",
+    title: "Planilha de Fluxo de Caixa",
+    description: "Controle as entradas e saídas do seu negócio com facilidade.",
+    category: "Finanças",
+    type: "XLS",
+  },
+  {
+    id: "6",
+    title: "Script de Vendas por WhatsApp",
+    description: "Modelos de mensagens para converter clientes.",
+    category: "Vendas",
+    type: "PDF",
+  },
+];
+
+// Create a mock store state
+let mockStoreState = {
+  filteredResources: [...mockResources],
+  loadingResources: false,
+  selectedCategory: '',
+  searchTerm: '',
+};
+
+// Mock the resources store
+vi.mock('@/features/resources/store', () => ({
+  useResourcesStore: vi.fn(() => ({
+    ...mockStoreState,
+    fetchResources: vi.fn(),
+    setCategory: vi.fn(async (category: string) => {
+      mockStoreState.selectedCategory = category;
+      mockStoreState.filteredResources = category 
+        ? mockResources.filter(r => r.category === category)
+        : [...mockResources];
+    }),
+    setSearchTerm: vi.fn(async (term: string) => {
+      mockStoreState.searchTerm = term;
+      mockStoreState.filteredResources = mockResources.filter(r => 
+        r.title.toLowerCase().includes(term.toLowerCase()) ||
+        r.description.toLowerCase().includes(term.toLowerCase())
+      );
+    }),
+  })),
+}));
+
 // Mock toaster
 vi.mock('@/components/ui/toaster', () => ({
   toaster: {
@@ -113,6 +166,13 @@ describe('ResourcesPage', () => {
     mockCategoryFilter = "";
     mockSearchFilter = "";
     vi.clearAllMocks();
+    // Reset store state before each test
+    mockStoreState = {
+      filteredResources: [...mockResources],
+      loadingResources: false,
+      selectedCategory: '',
+      searchTerm: '',
+    };
   });
 
   it('renders correctly', () => {
@@ -121,11 +181,12 @@ describe('ResourcesPage', () => {
     expect(screen.getAllByText('Modelo de Plano de Negócios')[0]).toBeDefined();
   });
 
-  it('filters resources', async () => {
+  it('filters resources', () => {
     render(<ResourcesPage />);
     
-    // Verify both resources are initially present
+    // Verify all resources are displayed initially
     expect(screen.getAllByText('Modelo de Plano de Negócios')[0]).toBeDefined();
+    expect(screen.getAllByText('Planilha de Fluxo de Caixa')[0]).toBeDefined();
     expect(screen.getAllByText('Script de Vendas por WhatsApp')[0]).toBeDefined();
   });
 

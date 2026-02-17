@@ -1,6 +1,9 @@
 import { Resource } from "@/types/resource";
 
-// Mock data - in production, this would fetch from Firestore
+/**
+ * Mock resources data.
+ * In a real implementation, this would be fetched from Firestore.
+ */
 const MOCK_RESOURCES: Resource[] = [
     {
         id: "1",
