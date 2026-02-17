@@ -3,65 +3,13 @@
 import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuFileText, LuDownload, LuSearch } from "react-icons/lu";
-import { useState } from "react";
+import { useEffect } from "react";
 import { RESOURCE_CATEGORIES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { useResourcesStore } from "@/features/resources/store";
 
 const MotionBox = motion.create(Box);
-
-interface Resource {
-    id: string;
-    title: string;
-    description: string;
-    category: string;
-    type: string; // PDF, XLS, DOC, etc.
-}
-
-const MOCK_RESOURCES: Resource[] = [
-    {
-        id: "1",
-        title: "Modelo de Plano de Negócios",
-        description: "Estrutura completa para você planejar seu novo empreendimento.",
-        category: "Gestão",
-        type: "DOC",
-    },
-    {
-        id: "2",
-        title: "Planilha de Fluxo de Caixa",
-        description: "Controle as entradas e saídas do seu negócio com facilidade.",
-        category: "Finanças",
-        type: "XLS",
-    },
-    {
-        id: "3",
-        title: "Guia de Marketing para Instagram",
-        description: "Dicas práticas para crescer seu perfil e vender mais.",
-        category: "Marketing",
-        type: "PDF",
-    },
-    {
-        id: "4",
-        title: "Modelo de Contrato de Prestação de Serviços",
-        description: "Segurança jurídica para suas negociações.",
-        category: "Jurídico",
-        type: "DOC",
-    },
-    {
-        id: "5",
-        title: "Checklist de Abertura de Empresa",
-        description: "Passo a passo para formalizar o seu negócio.",
-        category: "Gestão",
-        type: "PDF",
-    },
-    {
-        id: "6",
-        title: "Script de Vendas por WhatsApp",
-        description: "Modelos de mensagens para converter clientes.",
-        category: "Vendas",
-        type: "PDF",
-    },
-];
 
 const fadeInUp = {
     initial: { opacity: 0, y: 20 },
@@ -69,21 +17,35 @@ const fadeInUp = {
 };
 
 export default function ResourcesPage() {
-    const [selectedCategory, setSelectedCategory] = useState<string>("");
-    const [searchTerm, setSearchTerm] = useState("");
+    const {
+        fetchResources,
+        getFilteredResources,
+        categoryFilter,
+        searchFilter,
+        setCategoryFilter,
+        setSearchFilter,
+        downloadResourceById,
+    } = useResourcesStore();
 
-    const filteredResources = MOCK_RESOURCES.filter((resource) => {
-        const matchesCategory = selectedCategory ? resource.category === selectedCategory : true;
-        const matchesSearch = resource.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                              resource.description.toLowerCase().includes(searchTerm.toLowerCase());
-        return matchesCategory && matchesSearch;
-    });
+    useEffect(() => {
+        fetchResources();
+    }, [fetchResources]);
 
-    const handleDownload = (resourceName: string) => {
-        toaster.success({
-            title: "Download iniciado!",
-            description: `Baixando "${resourceName}"...`,
-        });
+    const filteredResources = getFilteredResources();
+
+    const handleDownload = async (resourceId: string, resourceName: string) => {
+        try {
+            await downloadResourceById(resourceId, resourceName);
+            toaster.success({
+                title: "Download iniciado!",
+                description: `Baixando "${resourceName}"...`,
+            });
+        } catch (error) {
+            toaster.error({
+                title: "Erro no download",
+                description: "Não foi possível baixar o recurso. Tente novamente.",
+            });
+        }
     };
 
     return (
@@ -122,8 +84,8 @@ export default function ResourcesPage() {
                                 <Icon as={LuSearch} color="fg.muted" mr="8px" />
                                 <Input
                                     placeholder="Buscar recursos..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    value={searchFilter}
+                                    onChange={(e) => setSearchFilter(e.target.value)}
                                     fontSize="sm"
                                     h="full"
                                     border="none"
@@ -137,8 +99,8 @@ export default function ResourcesPage() {
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     placeholder="Todas as categorias"
-                                    value={selectedCategory}
-                                    onChange={(e) => setSelectedCategory(e.currentTarget.value)}
+                                    value={categoryFilter}
+                                    onChange={(e) => setCategoryFilter(e.currentTarget.value)}
                                     items={RESOURCE_CATEGORIES}
                                 />
                             </NativeSelectRoot>
@@ -195,7 +157,7 @@ export default function ResourcesPage() {
                             <Button
                                 variant="outline"
                                 w="100%"
-                                onClick={() => handleDownload(resource.title)}
+                                onClick={() => handleDownload(resource.id, resource.title)}
                                 size="sm"
                             >
                                 <Icon as={LuDownload} mr="2px" />

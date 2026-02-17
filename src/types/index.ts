@@ -16,3 +16,5 @@ export {
     type MentorProfile,
     type MentorshipRequest,
 } from "./mentorship";
+export { type Event, type EventCategory } from "./event";
+export { type Resource, type ResourceCategory, type ResourceType } from "./resource";

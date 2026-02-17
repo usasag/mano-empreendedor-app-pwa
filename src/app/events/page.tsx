@@ -3,76 +3,14 @@
 import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuCalendar, LuMapPin, LuSearch } from "react-icons/lu";
-import { useState } from "react";
+import { useEffect } from "react";
 import { REGIONS, EVENT_CATEGORIES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { useEventsStore } from "@/features/events/store";
+import { useAuthStore } from "@/features/auth/store";
 
 const MotionBox = motion.create(Box);
-
-interface Event {
-    id: string;
-    title: string;
-    description: string;
-    date: string;
-    time: string;
-    region: string;
-    location: string;
-    category: string;
-}
-
-const MOCK_EVENTS: Event[] = [
-    {
-        id: "1",
-        title: "Workshop de Gestão Financeira",
-        description: "Aprenda a organizar as finanças do seu negócio e planejar o crescimento.",
-        date: "2024-05-15",
-        time: "14:00",
-        region: "Sudeste",
-        location: "São Paulo, SP",
-        category: "Workshop",
-    },
-    {
-        id: "2",
-        title: "Feira de Artesanato Regional",
-        description: "Exponha seus produtos e conheça outros artesãos da região.",
-        date: "2024-06-10",
-        time: "09:00",
-        region: "Nordeste",
-        location: "Recife, PE",
-        category: "Feira",
-    },
-    {
-        id: "3",
-        title: "Networking para Empreendedores",
-        description: "Encontro para trocar experiências e fazer parcerias.",
-        date: "2024-05-20",
-        time: "19:00",
-        region: "Sul",
-        location: "Curitiba, PR",
-        category: "Networking",
-    },
-    {
-        id: "4",
-        title: "Palestra: Marketing Digital",
-        description: "Estratégias para vender mais nas redes sociais.",
-        date: "2024-05-25",
-        time: "15:00",
-        region: "Centro-Oeste",
-        location: "Brasília, DF",
-        category: "Palestra",
-    },
-     {
-        id: "5",
-        title: "Curso Presencial de Costura",
-        description: "Técnicas avançadas de corte e costura para iniciantes.",
-        date: "2024-06-05",
-        time: "08:00",
-        region: "Norte",
-        location: "Manaus, AM",
-        category: "Curso Presencial",
-    },
-];
 
 const fadeInUp = {
     initial: { opacity: 0, y: 20 },
@@ -80,23 +18,47 @@ const fadeInUp = {
 };
 
 export default function EventsPage() {
-    const [selectedRegion, setSelectedRegion] = useState<string>("");
-    const [selectedCategory, setSelectedCategory] = useState<string>("");
-    const [searchTerm, setSearchTerm] = useState("");
+    const user = useAuthStore((state) => state.user);
+    const {
+        fetchEvents,
+        getFilteredEvents,
+        regionFilter,
+        categoryFilter,
+        searchFilter,
+        setRegionFilter,
+        setCategoryFilter,
+        setSearchFilter,
+        registerUserForEvent,
+        loadingEvents,
+    } = useEventsStore();
 
-    const filteredEvents = MOCK_EVENTS.filter((event) => {
-        const matchesRegion = selectedRegion ? event.region === selectedRegion : true;
-        const matchesCategory = selectedCategory ? event.category === selectedCategory : true;
-        const matchesSearch = event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                              event.description.toLowerCase().includes(searchTerm.toLowerCase());
-        return matchesRegion && matchesCategory && matchesSearch;
-    });
+    useEffect(() => {
+        fetchEvents();
+    }, [fetchEvents]);
 
-    const handleRegister = (eventName: string) => {
-        toaster.success({
-            title: "Inscrição realizada!",
-            description: `Você se inscreveu em "${eventName}" com sucesso.`,
-        });
+    const filteredEvents = getFilteredEvents();
+
+    const handleRegister = async (eventId: string, eventName: string) => {
+        if (!user) {
+            toaster.error({
+                title: "Autenticação necessária",
+                description: "Você precisa estar autenticado para se inscrever em eventos.",
+            });
+            return;
+        }
+
+        try {
+            await registerUserForEvent(user.uid, eventId, eventName);
+            toaster.success({
+                title: "Inscrição realizada!",
+                description: `Você se inscreveu em "${eventName}" com sucesso.`,
+            });
+        } catch (error) {
+            toaster.error({
+                title: "Erro na inscrição",
+                description: "Não foi possível completar sua inscrição. Tente novamente.",
+            });
+        }
     };
 
     return (
@@ -135,8 +97,8 @@ export default function EventsPage() {
                                 <Icon as={LuSearch} color="fg.muted" mr="8px" />
                                 <Input
                                     placeholder="Buscar eventos..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    value={searchFilter}
+                                    onChange={(e) => setSearchFilter(e.target.value)}
                                     fontSize="sm"
                                     h="full"
                                     border="none"
@@ -150,8 +112,8 @@ export default function EventsPage() {
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     placeholder="Todas as regiões"
-                                    value={selectedRegion}
-                                    onChange={(e) => setSelectedRegion(e.currentTarget.value)}
+                                    value={regionFilter}
+                                    onChange={(e) => setRegionFilter(e.currentTarget.value)}
                                     items={REGIONS}
                                 />
                             </NativeSelectRoot>
@@ -161,8 +123,8 @@ export default function EventsPage() {
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     placeholder="Todas as categorias"
-                                    value={selectedCategory}
-                                    onChange={(e) => setSelectedCategory(e.currentTarget.value)}
+                                    value={categoryFilter}
+                                    onChange={(e) => setCategoryFilter(e.currentTarget.value)}
                                     items={EVENT_CATEGORIES}
                                 />
                             </NativeSelectRoot>
@@ -213,7 +175,7 @@ export default function EventsPage() {
                                 <Button
                                     w="100%"
                                     colorPalette="blue"
-                                    onClick={() => handleRegister(event.title)}
+                                    onClick={() => handleRegister(event.id, event.title)}
                                 >
                                     Inscrever-se
                                 </Button>

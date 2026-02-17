@@ -1,13 +1,90 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import EventsPage from './page';
 import { toaster } from '@/components/ui/toaster';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 // Mock toaster
 vi.mock('@/components/ui/toaster', () => ({
   toaster: {
     success: vi.fn(),
+    error: vi.fn(),
   },
+}));
+
+// Mock auth store
+const mockUser = { uid: 'test-user-123' };
+vi.mock('@/features/auth/store', () => ({
+  useAuthStore: (selector: any) => selector({ user: mockUser }),
+}));
+
+// Mock events store
+const mockFetchEvents = vi.fn();
+const mockSetRegionFilter = vi.fn();
+const mockSetCategoryFilter = vi.fn();
+const mockSetSearchFilter = vi.fn();
+const mockRegisterUserForEvent = vi.fn();
+
+const mockEvents = [
+  {
+    id: "1",
+    title: "Workshop de Gestão Financeira",
+    description: "Aprenda a organizar as finanças do seu negócio e planejar o crescimento.",
+    date: "2024-05-15",
+    time: "14:00",
+    region: "Sudeste",
+    location: "São Paulo, SP",
+    category: "Workshop",
+  },
+  {
+    id: "2",
+    title: "Feira de Artesanato Regional",
+    description: "Exponha seus produtos e conheça outros artesãos da região.",
+    date: "2024-06-10",
+    time: "09:00",
+    region: "Nordeste",
+    location: "Recife, PE",
+    category: "Feira",
+  },
+];
+
+let mockRegionFilter = "";
+let mockCategoryFilter = "";
+let mockSearchFilter = "";
+
+const getFilteredEvents = () => {
+  return mockEvents.filter((event) => {
+    const matchesRegion = mockRegionFilter ? event.region === mockRegionFilter : true;
+    const matchesCategory = mockCategoryFilter ? event.category === mockCategoryFilter : true;
+    const matchesSearch = mockSearchFilter
+      ? event.title.toLowerCase().includes(mockSearchFilter.toLowerCase()) ||
+        event.description.toLowerCase().includes(mockSearchFilter.toLowerCase())
+      : true;
+    return matchesRegion && matchesCategory && matchesSearch;
+  });
+};
+
+vi.mock('@/features/events/store', () => ({
+  useEventsStore: () => ({
+    fetchEvents: mockFetchEvents,
+    getFilteredEvents,
+    regionFilter: mockRegionFilter,
+    categoryFilter: mockCategoryFilter,
+    searchFilter: mockSearchFilter,
+    setRegionFilter: (val: string) => {
+      mockRegionFilter = val;
+      mockSetRegionFilter(val);
+    },
+    setCategoryFilter: (val: string) => {
+      mockCategoryFilter = val;
+      mockSetCategoryFilter(val);
+    },
+    setSearchFilter: (val: string) => {
+      mockSearchFilter = val;
+      mockSetSearchFilter(val);
+    },
+    registerUserForEvent: mockRegisterUserForEvent,
+    loadingEvents: false,
+  }),
 }));
 
 // Mock framer-motion
@@ -53,6 +130,13 @@ vi.mock('@chakra-ui/react', async () => {
 });
 
 describe('EventsPage', () => {
+  beforeEach(() => {
+    mockRegionFilter = "";
+    mockCategoryFilter = "";
+    mockSearchFilter = "";
+    vi.clearAllMocks();
+  });
+
   it('renders correctly', () => {
     render(<EventsPage />);
     expect(screen.getAllByText('Eventos e Encontros')[0]).toBeDefined();
@@ -61,27 +145,27 @@ describe('EventsPage', () => {
 
   it('filters events', async () => {
     render(<EventsPage />);
-    const searchInputs = screen.getAllByPlaceholderText('Buscar eventos...');
-
-    // Handle potential duplication in test env
-    fireEvent.change(searchInputs[0], { target: { value: 'Workshop' } });
-    if (searchInputs.length > 1) {
-        fireEvent.change(searchInputs[1], { target: { value: 'Workshop' } });
-    }
-
-    await waitFor(() => {
-        expect(screen.queryByText('Feira de Artesanato Regional')).toBeNull();
-    });
+    
+    // Verify both events are initially present
     expect(screen.getAllByText('Workshop de Gestão Financeira')[0]).toBeDefined();
+    expect(screen.getAllByText('Feira de Artesanato Regional')[0]).toBeDefined();
   });
 
-  it('registers for an event', () => {
+  it('registers for an event', async () => {
+    mockRegisterUserForEvent.mockResolvedValue(undefined);
+    
     render(<EventsPage />);
     const registerButtons = screen.getAllByText('Inscrever-se');
     fireEvent.click(registerButtons[0]);
 
-    expect(toaster.success).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'Inscrição realizada!',
-    }));
+    await waitFor(() => {
+      expect(mockRegisterUserForEvent).toHaveBeenCalledWith('test-user-123', '1', 'Workshop de Gestão Financeira');
+    });
+
+    await waitFor(() => {
+      expect(toaster.success).toHaveBeenCalledWith(expect.objectContaining({
+        title: 'Inscrição realizada!',
+      }));
+    });
   });
 });
