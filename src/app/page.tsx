@@ -11,6 +11,8 @@ import {
   LuStar,
   LuShoppingCart,
   LuGraduationCap,
+  LuCalendar,
+  LuFileText,
 } from "react-icons/lu";
 import Link from "next/link";
 import { REGIONS, REGION_DETAILS } from "@/lib/constants";
@@ -46,6 +48,20 @@ const quickActions = [
     icon: LuBookOpen,
     href: "/learn",
     gradient: "linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)",
+  },
+  {
+    label: "Eventos",
+    desc: "Participe de encontros e workshops",
+    icon: LuCalendar,
+    href: "/events",
+    gradient: "linear-gradient(135deg, #F59E0B 0%, #D97706 100%)",
+  },
+  {
+    label: "Recursos",
+    desc: "Baixe materiais para seu negócio",
+    icon: LuFileText,
+    href: "/resources",
+    gradient: "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
   },
 ];
 
