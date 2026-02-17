@@ -12,6 +12,8 @@ import {
     LuShoppingCart,
     LuShieldCheck,
     LuGraduationCap,
+    LuCalendar,
+    LuFileText,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
@@ -21,6 +23,8 @@ const mainNavItems = [
     { label: "Inicio", href: "/", icon: LuHouse },
     { label: "Marketplace", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
+    { label: "Eventos", href: "/events", icon: LuCalendar },
+    { label: "Recursos", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
