@@ -78,3 +78,19 @@ export const COURSE_CATEGORIES = [
     "Desenvolvimento Pessoal",
     "Comunicação",
 ];
+
+export const EVENT_CATEGORIES = [
+    "Workshop",
+    "Networking",
+    "Palestra",
+    "Feira",
+    "Curso Presencial",
+];
+
+export const RESOURCE_CATEGORIES = [
+    "Gestão",
+    "Marketing",
+    "Finanças",
+    "Jurídico",
+    "Vendas",
+];
