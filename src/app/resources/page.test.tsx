@@ -72,7 +72,7 @@ describe('ResourcesPage', () => {
     await waitFor(() => {
         expect(screen.queryByText('Script de Vendas por WhatsApp')).toBeNull();
     });
-    // Check iffiltered items are present
+    // Check if filtered items are present
     expect(screen.getAllByText('Modelo de Plano de Negócios')[0]).toBeDefined();
   });
 
