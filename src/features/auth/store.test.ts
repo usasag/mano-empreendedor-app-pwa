@@ -23,15 +23,15 @@ vi.mock('firebase/auth', async (importOriginal) => {
 
 // Mock firebase/firestore
 vi.mock('firebase/firestore', async (importOriginal) => {
-    const actual = await importOriginal();
-    return {
-        ...actual as object,
-        getFirestore: vi.fn(),
-        doc: vi.fn(() => 'mock-doc-ref'),
-        getDoc: vi.fn(),
-        setDoc: vi.fn(),
-        serverTimestamp: vi.fn(() => 'mock-timestamp'),
-    };
+  const actual = await importOriginal();
+  return {
+    ...actual as object,
+    getFirestore: vi.fn(),
+    doc: vi.fn(() => 'mock-doc-ref'),
+    getDoc: vi.fn(),
+    setDoc: vi.fn(),
+    serverTimestamp: vi.fn(() => 'mock-timestamp'),
+  };
 });
 
 // Mock @/lib/firebase
@@ -83,7 +83,13 @@ describe('useAuthStore', () => {
         } as unknown as DocumentSnapshot;
         vi.mocked(getDoc).mockResolvedValue(mockDocSnapshot);
 
-        await useAuthStore.getState().signInWithGoogle();
+        // Store initial state to verify loading is set
+        const signInPromise = useAuthStore.getState().signInWithGoogle();
+        
+        // Verify loading is set to true at start
+        expect(useAuthStore.getState().loading).toBe(true);
+        
+        await signInPromise;
 
         expect(useAuthStore.getState().user).toEqual(mockUser);
         expect(useAuthStore.getState().profile).toEqual(mockProfile);
@@ -111,28 +117,60 @@ describe('useAuthStore', () => {
         } as unknown as DocumentSnapshot;
         vi.mocked(getDoc).mockResolvedValue(mockDocSnapshot);
 
-        await useAuthStore.getState().signInWithGoogle();
+        // Store initial state to verify loading is set
+        const signInPromise = useAuthStore.getState().signInWithGoogle();
+        
+        // Verify loading is set to true at start
+        expect(useAuthStore.getState().loading).toBe(true);
+        
+        await signInPromise;
 
         const state = useAuthStore.getState();
         expect(state.user).toEqual(mockUser);
         expect(state.profile).toMatchObject({
+            uid: mockUser.uid,
             email: mockUser.email,
             displayName: mockUser.displayName,
             photoURL: mockUser.photoURL,
-            role: 'member', // Default role
+            role: 'member',
+            region: 'Sudeste',
+            nucleo_local: '',
+            badges: [],
         });
+        // Verify timestamps are present
+        expect(state.profile?.createdAt).toBeDefined();
+        expect(state.profile?.updatedAt).toBeDefined();
         expect(state.loading).toBe(false);
         expect(state.error).toBe(null);
 
         // Ensure setDoc WAS called to create profile
-        expect(setDoc).toHaveBeenCalled();
+        expect(setDoc).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+                email: mockUser.email,
+                displayName: mockUser.displayName,
+                photoURL: mockUser.photoURL,
+                role: 'member',
+                region: 'Sudeste',
+                nucleo_local: '',
+                badges: [],
+                createdAt: 'mock-timestamp',
+                updatedAt: 'mock-timestamp',
+            })
+        );
     });
 
     it('should handle errors during login', async () => {
         const error = new Error('Popup closed');
         vi.mocked(signInWithPopup).mockRejectedValue(error);
 
-        await expect(useAuthStore.getState().signInWithGoogle()).rejects.toThrow('Popup closed');
+        // Store initial state to verify loading is set
+        const signInPromise = useAuthStore.getState().signInWithGoogle();
+        
+        // Verify loading is set to true at start
+        expect(useAuthStore.getState().loading).toBe(true);
+
+        await expect(signInPromise).rejects.toThrow('Popup closed');
 
         expect(useAuthStore.getState().loading).toBe(false);
         expect(useAuthStore.getState().error).toBe('Popup closed');
@@ -170,11 +208,18 @@ describe('useAuthStore', () => {
 
         const state = useAuthStore.getState();
         expect(state.profile).toMatchObject({
+            uid: mockUser.uid,
             email: "",
             displayName: "",
             photoURL: "",
             role: 'member',
+            region: 'Sudeste',
+            nucleo_local: '',
+            badges: [],
         });
+        // Verify timestamps are present
+        expect(state.profile?.createdAt).toBeDefined();
+        expect(state.profile?.updatedAt).toBeDefined();
 
          expect(setDoc).toHaveBeenCalledWith(
             expect.anything(),
@@ -182,6 +227,12 @@ describe('useAuthStore', () => {
                 email: "",
                 displayName: "",
                 photoURL: "",
+                role: 'member',
+                region: 'Sudeste',
+                nucleo_local: '',
+                badges: [],
+                createdAt: 'mock-timestamp',
+                updatedAt: 'mock-timestamp',
             })
         );
     });
