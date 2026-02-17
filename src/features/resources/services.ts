@@ -50,44 +50,29 @@ const MOCK_RESOURCES: Resource[] = [
 ];
 
 /**
- * Fetch all resources.
- * This is a mock implementation that returns static data.
- * In production, this would query Firestore.
+ * Fetch all resources
+ * In production, this would query Firestore with filters
  */
 export const listResources = async (): Promise<Resource[]> => {
     // Simulate async operation
-    return Promise.resolve(MOCK_RESOURCES);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return MOCK_RESOURCES;
 };
 
 /**
- * Get a specific resource by ID.
+ * Get a single resource by ID
  */
 export const getResource = async (resourceId: string): Promise<Resource | null> => {
-    const resource = MOCK_RESOURCES.find((r) => r.id === resourceId);
-    return Promise.resolve(resource || null);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return MOCK_RESOURCES.find((resource) => resource.id === resourceId) || null;
 };
 
 /**
- * Filter resources by category and/or search term.
+ * Download a resource
+ * In production, this would generate a signed URL or trigger a download
  */
-export const filterResources = async (
-    category?: string,
-    searchTerm?: string
-): Promise<Resource[]> => {
-    let filtered = MOCK_RESOURCES;
-
-    if (category) {
-        filtered = filtered.filter((r) => r.category === category);
-    }
-
-    if (searchTerm) {
-        const term = searchTerm.toLowerCase();
-        filtered = filtered.filter(
-            (r) =>
-                r.title.toLowerCase().includes(term) ||
-                r.description.toLowerCase().includes(term)
-        );
-    }
-
-    return Promise.resolve(filtered);
+export const downloadResource = async (resourceId: string): Promise<string> => {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    // Mock implementation - would return download URL
+    return `https://example.com/resources/${resourceId}`;
 };

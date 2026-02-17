@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { Resource } from "@/types/resource";
-import { listResources, filterResources } from "./services";
+import { listResources, downloadResource } from "./services";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("resources.store");
@@ -8,61 +8,77 @@ const log = createLogger("resources.store");
 interface ResourcesState {
     // Data
     resources: Resource[];
-    filteredResources: Resource[];
-
+    
+    // Filters
+    categoryFilter: string;
+    searchFilter: string;
+    
     // Loading States
     loadingResources: boolean;
-
-    // Filters
-    selectedCategory: string;
-    searchTerm: string;
-
+    downloading: boolean;
+    
     // Actions
     fetchResources: () => Promise<void>;
-    setCategory: (category: string) => Promise<void>;
-    setSearchTerm: (searchTerm: string) => Promise<void>;
-    applyFilters: () => Promise<void>;
+    setCategoryFilter: (category: string) => void;
+    setSearchFilter: (search: string) => void;
+    downloadResourceById: (resourceId: string, resourceName: string) => Promise<void>;
+    
+    // Computed
+    getFilteredResources: () => Resource[];
 }
 
 export const useResourcesStore = create<ResourcesState>((set, get) => ({
     resources: [],
-    filteredResources: [],
+    categoryFilter: "",
+    searchFilter: "",
     loadingResources: false,
-    selectedCategory: "",
-    searchTerm: "",
-
+    downloading: false,
+    
     fetchResources: async () => {
         set({ loadingResources: true });
         try {
             const resources = await listResources();
-            set({ resources, filteredResources: resources });
+            set({ resources });
         } catch (error) {
             log.error("Failed to fetch resources:", error);
         } finally {
             set({ loadingResources: false });
         }
     },
-
-    setCategory: async (category: string) => {
-        set({ selectedCategory: category });
-        await get().applyFilters();
+    
+    setCategoryFilter: (category: string) => {
+        set({ categoryFilter: category });
     },
-
-    setSearchTerm: async (searchTerm: string) => {
-        set({ searchTerm });
-        await get().applyFilters();
+    
+    setSearchFilter: (search: string) => {
+        set({ searchFilter: search });
     },
-
-    applyFilters: async () => {
-        const { selectedCategory, searchTerm } = get();
+    
+    downloadResourceById: async (resourceId: string, resourceName: string) => {
+        set({ downloading: true });
         try {
-            const filtered = await filterResources(
-                selectedCategory || undefined,
-                searchTerm || undefined
-            );
-            set({ filteredResources: filtered });
+            const url = await downloadResource(resourceId);
+            log.info(`Download initiated for: ${resourceName}`);
+            // In production, this would trigger actual download
         } catch (error) {
-            log.error("Failed to filter resources:", error);
+            log.error("Failed to download resource:", error);
+            throw error;
+        } finally {
+            set({ downloading: false });
         }
+    },
+    
+    getFilteredResources: () => {
+        const { resources, categoryFilter, searchFilter } = get();
+        
+        return resources.filter((resource) => {
+            const matchesCategory = categoryFilter ? resource.category === categoryFilter : true;
+            const matchesSearch = searchFilter
+                ? resource.title.toLowerCase().includes(searchFilter.toLowerCase()) ||
+                  resource.description.toLowerCase().includes(searchFilter.toLowerCase())
+                : true;
+            
+            return matchesCategory && matchesSearch;
+        });
     },
 }));

@@ -18,24 +18,34 @@ const fadeInUp = {
 
 export default function ResourcesPage() {
     const {
-        filteredResources,
-        loadingResources,
-        selectedCategory,
-        searchTerm,
         fetchResources,
-        setCategory,
-        setSearchTerm,
+        getFilteredResources,
+        categoryFilter,
+        searchFilter,
+        setCategoryFilter,
+        setSearchFilter,
+        downloadResourceById,
     } = useResourcesStore();
 
     useEffect(() => {
         fetchResources();
     }, [fetchResources]);
 
-    const handleDownload = (resourceName: string) => {
-        toaster.success({
-            title: "Download iniciado!",
-            description: `Baixando "${resourceName}"...`,
-        });
+    const filteredResources = getFilteredResources();
+
+    const handleDownload = async (resourceId: string, resourceName: string) => {
+        try {
+            await downloadResourceById(resourceId, resourceName);
+            toaster.success({
+                title: "Download iniciado!",
+                description: `Baixando "${resourceName}"...`,
+            });
+        } catch (error) {
+            toaster.error({
+                title: "Erro no download",
+                description: "Não foi possível baixar o recurso. Tente novamente.",
+            });
+        }
     };
 
     return (
@@ -74,8 +84,8 @@ export default function ResourcesPage() {
                                 <Icon as={LuSearch} color="fg.muted" mr="8px" />
                                 <Input
                                     placeholder="Buscar recursos..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    value={searchFilter}
+                                    onChange={(e) => setSearchFilter(e.target.value)}
                                     fontSize="sm"
                                     h="full"
                                     border="none"
@@ -89,8 +99,8 @@ export default function ResourcesPage() {
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     placeholder="Todas as categorias"
-                                    value={selectedCategory}
-                                    onChange={(e) => setCategory(e.currentTarget.value)}
+                                    value={categoryFilter}
+                                    onChange={(e) => setCategoryFilter(e.currentTarget.value)}
                                     items={RESOURCE_CATEGORIES}
                                 />
                             </NativeSelectRoot>
@@ -147,7 +157,7 @@ export default function ResourcesPage() {
                             <Button
                                 variant="outline"
                                 w="100%"
-                                onClick={() => handleDownload(resource.title)}
+                                onClick={() => handleDownload(resource.id, resource.title)}
                                 size="sm"
                             >
                                 <Icon as={LuDownload} mr="2px" />
