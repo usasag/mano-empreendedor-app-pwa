@@ -85,7 +85,15 @@ export default function RegisterPage() {
 
         try {
             await signUp(data);
-            router.push("/");
+            if (selectedInterests.includes("vendedor")) {
+                toaster.success({
+                    title: "Conta criada!",
+                    description: "Vamos cadastrar sua loja.",
+                });
+                router.push("/my-store");
+            } else {
+                router.push("/");
+            }
         } catch {
             toaster.error({
                 title: "Erro ao criar conta",

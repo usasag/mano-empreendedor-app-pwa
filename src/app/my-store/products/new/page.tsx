@@ -11,18 +11,18 @@ import Link from "next/link";
 
 export default function NewProductPage() {
     const { user, loading: authLoading } = useAuthStore();
-    const { userStore, loadingUserStore, fetchUserStore } = useMarketplaceStore();
+    const { userStores, selectedStoreId, loadingUserStores, fetchUserStores } = useMarketplaceStore();
     const router = useRouter();
 
     useEffect(() => {
         if (!authLoading && !user) {
             router.push("/login");
-        } else if (user && !userStore) {
-            fetchUserStore(user.uid);
+        } else if (user && userStores.length === 0) {
+            fetchUserStores(user.uid);
         }
-    }, [user, authLoading, userStore, fetchUserStore, router]);
+    }, [user, authLoading, userStores.length, fetchUserStores, router]);
 
-    if (authLoading || loadingUserStore) {
+    if (authLoading || loadingUserStores) {
         return (
             <Flex h="100vh" align="center" justify="center">
                 <Spinner size="xl" color="brand.primary" />
@@ -30,10 +30,12 @@ export default function NewProductPage() {
         );
     }
 
-    if (!userStore) {
+    const selectedStore = userStores.find((s) => s.id === selectedStoreId);
+
+    if (!selectedStore) {
         return (
             <Container py={8}>
-                <Text>Você precisa criar uma loja antes de adicionar produtos.</Text>
+                <Text>Você precisa selecionar uma loja antes de adicionar produtos.</Text>
             </Container>
         );
     }
@@ -53,9 +55,9 @@ export default function NewProductPage() {
 
             <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="sm">
                 <ProductForm
-                    storeId={userStore.id}
-                    storeName={userStore.name}
-                    region={userStore.region}
+                    storeId={selectedStore.id}
+                    storeName={selectedStore.name}
+                    region={selectedStore.region}
                 />
             </Box>
         </Container>

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { Store, Product } from "@/types/store";
 import {
-    getStoreByOwner,
+    getStoresByOwner,
     listStoreProducts,
     listStores,
     listAllProducts,
@@ -11,10 +11,11 @@ import { createLogger } from "@/lib/logger";
 const log = createLogger("marketplace.store");
 
 interface MarketplaceState {
-    // User's Store (Seller Mode)
-    userStore: Store | null;
-    userProducts: Product[];
-    loadingUserStore: boolean;
+    // User's Stores (Seller Mode — multi-store)
+    userStores: Store[];
+    selectedStoreId: string | null;
+    userProducts: Product[]; // products for the selected store only
+    loadingUserStores: boolean;
 
     // Public Marketplace (Buyer Mode)
     marketStores: Store[];
@@ -27,18 +28,20 @@ interface MarketplaceState {
     searchFilter: string;
 
     // Actions
-    fetchUserStore: (userId: string) => Promise<void>;
+    fetchUserStores: (userId: string) => Promise<void>;
+    selectStore: (storeId: string) => Promise<void>;
     fetchMarketData: (filters?: { region?: string; category?: string; search?: string }) => Promise<void>;
     setRegionFilter: (region: string) => void;
     setCategoryFilter: (category: string) => void;
     setSearchFilter: (search: string) => void;
-    resetUserStore: () => void;
+    resetUserStores: () => void;
 }
 
 export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
-    userStore: null,
+    userStores: [],
+    selectedStoreId: null,
     userProducts: [],
-    loadingUserStore: false,
+    loadingUserStores: false,
 
     marketStores: [],
     marketProducts: [],
@@ -48,19 +51,44 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
     categoryFilter: "",
     searchFilter: "",
 
-    fetchUserStore: async (userId: string) => {
-        set({ loadingUserStore: true });
+    fetchUserStores: async (userId: string) => {
+        set({ loadingUserStores: true });
         try {
-            const store = await getStoreByOwner(userId);
+            const stores = await getStoresByOwner(userId);
+            const currentSelectedId = get().selectedStoreId;
+
+            // Auto-select first store if nothing selected or selected store no longer exists
+            const validSelection = currentSelectedId && stores.some((s) => s.id === currentSelectedId);
+            const selectedId = validSelection ? currentSelectedId : (stores.length > 0 ? stores[0].id : null);
+
             let products: Product[] = [];
-            if (store) {
-                products = await listStoreProducts(store.id);
+            if (selectedId) {
+                products = await listStoreProducts(selectedId);
             }
-            set({ userStore: store, userProducts: products });
+
+            set({
+                userStores: stores,
+                selectedStoreId: selectedId,
+                userProducts: products,
+            });
         } catch (error) {
-            log.error("Error fetching user store:", error);
+            log.error("Error fetching user stores:", error);
         } finally {
-            set({ loadingUserStore: false });
+            set({ loadingUserStores: false });
+        }
+    },
+
+    selectStore: async (storeId: string) => {
+        const { userStores } = get();
+        const store = userStores.find((s) => s.id === storeId);
+        if (!store) return;
+
+        set({ selectedStoreId: storeId, userProducts: [] });
+        try {
+            const products = await listStoreProducts(storeId);
+            set({ userProducts: products });
+        } catch (error) {
+            log.error("Error loading products for store:", error);
         }
     },
 
@@ -92,7 +120,7 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
     setCategoryFilter: (category: string) => set({ categoryFilter: category }),
     setSearchFilter: (search: string) => set({ searchFilter: search }),
 
-    resetUserStore: () => {
-        set({ userStore: null, userProducts: [] });
+    resetUserStores: () => {
+        set({ userStores: [], selectedStoreId: null, userProducts: [] });
     },
 }));

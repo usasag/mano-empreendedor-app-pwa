@@ -156,7 +156,7 @@ export default function LessonPage() {
                         overflowY="auto"
                         boxShadow="2xl"
                     >
-                        <Flex p={3} justify="space-between" align="center" borderBottom="1px solid" borderColor="border.default">
+                        <Flex p={4} justify="space-between" align="center" borderBottom="1px solid" borderColor="border.default">
                             <Text fontWeight="bold" fontSize="sm">Conteúdo do Curso</Text>
                             <Button size="sm" variant="ghost" onClick={() => setShowMobileSidebar(false)}>
                                 <Icon as={MdClose} />

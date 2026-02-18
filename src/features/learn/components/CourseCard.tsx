@@ -10,9 +10,9 @@ interface CourseCardProps {
 }
 
 const levelMap = {
-    beginner: "Iniciante",
-    intermediate: "Intermediário",
-    advanced: "Avançado",
+    Iniciante: "Iniciante",
+    Intermediário: "Intermediário",
+    Avançado: "Avançado",
 };
 
 export function CourseCard({ course, enrollment }: CourseCardProps) {
@@ -69,8 +69,11 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
                     position="absolute"
                     top={3}
                     right={3}
-                    colorPalette={course.level === "beginner" ? "green" : course.level === "intermediate" ? "blue" : "purple"}
+                    colorPalette={course.level === "Iniciante" ? "green" : course.level === "Intermediário" ? "blue" : "purple"}
                     textTransform="capitalize"
+                    paddingY={1.5}
+                    paddingX={2}
+                    borderRadius="full"
                 >
                     {levelMap[course.level] || course.level}
                 </Badge>

@@ -66,9 +66,9 @@ export function StoreCard({ store }: StoreCardProps) {
                 </Box>
 
                 <Box p="16px" pt="28px">
-                    <Flex justify="space-between" align="start">
-                        <Box>
-                            <Text fontWeight="700" fontSize="md" color="fg.default" lineClamp={1}>
+                    <Flex justify="space-between" align="start" gap="16px">
+                        <Box flex="1" minW={0}>
+                            <Text fontWeight="700" fontSize="md" color="fg.default">
                                 {store.name}
                             </Text>
                             <Flex align="center" gap="4px" mt="2px">
@@ -79,7 +79,7 @@ export function StoreCard({ store }: StoreCardProps) {
                             </Flex>
                         </Box>
                         {store.rating_avg > 0 && (
-                            <Flex align="center" gap="2px" bg="orange.50" px="6px" py="2px" borderRadius="lg">
+                            <Flex align="center" gap="2px" bg="orange.50" px="6px" py="2px" borderRadius="lg" flexShrink={0}>
                                 <Icon as={LuStar} boxSize="14px" color="orange.400" />
                                 <Text fontSize="xs" fontWeight="700" color="orange.600">
                                     {store.rating_avg.toFixed(1)}
@@ -88,10 +88,14 @@ export function StoreCard({ store }: StoreCardProps) {
                         )}
                     </Flex>
 
-                    {store.categories?.[0] && (
-                        <Badge mt="12px" colorPalette="blue" variant="subtle" borderRadius="full" px="8px">
-                            {store.categories[0]}
-                        </Badge>
+                    {store.categories && store.categories.length > 0 && (
+                        <Flex mt="12px" gap="6px" flexWrap="wrap">
+                            {store.categories.map((cat) => (
+                                <Badge key={cat} colorPalette="blue" variant="subtle" borderRadius="full" px="8px">
+                                    {cat}
+                                </Badge>
+                            ))}
+                        </Flex>
                     )}
                 </Box>
             </MotionBox>

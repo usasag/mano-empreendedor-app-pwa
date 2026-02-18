@@ -1,4 +1,4 @@
-export type UserRole = "member" | "vendor" | "instructor" | "moderator" | "admin";
+export type UserRole = "membro" | "vendedor" | "instrutor" | "moderador" | "administrador";
 
 /** @deprecated Use UDVRegion instead */
 export type BrazilRegion = UDVRegion;
@@ -23,7 +23,7 @@ export type UDVRegion =
     | "17ª Região"
     | "18ª Região";
 
-export type UserInterest = "seller" | "buyer" | "instructor";
+export type UserInterest = "vendedor" | "comprador" | "instrutor";
 
 /**
  * Embedded snapshot of the user who owns/created a resource (Store, Course, etc.).

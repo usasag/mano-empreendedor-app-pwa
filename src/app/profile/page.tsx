@@ -193,7 +193,19 @@ export default function ProfilePage() {
             }));
 
             setIsEditing(false);
-            toaster.success({ title: "Perfil atualizado com sucesso!" });
+
+            // If user just added "vendedor" interest and didn't have it before, suggest store registration
+            const hadSellerBefore = profile?.interests?.includes("vendedor");
+            const hasSellerNow = editInterests.includes("vendedor");
+            if (!hadSellerBefore && hasSellerNow) {
+                toaster.success({
+                    title: "Perfil atualizado!",
+                    description: "Agora você pode solicitar a abertura da sua loja em Minhas Lojas.",
+                });
+                router.push("/my-store");
+            } else {
+                toaster.success({ title: "Perfil atualizado com sucesso!" });
+            }
         } catch (err) {
             log.error("Failed to update profile:", err);
             toaster.error({ title: "Erro ao atualizar perfil." });
@@ -209,7 +221,7 @@ export default function ProfilePage() {
     const photoURL = mounted ? user?.photoURL : null;
     const regionText = mounted ? profile?.region : null;
     const nucleoText = mounted ? profile?.nucleo_local : null;
-    const regionDesc = mounted ? profile?.region || "Configurar localizacao" : "Configurar localizacao";
+    const regionDesc = mounted ? profile?.region + " - " + nucleoText || "Configurar localizacao" : "Configurar localizacao";
     const roleText = mounted ? profile?.role : null;
 
     return (
@@ -319,7 +331,7 @@ export default function ProfilePage() {
                                 </Text>
                             </Flex>
                         )}
-                        {roleText && roleText !== "member" && (
+                        {roleText && roleText !== "membro" && (
                             <Flex align="center" gap="4px" mt="2px">
                                 <Icon as={LuShieldCheck} boxSize="14px" opacity={0.7} aria-hidden="true" />
                                 <Text fontSize="xs" opacity={0.7} textTransform="capitalize">
@@ -560,15 +572,17 @@ export default function ProfilePage() {
                         Meus Espacos
                     </Text>
                     <Flex direction="column" gap="6px" role="list">
-                        <Box role="listitem">
-                            <MenuItem
-                                icon={LuStore}
-                                label="Minha Loja"
-                                desc="Gerenciar produtos e vendas"
-                                color="#10B981"
-                                href="/my-store"
-                            />
-                        </Box>
+                        {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor")) && (
+                            <Box role="listitem">
+                                <MenuItem
+                                    icon={LuStore}
+                                    label="Minhas Lojas"
+                                    desc="Gerenciar suas lojas"
+                                    color="#10B981"
+                                    href="/my-store"
+                                />
+                            </Box>
+                        )}
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuBookOpen}
@@ -578,7 +592,7 @@ export default function ProfilePage() {
                                 href="/my-courses"
                             />
                         </Box>
-                        {mounted && profile?.role === "admin" && (
+                        {mounted && profile?.role === "administrador" && (
                             <Box role="listitem">
                                 <MenuItem
                                     icon={LuShieldCheck}

@@ -18,8 +18,8 @@ import Link from "next/link";
 import { REGIONS } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/features/auth/store";
-import { listStores, listAllProducts } from "@/features/marketplace/services";
-import { listCourses } from "@/features/learn/services";
+import { listStores, listAllProducts, getApprovedStoreCount, getApprovedProductCount } from "@/features/marketplace/services";
+import { listCourses, getApprovedCourseCount } from "@/features/learn/services";
 import { Store, Product } from "@/types/store";
 import { Course } from "@/types/course";
 import { createLogger } from "@/lib/logger";
@@ -36,7 +36,7 @@ const fadeInUp = {
 
 const quickActions = [
   {
-    label: "Marketplace",
+    label: "Mano Empreendedor",
     desc: "Explore lojas e produtos da sua região",
     icon: LuStore,
     href: "/marketplace",
@@ -70,11 +70,13 @@ export default function HomePage() {
   const [stores, setStores] = useState<Store[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [globalStats, setGlobalStats] = useState({ stores: 0, courses: 0, products: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
       try {
+        // Load featured stores/products filtered by user's region
         const [storesData, coursesData, productsData] = await Promise.all([
           listStores(
             profile?.region ? { region: profile.region } : undefined,
@@ -89,6 +91,14 @@ export default function HomePage() {
         setStores(storesData);
         setCourses(coursesData.slice(0, 4));
         setProducts(productsData);
+
+        // Load global counts for "Nossa Comunidade" stats
+        const [storeCount, courseCount, productCount] = await Promise.all([
+          getApprovedStoreCount(),
+          getApprovedCourseCount(),
+          getApprovedProductCount(),
+        ]);
+        setGlobalStats({ stores: storeCount, courses: courseCount, products: productCount });
       } catch (error) {
         log.error("Failed to load home data:", error);
       } finally {
@@ -99,9 +109,9 @@ export default function HomePage() {
   }, [profile?.region]);
 
   const stats = [
-    { label: "Lojas", value: String(stores.length || "..."), icon: LuStore },
-    { label: "Cursos", value: String(courses.length || "..."), icon: LuBookOpen },
-    { label: "Produtos", value: String(products.length || "..."), icon: LuShoppingCart },
+    { label: "Lojas", value: String(globalStats.stores || "..."), icon: LuStore },
+    { label: "Cursos", value: String(globalStats.courses || "..."), icon: LuBookOpen },
+    { label: "Produtos", value: String(globalStats.products || "..."), icon: LuShoppingCart },
     { label: "Comunidade", value: "UDV", icon: LuUsers },
   ];
 
@@ -174,7 +184,7 @@ export default function HomePage() {
       </MotionBox>
 
       {/* Quick Actions */}
-      <Box px={{ base: "16px", md: "0" }} mt="-24px" position="relative" zIndex={1}>
+      <Box px={{ base: "16px", md: "16px" }} mt="-24px" position="relative" zIndex={1}>
         <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} gap="14px">
           {quickActions.map((action, i) => (
             <Link key={action.href} href={action.href}>
@@ -224,7 +234,7 @@ export default function HomePage() {
       </Box>
 
       {/* Stats */}
-      <Box px={{ base: "16px", md: "0" }} mt="28px">
+      <Box px={{ base: "16px", md: "16px" }} mt="28px">
         <MotionBox {...fadeInUp} transition={{ delay: 0.4 }}>
           <Flex align="center" gap="8px" mb="16px">
             <Icon as={LuTrendingUp} boxSize="20px" color="brand.primary" aria-hidden="true" />
@@ -266,7 +276,7 @@ export default function HomePage() {
 
       {/* Featured Stores */}
       {!loading && stores.length > 0 && (
-        <Box px={{ base: "16px", md: "0" }} mt="28px">
+        <Box px={{ base: "16px", md: "16px" }} mt="28px">
           <MotionBox {...fadeInUp} transition={{ delay: 0.6 }}>
             <Flex align="center" justify="space-between" mb="16px">
               <Flex align="center" gap="8px">
@@ -328,7 +338,7 @@ export default function HomePage() {
 
       {/* Featured Courses */}
       {!loading && courses.length > 0 && (
-        <Box px={{ base: "16px", md: "0" }} mt="28px">
+        <Box px={{ base: "16px", md: "16px" }} mt="28px">
           <MotionBox {...fadeInUp} transition={{ delay: 0.7 }}>
             <Flex align="center" justify="space-between" mb="16px">
               <Flex align="center" gap="8px">
@@ -376,7 +386,7 @@ export default function HomePage() {
                           {course.description}
                         </Text>
                         <Flex align="center" gap="8px" mt="6px">
-                          <Badge colorPalette="blue" fontSize="2xs" textTransform="capitalize">
+                          <Badge colorPalette="blue" fontSize="2xs" px={2} py={0.5} borderRadius="full" textTransform="capitalize">
                             {course.level}
                           </Badge>
                           <Text fontSize="xs" color="fg.muted">
@@ -404,7 +414,7 @@ export default function HomePage() {
       )}
 
       {/* Region highlights */}
-      <Box px={{ base: "16px", md: "0" }} mt="28px" mb="32px">
+      <Box px={{ base: "16px", md: "16px" }} mt="28px" mb="32px">
         <MotionBox
           {...fadeInUp}
           transition={{ delay: 0.8 }}

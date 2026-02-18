@@ -72,7 +72,7 @@ async function createUserProfile(
         displayName: data.displayName || "",
         photoURL: data.photoURL || "",
         phone: data.phone || "",
-        role: "member" as UserRole,
+        role: "membro" as UserRole,
         region: data.region || "1ª Região",
         nucleo_local: data.nucleo_local || "",
         interests: data.interests || [],

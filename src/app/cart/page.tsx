@@ -166,7 +166,7 @@ export default function CartPage() {
                             Carrinho vazio
                         </Text>
                         <Text color="fg.muted" mb={6}>
-                            Explore o marketplace e adicione produtos ao seu carrinho.
+                            Explore o Mano Empreendedor e adicione produtos ao seu carrinho.
                         </Text>
                         <Link href="/marketplace" passHref>
                             <Button
@@ -176,7 +176,7 @@ export default function CartPage() {
                                 size="lg"
                             >
                                 <Icon as={LuStore} mr={2} />
-                                Explorar Marketplace
+                                Explorar Mano Empreendedor
                             </Button>
                         </Link>
                     </MotionBox>
@@ -308,7 +308,7 @@ export default function CartPage() {
                                                             onClick={() =>
                                                                 updateQuantity(item.product.id, item.quantity - 1)
                                                             }
-                                                            p={0}
+                                                            p={1}
                                                             minW="28px"
                                                             h="28px"
                                                         >
@@ -329,7 +329,7 @@ export default function CartPage() {
                                                             onClick={() =>
                                                                 updateQuantity(item.product.id, item.quantity + 1)
                                                             }
-                                                            p={0}
+                                                            p={1}
                                                             minW="28px"
                                                             h="28px"
                                                         >

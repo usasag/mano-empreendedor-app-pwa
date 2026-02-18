@@ -89,7 +89,7 @@ export default function LoginPage() {
                     Casa da União
                 </Text>
                 <Text fontSize="sm" opacity={0.8}>
-                    Marketplace & Educação para a comunidade
+                    Mano Empreendedor & Educação para a comunidade
                 </Text>
             </MotionBox>
 

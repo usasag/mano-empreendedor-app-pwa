@@ -100,6 +100,9 @@ export default function ResourcesPage() {
                                 <NativeSelectField
                                     placeholder="Todas as categorias"
                                     value={categoryFilter}
+                                    paddingX={3}
+                                    paddingY={1}
+                                    borderRadius="lg"
                                     onChange={(e) => setCategoryFilter(e.currentTarget.value)}
                                     items={RESOURCE_CATEGORIES}
                                 />

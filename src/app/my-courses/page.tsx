@@ -88,7 +88,7 @@ export default function MyCoursesPage() {
     const [editingCourse, setEditingCourse] = useState<Course | null>(null);
     const [editTitle, setEditTitle] = useState("");
     const [editDescription, setEditDescription] = useState("");
-    const [editLevel, setEditLevel] = useState<CourseLevel>("beginner");
+    const [editLevel, setEditLevel] = useState<CourseLevel>("Iniciante");
     const [editTags, setEditTags] = useState("");
     const [editCoverImage, setEditCoverImage] = useState("");
     const [saving, setSaving] = useState(false);
@@ -440,9 +440,9 @@ export default function MyCoursesPage() {
                                         fontSize: "14px",
                                     }}
                                 >
-                                    <option value="beginner">Iniciante</option>
-                                    <option value="intermediate">Intermediário</option>
-                                    <option value="advanced">Avançado</option>
+                                    <option value="Iniciante">Iniciante</option>
+                                    <option value="Intermediário">Intermediário</option>
+                                    <option value="Avançado">Avançado</option>
                                 </select>
                             </Box>
 
@@ -484,6 +484,7 @@ export default function MyCoursesPage() {
                                     onClick={handleSaveEdit}
                                     loading={saving}
                                     loadingText="Salvando..."
+                                    padding={4}
                                 >
                                     Atualizar
                                 </Button>

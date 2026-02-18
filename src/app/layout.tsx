@@ -5,9 +5,9 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Casa da União — Marketplace & Cursos",
+  title: "Casa da União — Mano Empreendedor & Cursos",
   description:
-    "Plataforma de empreendedorismo e educação para comunidade. Marketplace regionalizado e cursos online.",
+    "Plataforma de empreendedorismo e educação para comunidade. Mano Empreendedor regionalizado e cursos online.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     title: "Casa da União",
-    description: "Marketplace e cursos para empreendedores",
+    description: "Mano Empreendedor e cursos para empreendedores",
     siteName: "Casa da União",
     locale: "pt_BR",
   },

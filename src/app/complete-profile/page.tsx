@@ -63,8 +63,16 @@ export default function CompleteProfilePage() {
                 nucleo_local: nucleo,
                 interests: selectedInterests,
             });
-            toaster.success({ title: "Perfil completo!" });
-            router.push("/");
+            if (selectedInterests.includes("vendedor")) {
+                toaster.success({
+                    title: "Perfil completo!",
+                    description: "Vamos cadastrar sua loja.",
+                });
+                router.push("/my-store");
+            } else {
+                toaster.success({ title: "Perfil completo!" });
+                router.push("/");
+            }
         } catch {
             toaster.error({
                 title: "Erro ao completar perfil",

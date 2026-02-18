@@ -4,6 +4,8 @@ import { Box } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
+import { FloatingCart } from "./FloatingCart";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -22,6 +24,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
         <>
             <Sidebar />
+            <TopBar />
+            <FloatingCart />
             <Box
                 as="main"
                 ml={{ base: 0, md: "240px" }}

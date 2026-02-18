@@ -7,6 +7,10 @@
  * Prerequisites:
  *   - Set up .env.local with Firebase Admin credentials
  *   - Internet connection (downloads placeholder images from picsum.photos)
+ * 
+ * Behavior:
+ *   - Wipes stores, courses, and products collections
+ *   - Merges seed users with existing users (preserves roles like admin)
  */
 
 import { config as loadEnv } from 'dotenv';
@@ -181,7 +185,8 @@ async function wipeDatabase() {
     
     // Include legacy top-level 'products' collection to prevent orphaned docs
     // from breaking collectionGroup queries (which match both subcollections and top-level)
-    const collections = ['users', 'stores', 'courses', 'products'];
+    // Note: 'users' is NOT included to preserve existing user accounts and roles
+    const collections = ['stores', 'courses', 'products'];
     
     for (const col of collections) {
         const snapshot = await adminDb.collection(col).get();
@@ -232,88 +237,138 @@ function nextSeed(): number {
 const ownerRefs: Record<string, OwnerRef> = {};
 
 async function seedUsers() {
-    console.log('📝 Seeding users...');
+    console.log('📝 Seeding users (merging with existing)...');
     
     const users = [
         {
             uid: 'user_1',
             email: 'maria.silva@example.com',
             displayName: 'Maria Silva',
-            role: 'vendor' as UserRole,
+            role: 'vendedor' as UserRole,
             region: '1ª Região',
             nucleo_local: 'Estrela Brilhante',
             badges: ['Vendedor Verificado', 'Membro Ativo'],
-            interests: ['seller'] as string[],
+            interests: ['vendedor'] as string[],
         },
         {
             uid: 'user_2',
             email: 'joao.santos@example.com',
             displayName: 'João Santos',
-            role: 'vendor' as UserRole,
+            role: 'vendedor' as UserRole,
             region: '2ª Região',
             nucleo_local: 'Fortaleza',
             badges: ['Vendedor Verificado'],
-            interests: ['seller'] as string[],
+            interests: ['vendedor'] as string[],
         },
         {
             uid: 'user_3',
             email: 'ana.costa@example.com',
             displayName: 'Ana Costa',
-            role: 'instructor' as UserRole,
+            role: 'instrutor' as UserRole,
             region: '3ª Região',
             nucleo_local: 'Fortaleza do Mestre',
             badges: ['Instrutor Certificado', 'Mentor Experiente'],
-            interests: ['instructor'] as string[],
+            interests: ['instrutor'] as string[],
         },
         {
             uid: 'user_4',
             email: 'carlos.oliveira@example.com',
             displayName: 'Carlos Oliveira',
-            role: 'vendor' as UserRole,
+            role: 'vendedor' as UserRole,
             region: '4ª Região',
             nucleo_local: 'Linha de Tucunacá',
             badges: ['Vendedor Verificado', 'Produtos Sustentáveis'],
-            interests: ['seller', 'buyer'] as string[],
+            interests: ['vendedor', 'comprador'] as string[],
         },
         {
             uid: 'user_5',
             email: 'lucia.ferreira@example.com',
             displayName: 'Lúcia Ferreira',
-            role: 'vendor' as UserRole,
+            role: 'vendedor' as UserRole,
             region: '5ª Região',
             nucleo_local: 'Flor Divina',
             badges: ['Vendedor Verificado', 'Destaque Regional'],
-            interests: ['seller'] as string[],
+            interests: ['vendedor'] as string[],
         },
         {
             uid: 'user_6',
             email: 'roberto.alves@example.com',
             displayName: 'Roberto Alves',
-            role: 'member' as UserRole,
+            role: 'membro' as UserRole,
             region: '1ª Região',
             nucleo_local: 'Estrela Brilhante',
             badges: [],
-            interests: ['buyer'] as string[],
+            interests: ['comprador'] as string[],
         },
         {
             uid: 'user_7',
             email: 'fernanda.lima@example.com',
             displayName: 'Fernanda Lima',
-            role: 'instructor' as UserRole,
+            role: 'instrutor' as UserRole,
             region: '1ª Região',
             nucleo_local: 'Fortaleza',
             badges: ['Instrutor Certificado', 'Especialista em Marketing'],
-            interests: ['instructor', 'seller'] as string[],
+            interests: ['instrutor', 'vendedor'] as string[],
         },
         {
             uid: 'user_8',
             email: 'pedro.souza@example.com',
             displayName: 'Pedro Souza',
-            role: 'vendor' as UserRole,
+            role: 'vendedor' as UserRole,
             region: '3ª Região',
             nucleo_local: 'Flor Divina',
             badges: ['Vendedor Verificado', 'Produto Local'],
-            interests: ['seller'] as string[],
+            interests: ['vendedor'] as string[],
+        },
+        {
+            uid: 'user_9',
+            email: 'camila.rocha@example.com',
+            displayName: 'Camila Rocha',
+            role: 'vendedor' as UserRole,
+            region: '6ª Região',
+            nucleo_local: 'Rei Salomão',
+            badges: ['Vendedor Verificado'],
+            interests: ['vendedor'] as string[],
+        },
+        {
+            uid: 'user_10',
+            email: 'marcos.pereira@example.com',
+            displayName: 'Marcos Pereira',
+            role: 'vendedor' as UserRole,
+            region: '7ª Região',
+            nucleo_local: 'Mestre Irineu',
+            badges: ['Vendedor Verificado', 'Produto Artesanal'],
+            interests: ['vendedor', 'comprador'] as string[],
+        },
+        {
+            uid: 'user_11',
+            email: 'patricia.mendes@example.com',
+            displayName: 'Patrícia Mendes',
+            role: 'vendedor' as UserRole,
+            region: '8ª Região',
+            nucleo_local: 'Estrela da Manhã',
+            badges: ['Vendedor Verificado', 'Destaque Regional'],
+            interests: ['vendedor'] as string[],
+        },
+        {
+            uid: 'user_12',
+            email: 'rafael.nunes@example.com',
+            displayName: 'Rafael Nunes',
+            role: 'vendedor' as UserRole,
+            region: '9ª Região',
+            nucleo_local: 'São José',
+            badges: ['Vendedor Verificado'],
+            interests: ['vendedor'] as string[],
+        },
+        {
+            uid: 'user_13',
+            email: 'isabela.martins@example.com',
+            displayName: 'Isabela Martins',
+            role: 'vendedor' as UserRole,
+            region: '10ª Região',
+            nucleo_local: 'Príncipe Espadarte',
+            badges: ['Vendedor Verificado', 'Membro Ativo'],
+            interests: ['vendedor', 'comprador'] as string[],
         },
     ];
 
@@ -341,10 +396,10 @@ async function seedUsers() {
             photoURL,
             createdAt: new Date(),
             updatedAt: new Date(),
-        });
+        }, { merge: true });
     }
     
-    console.log(`✅ Created ${users.length} users with profile photos`);
+    console.log(`✅ Upserted ${users.length} users with profile photos`);
 }
 
 async function seedStores() {
@@ -416,6 +471,61 @@ async function seedStores() {
             rating_avg: 0,
             rating_count: 0,
             categories: ['Serviços'],
+        },
+        {
+            id: 'store_7',
+            name: 'Cosméticos Naturais da Camila',
+            description: 'Produtos de beleza artesanais feitos com ingredientes naturais e orgânicos. Sabonetes, óleos essenciais, cremes e mais.',
+            ownerId: 'user_9',
+            region: '6ª Região',
+            status: 'approved' as StoreStatus,
+            rating_avg: 4.9,
+            rating_count: 31,
+            categories: ['Saúde', 'Artesanato', 'Alimentos'],
+        },
+        {
+            id: 'store_8',
+            name: 'Marcenaria & Decoração Pereira',
+            description: 'Móveis rústicos e peças decorativas em madeira de reflorestamento. Trabalho artesanal com acabamento premium.',
+            ownerId: 'user_10',
+            region: '7ª Região',
+            status: 'approved' as StoreStatus,
+            rating_avg: 4.7,
+            rating_count: 22,
+            categories: ['Artesanato', 'Serviços'],
+        },
+        {
+            id: 'store_9',
+            name: 'Ateliê Patrícia Mendes – Bordados e Tecidos Artesanais',
+            description: 'Roupas sob medida, bordados à mão e tecidos exclusivos. Moda autoral com identidade brasileira.',
+            ownerId: 'user_11',
+            region: '8ª Região',
+            status: 'approved' as StoreStatus,
+            rating_avg: 4.8,
+            rating_count: 17,
+            categories: ['Vestuário', 'Artesanato', 'Educação'],
+        },
+        {
+            id: 'store_10',
+            name: 'Tech Soluções Comunitárias',
+            description: 'Serviços de tecnologia acessíveis para pequenos empreendedores. Sites, lojas virtuais e suporte técnico.',
+            ownerId: 'user_12',
+            region: '9ª Região',
+            status: 'approved' as StoreStatus,
+            rating_avg: 4.4,
+            rating_count: 9,
+            categories: ['Tecnologia', 'Serviços', 'Educação'],
+        },
+        {
+            id: 'store_11',
+            name: 'Ervas & Temperos da Isabela',
+            description: 'Temperos frescos e ervas medicinais cultivados de forma sustentável. Chás, especiarias e kits de cultivo.',
+            ownerId: 'user_13',
+            region: '10ª Região',
+            status: 'approved' as StoreStatus,
+            rating_avg: 4.6,
+            rating_count: 14,
+            categories: ['Alimentos', 'Saúde'],
         },
     ];
 
@@ -606,6 +716,167 @@ async function seedProducts() {
             status: 'approved' as StoreStatus,
             imageCount: 1,
         },
+        // Store 7 - Cosméticos Naturais da Camila
+        {
+            id: 'product_13',
+            storeId: 'store_7',
+            storeName: 'Cosméticos Naturais da Camila',
+            region: '6ª Região',
+            title: 'Kit sabonetes artesanais (5 unidades)',
+            description: 'Sabonetes feitos à mão com óleos essenciais e ingredientes naturais. Aromas: lavanda, capim-limão, hortelã, camomila e alecrim.',
+            price: 65.00,
+            tags: ['cosméticos', 'sabonete', 'natural', 'artesanal'],
+            is_featured: true,
+            status: 'approved' as StoreStatus,
+            imageCount: 2,
+        },
+        {
+            id: 'product_14',
+            storeId: 'store_7',
+            storeName: 'Cosméticos Naturais da Camila',
+            region: '6ª Região',
+            title: 'Óleo essencial de lavanda 10ml',
+            description: 'Óleo essencial puro de lavanda, ideal para aromaterapia e cuidados com a pele.',
+            price: 38.00,
+            tags: ['cosméticos', 'óleo essencial', 'aromaterapia', 'natural'],
+            is_featured: false,
+            status: 'approved' as StoreStatus,
+            imageCount: 1,
+        },
+        {
+            id: 'product_15',
+            storeId: 'store_7',
+            storeName: 'Cosméticos Naturais da Camila',
+            region: '6ª Região',
+            title: 'Creme hidratante corporal 200g',
+            description: 'Creme hidratante com manteiga de karité e óleo de coco. Pele macia e nutrida.',
+            price: 52.00,
+            tags: ['cosméticos', 'hidratante', 'natural', 'pele'],
+            is_featured: true,
+            status: 'approved' as StoreStatus,
+            imageCount: 1,
+        },
+        // Store 8 - Marcenaria & Decoração Pereira
+        {
+            id: 'product_16',
+            storeId: 'store_8',
+            storeName: 'Marcenaria & Decoração Pereira',
+            region: '7ª Região',
+            title: 'Tábua de corte em madeira nobre',
+            description: 'Tábua artesanal em madeira de reflorestamento com acabamento em óleo mineral. 40x25cm.',
+            price: 135.00,
+            tags: ['marcenaria', 'cozinha', 'madeira', 'artesanal'],
+            is_featured: true,
+            status: 'approved' as StoreStatus,
+            imageCount: 2,
+        },
+        {
+            id: 'product_17',
+            storeId: 'store_8',
+            storeName: 'Marcenaria & Decoração Pereira',
+            region: '7ª Região',
+            title: 'Prateleira flutuante rústica 60cm',
+            description: 'Prateleira de parede em madeira maciça com suportes ocultos. Estilo rústico.',
+            price: 89.00,
+            tags: ['marcenaria', 'decoração', 'madeira', 'prateleira'],
+            is_featured: false,
+            status: 'approved' as StoreStatus,
+            imageCount: 1,
+        },
+        // Store 9 - Ateliê Patrícia Mendes
+        {
+            id: 'product_18',
+            storeId: 'store_9',
+            storeName: 'Ateliê Patrícia Mendes – Bordados e Tecidos Artesanais',
+            region: '8ª Região',
+            title: 'Blusa bordada à mão (sob medida)',
+            description: 'Blusa em algodão com bordado artesanal exclusivo. Feita sob medida conforme suas preferências.',
+            price: 180.00,
+            tags: ['vestuário', 'bordado', 'sob medida', 'artesanal'],
+            is_featured: true,
+            status: 'approved' as StoreStatus,
+            imageCount: 2,
+        },
+        {
+            id: 'product_19',
+            storeId: 'store_9',
+            storeName: 'Ateliê Patrícia Mendes – Bordados e Tecidos Artesanais',
+            region: '8ª Região',
+            title: 'Kit bordado para iniciantes',
+            description: 'Kit completo com bastidor, linhas, agulhas e tecido estampado com guia de pontos. Ideal para quem quer aprender.',
+            price: 55.00,
+            tags: ['bordado', 'kit', 'educação', 'artesanato'],
+            is_featured: false,
+            status: 'approved' as StoreStatus,
+            imageCount: 1,
+        },
+        // Store 10 - Tech Soluções Comunitárias
+        {
+            id: 'product_20',
+            storeId: 'store_10',
+            storeName: 'Tech Soluções Comunitárias',
+            region: '9ª Região',
+            title: 'Criação de site profissional',
+            description: 'Site responsivo com até 5 páginas, domínio próprio e hospedagem inclusa por 1 ano. Ideal para pequenos negócios.',
+            price: 350.00,
+            tags: ['tecnologia', 'site', 'web', 'serviço'],
+            is_featured: true,
+            status: 'approved' as StoreStatus,
+            imageCount: 1,
+        },
+        {
+            id: 'product_21',
+            storeId: 'store_10',
+            storeName: 'Tech Soluções Comunitárias',
+            region: '9ª Região',
+            title: 'Consultoria digital para empreendedores',
+            description: 'Sessão de 2 horas para orientar sua presença digital: redes sociais, Google Meu Negócio, WhatsApp Business.',
+            price: 120.00,
+            tags: ['tecnologia', 'consultoria', 'digital', 'marketing'],
+            is_featured: false,
+            status: 'approved' as StoreStatus,
+            imageCount: 1,
+        },
+        // Store 11 - Ervas & Temperos da Isabela
+        {
+            id: 'product_22',
+            storeId: 'store_11',
+            storeName: 'Ervas & Temperos da Isabela',
+            region: '10ª Região',
+            title: 'Kit de temperos frescos (6 potes)',
+            description: 'Potes com manjericão, alecrim, tomilho, orégano, salsinha e cebolinha desidratados. Sem conservantes.',
+            price: 48.00,
+            tags: ['alimentos', 'tempero', 'ervas', 'natural'],
+            is_featured: true,
+            status: 'approved' as StoreStatus,
+            imageCount: 2,
+        },
+        {
+            id: 'product_23',
+            storeId: 'store_11',
+            storeName: 'Ervas & Temperos da Isabela',
+            region: '10ª Região',
+            title: 'Chá de camomila artesanal 50g',
+            description: 'Camomila colhida à mão e seca naturalmente. Sabor puro e aroma intenso.',
+            price: 18.00,
+            tags: ['alimentos', 'chá', 'ervas', 'saúde'],
+            is_featured: false,
+            status: 'approved' as StoreStatus,
+            imageCount: 1,
+        },
+        {
+            id: 'product_24',
+            storeId: 'store_11',
+            storeName: 'Ervas & Temperos da Isabela',
+            region: '10ª Região',
+            title: 'Kit de cultivo de ervas em casa',
+            description: 'Kit com vasinhos, terra adubada e sementes de 4 ervas para cultivar em casa. Acompanha manual ilustrado.',
+            price: 62.00,
+            tags: ['alimentos', 'cultivo', 'sustentável', 'ervas'],
+            is_featured: true,
+            status: 'approved' as StoreStatus,
+            imageCount: 2,
+        },
     ];
 
     console.log('   📸 Uploading product images...');
@@ -650,7 +921,7 @@ async function seedCourses() {
             description: 'Aprenda a controlar as finanças do seu negócio de forma simples e eficaz. Conceitos básicos, fluxo de caixa e mais!',
             modules: [],
             status: 'approved' as CourseStatus,
-            level: 'beginner' as CourseLevel,
+            level: 'Iniciante' as CourseLevel,
             tags: ['gestão', 'finanças', 'negócios'],
             enrollmentCount: 142,
             rating_avg: 4.8,
@@ -662,7 +933,7 @@ async function seedCourses() {
             description: 'Descubra como divulgar seu negócio nas redes sociais e conquistar mais clientes',
             modules: [],
             status: 'approved' as CourseStatus,
-            level: 'beginner' as CourseLevel,
+            level: 'Iniciante' as CourseLevel,
             tags: ['marketing', 'digital', 'redes sociais'],
             enrollmentCount: 238,
             rating_avg: 4.9,
@@ -674,7 +945,7 @@ async function seedCourses() {
             description: 'Tire fotos profissionais dos seus produtos usando apenas o celular. Aprenda técnicas de iluminação e composição.',
             modules: [],
             status: 'approved' as CourseStatus,
-            level: 'beginner' as CourseLevel,
+            level: 'Iniciante' as CourseLevel,
             tags: ['fotografia', 'marketing', 'produtos'],
             enrollmentCount: 187,
             rating_avg: 4.7,
@@ -686,7 +957,7 @@ async function seedCourses() {
             description: 'Como calcular o preço dos seus produtos de forma justa e lucrativa',
             modules: [],
             status: 'approved' as CourseStatus,
-            level: 'intermediate' as CourseLevel,
+            level: 'Intermediário' as CourseLevel,
             tags: ['gestão', 'finanças', 'vendas'],
             enrollmentCount: 95,
             rating_avg: 4.6,
@@ -698,7 +969,7 @@ async function seedCourses() {
             description: 'Técnicas comprovadas para vender mais pela internet e fidelizar clientes',
             modules: [],
             status: 'approved' as CourseStatus,
-            level: 'intermediate' as CourseLevel,
+            level: 'Intermediário' as CourseLevel,
             tags: ['vendas', 'online', 'estratégia'],
             enrollmentCount: 156,
             rating_avg: 4.8,
@@ -710,7 +981,7 @@ async function seedCourses() {
             description: 'Como encantar seus clientes e transformá-los em promotores do seu negócio',
             modules: [],
             status: 'approved' as CourseStatus,
-            level: 'beginner' as CourseLevel,
+            level: 'Iniciante' as CourseLevel,
             tags: ['atendimento', 'cliente', 'vendas'],
             enrollmentCount: 203,
             rating_avg: 4.9,
@@ -722,7 +993,7 @@ async function seedCourses() {
             description: 'Aprenda a criar embalagens atrativas que valorizam seus produtos',
             modules: [],
             status: 'pending' as CourseStatus,
-            level: 'beginner' as CourseLevel,
+            level: 'Iniciante' as CourseLevel,
             tags: ['design', 'embalagem', 'produtos'],
             enrollmentCount: 0,
             rating_avg: 0,
@@ -984,9 +1255,9 @@ async function main() {
         
         console.log('\n✨ Seed completed successfully!');
         console.log('\n📊 Summary:');
-        console.log('   - 8 users (with profile photos)');
-        console.log('   - 6 stores (with logos and covers)');
-        console.log('   - 12 products (with 1-2 images each)');
+        console.log('   - Users merged (existing roles preserved)');
+        console.log('   - 11 stores (with logos and covers)');
+        console.log('   - 24 products (with 1-2 images each)');
         console.log('   - 7 courses (with cover images)');
         console.log('   - 4 course modules with lessons');
         console.log('   - 7 enrollments');

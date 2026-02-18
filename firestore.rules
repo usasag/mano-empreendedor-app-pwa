@@ -48,7 +48,9 @@ service cloud.firestore {
       // Anyone can read stores (public marketplace)
       allow read: if true;
 
-      // Authenticated users can create stores — must set status to pending_registration
+      // Authenticated users can apply for a new store.
+      // Must set ownerId to their own uid and status to pending_registration.
+      // A single user may own multiple stores.
       allow create: if isAuthenticated()
                     && request.resource.data.ownerId == request.auth.uid
                     && request.resource.data.status == 'pending_registration';

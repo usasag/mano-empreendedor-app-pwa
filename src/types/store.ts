@@ -1,4 +1,4 @@
-import type { OwnerRef } from "./user";
+import type { OwnerRef, UDVRegion } from "./user";
 
 export type StoreStatus =
     | "pending_registration"
@@ -14,7 +14,7 @@ export interface Store {
     owner: OwnerRef;
     name: string;
     description: string;
-    region: string;
+    region: UDVRegion | "";
     whatsappPhone: string;
     status: StoreStatus;
     rating_avg: number;
@@ -33,7 +33,7 @@ export interface Product {
     id: string;
     storeId: string;
     storeName: string;
-    region: string;
+    region: UDVRegion | "";
     title: string;
     description: string;
     price: number;

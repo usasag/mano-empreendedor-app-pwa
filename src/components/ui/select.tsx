@@ -55,7 +55,7 @@ export const SelectContent = React.forwardRef<
   return (
     <Portal disabled={!portalled} container={portalRef}>
       <ChakraSelect.Positioner>
-        <ChakraSelect.Content {...rest} ref={ref} />
+        <ChakraSelect.Content py="1" ref={ref} {...rest} />
       </ChakraSelect.Positioner>
     </Portal>
   )

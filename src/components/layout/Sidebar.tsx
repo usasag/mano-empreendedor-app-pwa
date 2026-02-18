@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, Text, Icon } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, Image } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -18,10 +18,11 @@ import {
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
 import { useEffect, useState } from "react";
+import { ColorModeButton } from "@/components/ui/color-mode";
 
 const mainNavItems = [
     { label: "Inicio", href: "/", icon: LuHouse },
-    { label: "Marketplace", href: "/marketplace", icon: LuStore },
+    { label: "Mano Empreendedor", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Recursos", href: "/resources", icon: LuFileText },
@@ -30,7 +31,7 @@ const mainNavItems = [
 ];
 
 const sellerNavItems = [
-    { label: "Minha Loja", href: "/my-store", icon: LuStore },
+    { label: "Minhas Lojas", href: "/my-store", icon: LuStore },
 ];
 
 const instructorNavItems = [
@@ -53,9 +54,9 @@ export function Sidebar() {
 
     const cartCount = mounted ? getItemCount() : 0;
     const role = mounted ? profile?.role : null;
-    const showSeller = role === "vendor" || role === "admin";
-    const showInstructor = role === "instructor" || role === "admin";
-    const showAdmin = role === "admin";
+    const showSeller = role === "vendedor" || role === "administrador" || (mounted && profile?.interests?.includes("vendedor"));
+    const showInstructor = role === "instrutor" || role === "administrador";
+    const showAdmin = role === "administrador";
 
     return (
         <Box
@@ -76,14 +77,22 @@ export function Sidebar() {
             zIndex="sticky"
         >
             {/* Logo / Brand */}
-            <Box px="12px" mb="32px">
-                <Text fontSize="xl" fontWeight="800" color="brand.primary">
-                    Casa da Uniao
+            <Flex direction="column" align="center" px="12px" mb="32px">
+                <Image
+                    src="/casa_da_uniao_logo.png"
+                    alt="Casa da União"
+                    w="120px"
+                    h="auto"
+                    objectFit="contain"
+                    mb="8px"
+                />
+                <Text fontSize="lg" fontWeight="800" color="brand.primary">
+                    Casa da União
                 </Text>
                 <Text fontSize="xs" color="fg.muted" mt="2px">
-                    Empreendedorismo & Educacao
+                    Empreendedorismo & Educação
                 </Text>
-            </Box>
+            </Flex>
 
             {/* Main Nav Items */}
             <Flex direction="column" gap="4px" flex="1">
@@ -128,6 +137,7 @@ export function Sidebar() {
                         fontSize="sm"
                         transition="all 0.15s"
                         _hover={{ bg: pathname === "/cart" ? "brand.primary/15" : "bg.panel" }}
+                        opacity={cartCount === 0 ? 0.4 : 1}
                     >
                         <Box position="relative">
                             <Icon as={LuShoppingCart} boxSize="20px" aria-hidden="true" />
@@ -252,6 +262,22 @@ export function Sidebar() {
                         })}
                     </>
                 )}
+            </Flex>
+
+            {/* Dark/Light Mode Toggle */}
+            <Flex
+                align="center"
+                justify="space-between"
+                px="12px"
+                py="12px"
+                borderTop="1px solid"
+                borderColor="border.default"
+                mt="8px"
+            >
+                <Text fontSize="sm" fontWeight="500" color="fg.default">
+                    Modo escuro
+                </Text>
+                <ColorModeButton />
             </Flex>
         </Box>
     );

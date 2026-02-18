@@ -116,7 +116,7 @@ export default function MyRequestsPage() {
     return (
         <Box py="8" minH="100vh" bg="bg.canvas">
             <Container maxW="container.xl">
-                <Heading size="2xl" mb="8" color="brand.primary">
+                <Heading size="2xl" mb="8" color="brand.primary" padding={3} borderRadius="lg">
                     Minhas Solicitações
                 </Heading>
 

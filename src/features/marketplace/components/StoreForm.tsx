@@ -18,7 +18,7 @@ import { LuPhone } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { createStore, updateStore } from "../services";
 import { Store } from "@/types/store";
-import type { OwnerRef } from "@/types/user";
+import type { OwnerRef, UDVRegion } from "@/types/user";
 import { ImageUpload } from "./ImageUpload";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -80,7 +80,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
             const storeData = {
                 name: data.name,
                 description: data.description,
-                region: data.region,
+                region: data.region as UDVRegion,
                 categories: [data.categories],
                 whatsappPhone: data.whatsappPhone.replace(/\D/g, ""),
                 logoImage: logoUrl,

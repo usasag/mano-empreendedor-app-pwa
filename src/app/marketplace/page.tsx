@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Box, Flex, Text, Icon, Input, SimpleGrid, Spinner } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, Input, SimpleGrid, Spinner, Image } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
     LuStore,
@@ -50,7 +50,7 @@ export default function MarketplacePage() {
     }, [searchInput, regionFilter, categoryFilter, fetchMarketData, setSearchFilter]);
 
     return (
-        <Box as="main" aria-label="Marketplace">
+        <Box as="main" aria-label="Mano Empreendedor">
             {/* Header */}
             <MotionBox
                 initial={{ opacity: 0 }}
@@ -64,14 +64,24 @@ export default function MarketplacePage() {
                 position="relative"
             >
                 <Flex justify="space-between" align="center" mb="16px">
-                    <Box>
-                        <Text as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900">
-                            Marketplace
-                        </Text>
-                        <Text fontSize="sm" opacity={0.85}>
-                            Explore produtos e lojas da comunidade
-                        </Text>
-                    </Box>
+                    <Flex align="center" gap="12px">
+                        <Image
+                            src="https://placehold.co/80x80/2563EB/white?text=ME"
+                            alt="Mano Empreendedor"
+                            w="48px"
+                            h="48px"
+                            borderRadius="12px"
+                            objectFit="contain"
+                        />
+                        <Box>
+                            <Text as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900">
+                                Mano Empreendedor
+                            </Text>
+                            <Text fontSize="sm" opacity={0.85}>
+                                Explore produtos e lojas da comunidade
+                            </Text>
+                        </Box>
+                    </Flex>
                     <Link href="/cart">
                         <Box position="relative" p="8px" borderRadius="12px" bg="rgba(255,255,255,0.15)" cursor="pointer">
                             <Icon as={LuShoppingCart} boxSize="24px" />
@@ -121,7 +131,7 @@ export default function MarketplacePage() {
             </MotionBox>
 
             {/* Filters */}
-            <Box px={{ base: "16px", md: "0" }} mt="-24px" position="relative" zIndex={1}>
+            <Box px={{ base: "16px", md: "16px" }} mt="-24px" position="relative" zIndex={1}>
                 <Box bg="bg.surface" borderRadius="20px" p="16px" boxShadow="card">
                     <Flex gap="12px" direction={{ base: "column", md: "row" }}>
                         <Box flex="1">
@@ -129,6 +139,9 @@ export default function MarketplacePage() {
                                 <NativeSelectField
                                     placeholder="Todas as Regiões"
                                     value={regionFilter}
+                                    paddingX={3}
+                                    paddingY={1}
+                                    borderRadius="lg"
                                     onChange={(e) => setRegionFilter(e.target.value)}
                                     items={REGIONS}
                                 />
@@ -139,6 +152,9 @@ export default function MarketplacePage() {
                                 <NativeSelectField
                                     placeholder="Todas as Categorias"
                                     value={categoryFilter}
+                                    paddingX={3}
+                                    paddingY={1}
+                                    borderRadius="lg"
                                     onChange={(e) => setCategoryFilter(e.target.value)}
                                     items={CATEGORIES}
                                 />
@@ -149,12 +165,13 @@ export default function MarketplacePage() {
             </Box>
 
             {/* Tab Selector */}
-            <Box px={{ base: "16px", md: "0" }} mt="20px">
-                <Flex gap="0" bg="bg.panel" borderRadius="14px" p="4px">
+            <Box px={{ base: "16px", md: "16px" }} mt="20px">
+                <Flex gap="2" bg="bg.panel" borderRadius="12px" p="8px">
                     <Box
                         as="button"
                         flex="1"
-                        py="10px"
+                        px="8px"
+                        py="8px"
                         borderRadius="12px"
                         bg={activeTab === "products" ? "bg.surface" : "transparent"}
                         boxShadow={activeTab === "products" ? "sm" : "none"}
@@ -170,7 +187,8 @@ export default function MarketplacePage() {
                     <Box
                         as="button"
                         flex="1"
-                        py="10px"
+                        px="8px"
+                        py="8px"
                         borderRadius="12px"
                         bg={activeTab === "stores" ? "bg.surface" : "transparent"}
                         boxShadow={activeTab === "stores" ? "sm" : "none"}
@@ -187,7 +205,7 @@ export default function MarketplacePage() {
             </Box>
 
             {/* Content */}
-            <Box px={{ base: "16px", md: "0" }} mt="20px" pb="32px">
+            <Box px={{ base: "16px", md: "16px" }} mt="20px" pb="32px">
                 {loadingMarket ? (
                     <Flex justify="center" py="60px">
                         <Spinner size="xl" color="brand.primary" />

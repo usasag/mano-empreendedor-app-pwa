@@ -4,6 +4,7 @@ import {
     doc,
     getDoc,
     getDocs,
+    getCountFromServer,
     query,
     where,
     orderBy,
@@ -84,7 +85,7 @@ export const registerCourse = async (
         description: "",
         modules: [],
         status: "pending_registration" as CourseStatus,
-        level: "beginner" as const,
+        level: "Iniciante" as const,
         tags: [],
         enrollmentCount: 0,
         rating_avg: 0,
@@ -226,4 +227,15 @@ export const getUserEnrollments = async (userId: string): Promise<Enrollment[]> 
         id: docSnap.id,
         ...docSnap.data(),
     })) as Enrollment[];
+};
+
+// --- Count Services ---
+
+export const getApprovedCourseCount = async (): Promise<number> => {
+    const q = query(
+        collection(db, COURSES_COLLECTION),
+        where("status", "==", "approved")
+    );
+    const snapshot = await getCountFromServer(q);
+    return snapshot.data().count;
 };

@@ -15,7 +15,7 @@ export const MenuContent = React.forwardRef<HTMLDivElement, MenuContentProps>(
     return (
       <Portal disabled={!portalled} container={portalRef}>
         <ChakraMenu.Positioner>
-          <ChakraMenu.Content ref={ref} {...rest} />
+          <ChakraMenu.Content py="1" ref={ref} {...rest} />
         </ChakraMenu.Positioner>
       </Portal>
     )

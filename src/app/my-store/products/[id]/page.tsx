@@ -18,24 +18,26 @@ export default function EditProductPage() {
     const params = useParams();
     const id = params?.id as string;
     const { user, loading: authLoading } = useAuthStore();
-    const { userStore, loadingUserStore, fetchUserStore } = useMarketplaceStore();
+    const { userStores, selectedStoreId, loadingUserStores, fetchUserStores } = useMarketplaceStore();
     const router = useRouter();
     const [product, setProduct] = useState<Product | null>(null);
     const [loadingProduct, setLoadingProduct] = useState(true);
 
+    const selectedStore = userStores.find((s) => s.id === selectedStoreId);
+
     useEffect(() => {
         if (!authLoading && !user) {
             router.push("/login");
-        } else if (user && !userStore) {
-            fetchUserStore(user.uid);
+        } else if (user && userStores.length === 0) {
+            fetchUserStores(user.uid);
         }
-    }, [user, authLoading, userStore, fetchUserStore, router]);
+    }, [user, authLoading, userStores.length, fetchUserStores, router]);
 
     useEffect(() => {
         const loadProduct = async () => {
-            if (!id || !userStore) return;
+            if (!id || !selectedStore) return;
             try {
-                const data = await getProduct(userStore.id, id);
+                const data = await getProduct(selectedStore.id, id);
                 setProduct(data);
             } catch (error) {
                 log.error("Failed to load product:", error);
@@ -43,12 +45,12 @@ export default function EditProductPage() {
                 setLoadingProduct(false);
             }
         };
-        if (id && userStore) {
+        if (id && selectedStore) {
             loadProduct();
         }
-    }, [id, userStore]);
+    }, [id, selectedStore]);
 
-    if (authLoading || loadingUserStore || loadingProduct) {
+    if (authLoading || loadingUserStores || loadingProduct) {
         return (
             <Flex h="100vh" align="center" justify="center">
                 <Spinner size="xl" color="brand.primary" />
@@ -56,7 +58,7 @@ export default function EditProductPage() {
         );
     }
 
-    if (!userStore || !product) {
+    if (!selectedStore || !product) {
         return (
             <Container py={8}>
                 <Text>Produto não encontrado ou você não tem permissão para editá-lo.</Text>
@@ -65,7 +67,7 @@ export default function EditProductPage() {
     }
 
     // Verify ownership (simplified check)
-    if (product.storeId !== userStore.id) {
+    if (product.storeId !== selectedStore.id) {
         return (
             <Container py={8}>
                 <Text>Você não tem permissão para editar este produto.</Text>
@@ -88,9 +90,9 @@ export default function EditProductPage() {
 
             <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="sm">
                 <ProductForm
-                    storeId={userStore.id}
-                    storeName={userStore.name}
-                    region={userStore.region}
+                    storeId={selectedStore.id}
+                    storeName={selectedStore.name}
+                    region={selectedStore.region}
                     initialData={product}
                 />
             </Box>

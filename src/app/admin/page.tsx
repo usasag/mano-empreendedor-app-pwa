@@ -106,7 +106,7 @@ const productStatusColors: Record<string, string> = {
 type AdminTab = "registrations" | "reviews" | "products" | "users";
 
 export default function AdminPage() {
-    const { loading, initialized, profile } = useRequireRole(["admin"]);
+    const { loading, initialized, profile } = useRequireRole(["administrador"]);
     const [activeTab, setActiveTab] = useState<AdminTab>("registrations");
     const [stores, setStores] = useState<Store[]>([]);
     const [courses, setCourses] = useState<Course[]>([]);
@@ -126,7 +126,7 @@ export default function AdminPage() {
     const [loadingMoreUsers, setLoadingMoreUsers] = useState(false);
 
     useEffect(() => {
-        if (initialized && !loading && profile?.role === "admin") {
+        if (initialized && !loading && profile?.role === "administrador") {
             loadData();
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -295,7 +295,7 @@ export default function AdminPage() {
     const tabs: { key: AdminTab; label: string; icon: any; count: number; pending: number }[] = [
         { key: "registrations", label: "Solicitacoes", icon: LuClock, count: registrations.length, pending: registrations.length },
         { key: "reviews", label: "Revisoes", icon: LuEye, count: reviews.length, pending: reviews.length },
-        { key: "products", label: "Produtos", icon: LuStore, count: products.length, pending: products.filter((p) => p.status === "pending").length },
+        { key: "products", label: "Produtos", icon: LuStore, count: products.length, pending: 0 },
         { key: "users", label: "Usuarios", icon: LuUsers, count: users.length, pending: 0 },
     ];
 
@@ -427,7 +427,7 @@ export default function AdminPage() {
                             bg="bg.surface"
                         />
                     </Box>
-                    <Button variant="outline" size="sm" onClick={loadData} loading={loadingData}>
+                    <Button variant="outline" size="sm" padding={4} borderRadius="xl" onClick={loadData} loading={loadingData}>
                         Atualizar
                     </Button>
                 </Flex>
@@ -555,6 +555,8 @@ export default function AdminPage() {
                                                             size="sm"
                                                             bg="red.500"
                                                             color="white"
+                                                            borderRadius="xl"
+                                                            padding={2}
                                                             _hover={{ bg: "red.600" }}
                                                             onClick={() => {
                                                                 if (isStore) {
@@ -688,6 +690,7 @@ export default function AdminPage() {
                                                             size="sm"
                                                             bg="red.500"
                                                             color="white"
+                                                            padding={2}
                                                             _hover={{ bg: "red.600" }}
                                                             onClick={() => {
                                                                 if (isStore) {
@@ -748,6 +751,7 @@ export default function AdminPage() {
                                                         <Button
                                                             size="xs"
                                                             bg="red.500"
+                                                            padding={2}
                                                             color="white"
                                                             _hover={{ bg: "red.600" }}
                                                             onClick={() => handleProductStatus(product.storeId, product.id, "rejected")}
@@ -796,11 +800,11 @@ export default function AdminPage() {
                                                             fontSize: "12px",
                                                         }}
                                                     >
-                                                        <option value="member">Member</option>
-                                                        <option value="vendor">Vendor</option>
-                                                        <option value="instructor">Instructor</option>
-                                                        <option value="moderator">Moderator</option>
-                                                        <option value="admin">Admin</option>
+                                                        <option value="membro">Membro</option>
+                                                        <option value="vendedor">Vendedor</option>
+                                                        <option value="instrutor">Instrutor</option>
+                                                        <option value="moderador">Moderador</option>
+                                                        <option value="administrador">Administrador</option>
                                                     </select>
                                                 </Flex>
                                             </Flex>

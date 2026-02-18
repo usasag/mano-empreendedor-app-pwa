@@ -19,9 +19,9 @@ const fadeInUp = {
 };
 
 const LEVEL_OPTIONS = [
-    { value: "beginner", label: "Iniciante" },
-    { value: "intermediate", label: "Intermediário" },
-    { value: "advanced", label: "Avançado" },
+    { value: "Iniciante", label: "Iniciante" },
+    { value: "Intermediário", label: "Intermediário" },
+    { value: "Avançado", label: "Avançado" },
 ];
 
 export default function LearnPage() {
@@ -127,7 +127,7 @@ export default function LearnPage() {
                 </MotionBox>
             </Box>
 
-            <Box px={{ base: "16px", md: "0" }}>
+            <Box px={{ base: "16px", md: "16px" }}>
                 {/* Search & Filters Card */}
                 <Box
                     bg="bg.surface"
@@ -168,6 +168,9 @@ export default function LearnPage() {
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     placeholder="Todas as Categorias"
+                                    paddingX={3}
+                                    paddingY={1}
+                                    borderRadius="lg"
                                     value={categoryFilter}
                                     onChange={(e) => setCategoryFilter(e.target.value)}
                                     items={COURSE_CATEGORIES}
@@ -178,6 +181,9 @@ export default function LearnPage() {
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     placeholder="Todos os Níveis"
+                                    paddingX={3}
+                                    paddingY={1}
+                                    borderRadius="lg"
                                     value={levelFilter}
                                     onChange={(e) => setLevelFilter(e.target.value)}
                                     items={LEVEL_OPTIONS}
@@ -218,6 +224,13 @@ export default function LearnPage() {
                             color={activeTab === "all" ? "brand.secondary" : "fg.muted"}
                             fontWeight={activeTab === "all" ? "bold" : "medium"}
                             borderRadius="lg"
+                            paddingX={3}
+                            paddingY={1}
+                            marginRight={3}
+                            _hover={{
+                                bg: "brand.secondary/3",
+                                color: "brand.secondary",
+                            }}
                         >
                             Todos os Cursos
                         </Button>
@@ -229,6 +242,12 @@ export default function LearnPage() {
                             color={activeTab === "my" ? "brand.secondary" : "fg.muted"}
                             fontWeight={activeTab === "my" ? "bold" : "medium"}
                             borderRadius="lg"
+                            paddingX={3}
+                            paddingY={1}
+                            _hover={{
+                                bg: "brand.secondary/3",
+                                color: "brand.secondary",
+                            }}
                         >
                             Meus Cursos
                         </Button>
@@ -284,7 +303,7 @@ export default function LearnPage() {
                                             }
                                         </Text>
                                         {!hasActiveFilters && (
-                                            <Button variant="outline" size="sm" onClick={() => setActiveTab("all")}>
+                                            <Button variant="outline" size="sm" paddingX={3} borderRadius="xl" onClick={() => setActiveTab("all")}>
                                                 Ver cursos disponíveis
                                             </Button>
                                         )}

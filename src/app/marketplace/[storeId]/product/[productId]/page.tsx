@@ -87,7 +87,7 @@ export default function ProductDetailsPage() {
             <Container py={8}>
                 <Text>Produto não encontrado.</Text>
                 <Link href="/marketplace">
-                    <Button mt={4}>Voltar para o Marketplace</Button>
+                    <Button mt={4}>Voltar para o Mano Empreendedor</Button>
                 </Link>
             </Container>
         );
@@ -120,7 +120,7 @@ export default function ProductDetailsPage() {
                         top={4}
                         left={4}
                         bg="bg.surface"
-                        p={2}
+                        p={3}
                         borderRadius="full"
                         boxShadow="md"
                         cursor="pointer"

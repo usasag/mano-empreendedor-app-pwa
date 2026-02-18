@@ -90,7 +90,7 @@ export default function MentorshipPage() {
 
                     <HStack gap="4">
                         <Link href="/mentorship/my-requests">
-                            <Button variant="outline" colorPalette="blue">
+                            <Button variant="outline" colorPalette="blue" padding={3} borderRadius="lg">
                                 Minhas Solicitações
                             </Button>
                         </Link>
@@ -103,7 +103,7 @@ export default function MentorshipPage() {
                             />
                         )}
                         {userMentorProfile && (
-                            <Button variant="ghost" colorPalette="green" disabled>
+                            <Button variant="ghost" colorPalette="green" disabled padding={3} borderRadius="lg">
                                 Você é um Mentor
                             </Button>
                         )}
@@ -125,14 +125,19 @@ export default function MentorshipPage() {
                             placeholder="Buscar por nome ou especialidade..."
                             value={searchTerm}
                             onChange={handleSearchChange}
+                            padding={3}
+                            borderRadius="lg"
                         />
                     </Box>
                     <Box w={{ base: "full", md: "300px" }}>
-                         <NativeSelectRoot>
+                        <NativeSelectRoot>
                             <NativeSelectField
                                 placeholder="Todas as Regiões"
                                 value={selectedRegion}
                                 onChange={handleRegionChange}
+                                paddingY={1}
+                                paddingX={3}
+                                borderRadius="lg"
                                 items={REGIONS}
                             />
                         </NativeSelectRoot>

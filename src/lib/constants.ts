@@ -51,9 +51,9 @@ export const NUCLEOS = [
 ];
 
 export const INTEREST_OPTIONS: { value: UserInterest; label: string }[] = [
-    { value: "buyer", label: "Comprador" },
-    { value: "seller", label: "Vendedor" },
-    { value: "instructor", label: "Instrutor" },
+    { value: "comprador", label: "Comprador" },
+    { value: "vendedor", label: "Vendedor" },
+    { value: "instrutor", label: "Instrutor" },
 ];
 
 export const CATEGORIES = [

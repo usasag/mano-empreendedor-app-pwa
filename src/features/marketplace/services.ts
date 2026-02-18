@@ -7,6 +7,7 @@ import {
     deleteDoc,
     getDoc,
     getDocs,
+    getCountFromServer,
     query,
     where,
     orderBy,
@@ -111,13 +112,32 @@ export const getStore = async (storeId: string): Promise<Store | null> => {
 };
 
 export const getStoreByOwner = async (ownerId: string): Promise<Store | null> => {
-    const q = query(collection(db, STORES_COLLECTION), where("ownerId", "==", ownerId), limit(1));
+    const q = query(
+        collection(db, STORES_COLLECTION),
+        where("ownerId", "==", ownerId),
+        orderBy("createdAt", "desc"),
+        limit(1)
+    );
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
         const docSnap = querySnapshot.docs[0];
         return { id: docSnap.id, ...docSnap.data() } as Store;
     }
     return null;
+};
+
+/** Return ALL stores owned by a given user, ordered newest-first. */
+export const getStoresByOwner = async (ownerId: string): Promise<Store[]> => {
+    const q = query(
+        collection(db, STORES_COLLECTION),
+        where("ownerId", "==", ownerId),
+        orderBy("createdAt", "desc")
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+    })) as Store[];
 };
 
 export const listStores = async (
@@ -308,4 +328,24 @@ export const updateProductStatus = async (
         status,
         updatedAt: serverTimestamp(),
     });
+};
+
+// --- Count Services ---
+
+export const getApprovedStoreCount = async (): Promise<number> => {
+    const q = query(
+        collection(db, STORES_COLLECTION),
+        where("status", "==", "approved")
+    );
+    const snapshot = await getCountFromServer(q);
+    return snapshot.data().count;
+};
+
+export const getApprovedProductCount = async (): Promise<number> => {
+    const q = query(
+        collectionGroup(db, PRODUCTS_SUBCOLLECTION),
+        where("status", "==", "approved")
+    );
+    const snapshot = await getCountFromServer(q);
+    return snapshot.data().count;
 };

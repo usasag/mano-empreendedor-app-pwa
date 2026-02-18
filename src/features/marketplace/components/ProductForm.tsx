@@ -14,6 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { createProduct, updateProduct } from "../services";
 import { Product } from "@/types/store";
+import type { UDVRegion } from "@/types/user";
 import { MultiImageUpload } from "./MultiImageUpload";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -33,7 +34,7 @@ type ProductFormData = z.infer<typeof productSchema>;
 interface ProductFormProps {
     storeId: string;
     storeName: string;
-    region: string;
+    region: UDVRegion | "";
     initialData?: Product;
 }
 

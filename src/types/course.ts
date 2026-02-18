@@ -8,7 +8,7 @@ export type CourseStatus =
     | "revision"
     | "rejected";
 
-export type CourseLevel = "beginner" | "intermediate" | "advanced";
+export type CourseLevel = "Iniciante" | "Intermediário" | "Avançado";
 
 export interface Lesson {
     id: string;

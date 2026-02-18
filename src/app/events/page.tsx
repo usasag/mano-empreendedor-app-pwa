@@ -113,6 +113,9 @@ export default function EventsPage() {
                                 <NativeSelectField
                                     placeholder="Todas as regiões"
                                     value={regionFilter}
+                                    paddingX={3}
+                                    paddingY={1}
+                                    borderRadius="lg"
                                     onChange={(e) => setRegionFilter(e.currentTarget.value)}
                                     items={REGIONS}
                                 />
@@ -124,6 +127,9 @@ export default function EventsPage() {
                                 <NativeSelectField
                                     placeholder="Todas as categorias"
                                     value={categoryFilter}
+                                    paddingX={3}
+                                    paddingY={1}
+                                    borderRadius="lg"
                                     onChange={(e) => setCategoryFilter(e.currentTarget.value)}
                                     items={EVENT_CATEGORIES}
                                 />
