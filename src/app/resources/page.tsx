@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button, Spinner } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuFileText, LuDownload, LuSearch } from "react-icons/lu";
 import { useEffect } from "react";
@@ -25,6 +25,7 @@ export default function ResourcesPage() {
         setCategoryFilter,
         setSearchFilter,
         downloadResourceById,
+        loadingResources,
     } = useResourcesStore();
 
     useEffect(() => {
@@ -111,7 +112,13 @@ export default function ResourcesPage() {
                     </SimpleGrid>
                 </MotionBox>
 
-                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="16px">
+                {loadingResources ? (
+                    <Flex justify="center" py="60px">
+                        <Spinner size="xl" color="brand.secondary" />
+                    </Flex>
+                ) : (
+                    <>
+                        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="16px">
                     {filteredResources.map((resource, index) => (
                         <MotionBox
                             key={resource.id}
@@ -175,6 +182,8 @@ export default function ResourcesPage() {
                         <Icon as={LuFileText} boxSize="48px" mb="16px" opacity={0.5} />
                         <Text>Nenhum recurso encontrado com os filtros selecionados.</Text>
                     </Flex>
+                )}
+                    </>
                 )}
             </Box>
         </Box>

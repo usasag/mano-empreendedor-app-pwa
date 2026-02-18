@@ -3,6 +3,12 @@ import ResourcesPage from './page';
 import { toaster } from '@/components/ui/toaster';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
+// Mock resources store
+const mockFetchResources = vi.fn();
+const mockSetCategoryFilter = vi.fn();
+const mockSetSearchFilter = vi.fn();
+const mockDownloadResourceById = vi.fn();
+
 const mockResources = [
   {
     id: "1",
@@ -17,66 +23,6 @@ const mockResources = [
     description: "Controle as entradas e saídas do seu negócio com facilidade.",
     category: "Finanças",
     type: "XLS",
-  },
-  {
-    id: "6",
-    title: "Script de Vendas por WhatsApp",
-    description: "Modelos de mensagens para converter clientes.",
-    category: "Vendas",
-    type: "PDF",
-  },
-];
-
-// Create a mock store state
-let mockStoreState = {
-  filteredResources: [...mockResources],
-  loadingResources: false,
-  selectedCategory: '',
-  searchTerm: '',
-};
-
-// Mock the resources store
-vi.mock('@/features/resources/store', () => ({
-  useResourcesStore: vi.fn(() => ({
-    ...mockStoreState,
-    fetchResources: vi.fn(),
-    setCategory: vi.fn(async (category: string) => {
-      mockStoreState.selectedCategory = category;
-      mockStoreState.filteredResources = category 
-        ? mockResources.filter(r => r.category === category)
-        : [...mockResources];
-    }),
-    setSearchTerm: vi.fn(async (term: string) => {
-      mockStoreState.searchTerm = term;
-      mockStoreState.filteredResources = mockResources.filter(r => 
-        r.title.toLowerCase().includes(term.toLowerCase()) ||
-        r.description.toLowerCase().includes(term.toLowerCase())
-      );
-    }),
-  })),
-}));
-
-// Mock toaster
-vi.mock('@/components/ui/toaster', () => ({
-  toaster: {
-    success: vi.fn(),
-    error: vi.fn(),
-  },
-}));
-
-// Mock resources store
-const mockFetchResources = vi.fn();
-const mockSetCategoryFilter = vi.fn();
-const mockSetSearchFilter = vi.fn();
-const mockDownloadResourceById = vi.fn();
-
-const mockResources = [
-  {
-    id: "1",
-    title: "Modelo de Plano de Negócios",
-    description: "Estrutura completa para você planejar seu novo empreendimento.",
-    category: "Gestão",
-    type: "DOC",
   },
   {
     id: "6",
@@ -117,6 +63,13 @@ vi.mock('@/features/resources/store', () => ({
     },
     downloadResourceById: mockDownloadResourceById,
   }),
+}));
+
+vi.mock('@/components/ui/toaster', () => ({
+  toaster: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 // Mock framer-motion
@@ -166,13 +119,6 @@ describe('ResourcesPage', () => {
     mockCategoryFilter = "";
     mockSearchFilter = "";
     vi.clearAllMocks();
-    // Reset store state before each test
-    mockStoreState = {
-      filteredResources: [...mockResources],
-      loadingResources: false,
-      selectedCategory: '',
-      searchTerm: '',
-    };
   });
 
   it('renders correctly', () => {

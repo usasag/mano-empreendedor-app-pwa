@@ -16,9 +16,10 @@ interface ResourcesState {
     // Loading States
     loadingResources: boolean;
     downloading: boolean;
+    hasLoaded: boolean;
     
     // Actions
-    fetchResources: () => Promise<void>;
+    fetchResources: (force?: boolean) => Promise<void>;
     setCategoryFilter: (category: string) => void;
     setSearchFilter: (search: string) => void;
     downloadResourceById: (resourceId: string, resourceName: string) => Promise<void>;
@@ -33,12 +34,15 @@ export const useResourcesStore = create<ResourcesState>((set, get) => ({
     searchFilter: "",
     loadingResources: false,
     downloading: false,
+    hasLoaded: false,
     
-    fetchResources: async () => {
+    fetchResources: async (force = false) => {
+        if (get().hasLoaded && !force) return;
+        
         set({ loadingResources: true });
         try {
             const resources = await listResources();
-            set({ resources });
+            set({ resources, hasLoaded: true });
         } catch (error) {
             log.error("Failed to fetch resources:", error);
         } finally {

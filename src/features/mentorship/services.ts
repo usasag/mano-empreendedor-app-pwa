@@ -14,24 +14,30 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types/mentorship";
-import { BrazilRegion } from "@/types/user";
+import { UDVRegion } from "@/types/user";
 
 const MENTORS_COLLECTION = "mentors";
 const REQUESTS_COLLECTION = "mentorship_requests";
 
 // --- Mentor Services ---
 
+function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+    return Object.fromEntries(
+        Object.entries(obj).filter(([, v]) => v !== undefined)
+    ) as Partial<T>;
+}
+
 export const createMentorProfile = async (
     userId: string,
     data: Omit<MentorProfile, "id" | "userId" | "createdAt" | "updatedAt" | "isActive">
 ): Promise<void> => {
-    const mentorData = {
+    const mentorData = removeUndefined({
         ...data,
         id: userId,
         isActive: true,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-    };
+    });
     await setDoc(doc(db, MENTORS_COLLECTION, userId), mentorData);
 };
 
@@ -40,10 +46,10 @@ export const updateMentorProfile = async (
     data: Partial<MentorProfile>
 ): Promise<void> => {
     const docRef = doc(db, MENTORS_COLLECTION, userId);
-    await updateDoc(docRef, {
+    await updateDoc(docRef, removeUndefined({
         ...data,
         updatedAt: serverTimestamp(),
-    });
+    }));
 };
 
 export const getMentorProfile = async (userId: string): Promise<MentorProfile | null> => {
@@ -56,7 +62,7 @@ export const getMentorProfile = async (userId: string): Promise<MentorProfile | 
 };
 
 export const listMentors = async (
-    region?: BrazilRegion,
+    region?: UDVRegion,
     expertise?: string
 ): Promise<MentorProfile[]> => {
     const constraints: QueryConstraint[] = [where("isActive", "==", true)];
@@ -104,12 +110,12 @@ export const createMentorshipRequest = async (
         throw new Error("Voce ja possui uma solicitacao pendente ou aceita com este mentor.");
     }
 
-    const requestData = {
+    const requestData = removeUndefined({
         ...data,
         status: "pending" as MentorshipStatus,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-    };
+    });
     const docRef = await addDoc(collection(db, REQUESTS_COLLECTION), requestData);
     return docRef.id;
 };

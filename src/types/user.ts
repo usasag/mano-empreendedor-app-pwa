@@ -1,8 +1,5 @@
 export type UserRole = "membro" | "vendedor" | "instrutor" | "moderador" | "administrador";
 
-/** @deprecated Use UDVRegion instead */
-export type BrazilRegion = UDVRegion;
-
 export type UDVRegion =
     | "1ª Região"
     | "2ª Região"

@@ -1,78 +1,66 @@
+import {
+    collection,
+    doc,
+    getDoc,
+    getDocs,
+    query,
+    orderBy,
+    serverTimestamp,
+    addDoc,
+    updateDoc,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { Resource } from "@/types/resource";
 
-/**
- * Mock resources data.
- * In a real implementation, this would be fetched from Firestore.
- */
-const MOCK_RESOURCES: Resource[] = [
-    {
-        id: "1",
-        title: "Modelo de Plano de Negócios",
-        description: "Estrutura completa para você planejar seu novo empreendimento.",
-        category: "Gestão",
-        type: "DOC",
-    },
-    {
-        id: "2",
-        title: "Planilha de Fluxo de Caixa",
-        description: "Controle as entradas e saídas do seu negócio com facilidade.",
-        category: "Finanças",
-        type: "XLS",
-    },
-    {
-        id: "3",
-        title: "Guia de Marketing para Instagram",
-        description: "Dicas práticas para crescer seu perfil e vender mais.",
-        category: "Marketing",
-        type: "PDF",
-    },
-    {
-        id: "4",
-        title: "Modelo de Contrato de Prestação de Serviços",
-        description: "Segurança jurídica para suas negociações.",
-        category: "Jurídico",
-        type: "DOC",
-    },
-    {
-        id: "5",
-        title: "Checklist de Abertura de Empresa",
-        description: "Passo a passo para formalizar o seu negócio.",
-        category: "Gestão",
-        type: "PDF",
-    },
-    {
-        id: "6",
-        title: "Script de Vendas por WhatsApp",
-        description: "Modelos de mensagens para converter clientes.",
-        category: "Vendas",
-        type: "PDF",
-    },
-];
+const RESOURCES_COLLECTION = "resources";
 
-/**
- * Fetch all resources
- * In production, this would query Firestore with filters
- */
 export const listResources = async (): Promise<Resource[]> => {
-    // Simulate async operation
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    return MOCK_RESOURCES;
+    const q = query(
+        collection(db, RESOURCES_COLLECTION),
+        orderBy("createdAt", "desc")
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as Resource[];
 };
 
-/**
- * Get a single resource by ID
- */
 export const getResource = async (resourceId: string): Promise<Resource | null> => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    return MOCK_RESOURCES.find((resource) => resource.id === resourceId) || null;
+    const docRef = doc(db, RESOURCES_COLLECTION, resourceId);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+        return { id: docSnap.id, ...docSnap.data() } as Resource;
+    }
+    return null;
 };
 
-/**
- * Download a resource
- * In production, this would generate a signed URL or trigger a download
- */
+export const createResource = async (
+    data: Omit<Resource, "id" | "createdAt" | "updatedAt">
+): Promise<string> => {
+    const docRef = await addDoc(collection(db, RESOURCES_COLLECTION), {
+        ...data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    });
+    return docRef.id;
+};
+
+export const updateResource = async (
+    resourceId: string,
+    data: Partial<Resource>
+): Promise<void> => {
+    const docRef = doc(db, RESOURCES_COLLECTION, resourceId);
+    await updateDoc(docRef, {
+        ...data,
+        updatedAt: serverTimestamp(),
+    });
+};
+
 export const downloadResource = async (resourceId: string): Promise<string> => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    // Mock implementation - would return download URL
-    return `https://example.com/resources/${resourceId}`;
+    const resource = await getResource(resourceId);
+    if (!resource) {
+        throw new Error("Resource not found");
+    }
+    return resource.url || `#resource-${resourceId}`;
 };

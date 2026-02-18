@@ -22,7 +22,7 @@ import {
     DialogCloseTrigger,
 } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
-import { BrazilRegion } from "@/types/user";
+import { UDVRegion } from "@/types/user";
 import { useMentorshipStore } from "../store";
 import { createMentorProfile } from "../services";
 import { toaster } from "@/components/ui/toaster";
@@ -42,7 +42,7 @@ type FormData = z.infer<typeof schema>;
 
 interface BecomeMentorModalProps {
     userId: string;
-    userRegion: BrazilRegion;
+    userRegion: UDVRegion;
     userDisplayName: string;
     userPhotoURL?: string;
     onSuccess?: () => void;
@@ -101,19 +101,25 @@ export const BecomeMentorModal = ({
     };
 
     return (
-        <DialogRoot open={open} onOpenChange={(e) => setOpen(e.open)}>
+        <DialogRoot open={open} onOpenChange={(e) => setOpen(e.open)} placement="center">
             <DialogTrigger asChild>
                 <Button colorPalette="blue" size="lg" width="full">
                     Quero ser Mentor
                 </Button>
             </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Tornar-se Mentor</DialogTitle>
+            <DialogContent
+                maxW="lg"
+                w="full"
+                mx="4"
+                borderRadius="xl"
+                boxShadow="xl"
+            >
+                <DialogHeader p="6" pb="2">
+                    <DialogTitle fontSize="xl" fontWeight="semibold">Tornar-se Mentor</DialogTitle>
                 </DialogHeader>
-                <DialogBody pb="4">
+                <DialogBody px="6" py="4">
                     <form id="become-mentor-form" onSubmit={handleSubmit(onSubmit)}>
-                        <VStack gap="4" align="stretch">
+                        <VStack gap="5" align="stretch">
                             <Field
                                 label="Biografia"
                                 invalid={!!errors.bio}
@@ -123,6 +129,12 @@ export const BecomeMentorModal = ({
                                 <Textarea
                                     {...register("bio")}
                                     placeholder="Conte um pouco sobre sua trajetória..."
+                                    border="1px solid"
+                                    borderColor="gray.200"
+                                    borderRadius="md"
+                                    p="3"
+                                    _placeholder={{ color: "gray.400" }}
+                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
                                 />
                             </Field>
 
@@ -135,6 +147,13 @@ export const BecomeMentorModal = ({
                                 <Input
                                     {...register("expertise")}
                                     placeholder="Marketing, Vendas, Gestão..."
+                                    border="1px solid"
+                                    borderColor="gray.200"
+                                    borderRadius="md"
+                                    px="3"
+                                    py="2"
+                                    _placeholder={{ color: "gray.400" }}
+                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
                                 />
                             </Field>
 
@@ -147,6 +166,12 @@ export const BecomeMentorModal = ({
                                 <Input
                                     type="number"
                                     {...register("yearsOfExperience")}
+                                    border="1px solid"
+                                    borderColor="gray.200"
+                                    borderRadius="md"
+                                    px="3"
+                                    py="2"
+                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
                                 />
                             </Field>
 
@@ -159,6 +184,13 @@ export const BecomeMentorModal = ({
                                 <Input
                                     {...register("availability")}
                                     placeholder="Ex: Segundas à noite, Fins de semana"
+                                    border="1px solid"
+                                    borderColor="gray.200"
+                                    borderRadius="md"
+                                    px="3"
+                                    py="2"
+                                    _placeholder={{ color: "gray.400" }}
+                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
                                 />
                             </Field>
 
@@ -170,17 +202,25 @@ export const BecomeMentorModal = ({
                                 <Input
                                     {...register("linkedinUrl")}
                                     placeholder="https://linkedin.com/in/..."
+                                    border="1px solid"
+                                    borderColor="gray.200"
+                                    borderRadius="md"
+                                    px="3"
+                                    py="2"
+                                    _placeholder={{ color: "gray.400" }}
+                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
                                 />
                             </Field>
                         </VStack>
                     </form>
                 </DialogBody>
-                <DialogFooter>
+                <DialogFooter p="6" pt="4" gap="3">
                     <DialogActionTrigger asChild>
-                        <Button variant="outline">Cancelar</Button>
+                        <Button padding={2} border="1px solid" borderColor="gray.200" borderRadius="md" variant="outline">Cancelar</Button>
                     </DialogActionTrigger>
                     <Button
                         type="submit"
+                        padding={2}
                         form="become-mentor-form"
                         loading={isSubmitting}
                         colorPalette="blue"

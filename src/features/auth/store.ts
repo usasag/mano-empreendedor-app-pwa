@@ -15,6 +15,9 @@ import {
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import type { UserProfile, UserRole, UDVRegion, UserInterest } from "@/types";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("auth");
 
 interface AuthState {
     user: User | null;
@@ -67,6 +70,7 @@ async function createUserProfile(
     uid: string,
     data: Partial<UserProfile>
 ): Promise<UserProfile> {
+    log.info("Creating user profile for:", uid);
     const profile: Omit<UserProfile, "uid"> = {
         email: data.email || "",
         displayName: data.displayName || "",
@@ -89,6 +93,7 @@ async function createUserProfile(
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     });
+    log.info("User profile created successfully");
 
     return { uid, ...profile };
 }
@@ -119,10 +124,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     signIn: async (email, password) => {
         set({ loading: true, error: null });
         try {
+            log.info("Signing in with email...");
             const cred = await signInWithEmailAndPassword(auth, email, password);
             const profile = await fetchUserProfile(cred.user.uid);
             set({ user: cred.user, profile, loading: false });
         } catch (err: unknown) {
+            log.error("Sign in failed:", err);
             const message =
                 err instanceof Error ? err.message : "Erro ao fazer login";
             set({ loading: false, error: message });
@@ -133,6 +140,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     signUp: async (data) => {
         set({ loading: true, error: null });
         try {
+            log.info("Creating account with email...");
             const cred = await createUserWithEmailAndPassword(
                 auth,
                 data.email,
@@ -151,6 +159,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             });
             set({ user: cred.user, profile, loading: false });
         } catch (err: unknown) {
+            log.error("Sign up failed:", err);
             const message =
                 err instanceof Error ? err.message : "Erro ao criar conta";
             set({ loading: false, error: message });
@@ -161,10 +170,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     signInWithGoogle: async () => {
         set({ loading: true, error: null });
         try {
+            log.info("Starting Google sign-in...");
             const cred = await signInWithPopup(auth, googleProvider);
+            log.info("Google sign-in successful, fetching profile...");
             let profile = await fetchUserProfile(cred.user.uid);
             if (!profile) {
-                // First-time Google sign-in: create incomplete profile
+                log.info("Creating new profile for Google user...");
                 profile = await createUserProfile(cred.user.uid, {
                     email: cred.user.email || "",
                     displayName: cred.user.displayName || "",
@@ -176,6 +187,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             set({ user: cred.user, profile, loading: false });
             return { needsProfileCompletion: !profile.profileComplete };
         } catch (err: unknown) {
+            log.error("Google sign-in failed:", err);
             const message =
                 err instanceof Error ? err.message : "Erro ao fazer login com Google";
             set({ loading: false, error: message });

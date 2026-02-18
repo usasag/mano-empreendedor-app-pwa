@@ -1,4 +1,4 @@
-import { BrazilRegion } from "./user";
+import { UDVRegion } from "./user";
 
 export type MentorshipStatus = "pending" | "accepted" | "rejected" | "completed" | "cancelled";
 
@@ -11,7 +11,7 @@ export interface MentorProfile {
     expertise: string[];
     yearsOfExperience: number;
     availability: string;
-    region: BrazilRegion;
+    region: UDVRegion;
     linkedin?: string;
     isActive: boolean;
     createdAt: unknown;

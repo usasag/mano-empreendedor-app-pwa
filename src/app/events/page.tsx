@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button, Spinner } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuCalendar, LuMapPin, LuSearch } from "react-icons/lu";
 import { useEffect } from "react";
@@ -138,7 +138,13 @@ export default function EventsPage() {
                     </SimpleGrid>
                 </MotionBox>
 
-                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="16px">
+                {loadingEvents ? (
+                    <Flex justify="center" py="60px">
+                        <Spinner size="xl" color="brand.primary" />
+                    </Flex>
+                ) : (
+                    <>
+                        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="16px">
                     {filteredEvents.map((event, index) => (
                         <MotionBox
                             key={event.id}
@@ -195,6 +201,8 @@ export default function EventsPage() {
                         <Icon as={LuCalendar} boxSize="48px" mb="16px" opacity={0.5} />
                         <Text>Nenhum evento encontrado com os filtros selecionados.</Text>
                     </Flex>
+                )}
+                    </>
                 )}
             </Box>
         </Box>

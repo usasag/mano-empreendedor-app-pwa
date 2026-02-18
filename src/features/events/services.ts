@@ -1,86 +1,114 @@
+import {
+    collection,
+    doc,
+    getDoc,
+    getDocs,
+    query,
+    orderBy,
+    where,
+    serverTimestamp,
+    setDoc,
+    addDoc,
+    updateDoc,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { Event } from "@/types/event";
 
-// Mock data - in production, this would fetch from Firestore
-const MOCK_EVENTS: Event[] = [
-    {
-        id: "1",
-        title: "Workshop de Gestão Financeira",
-        description: "Aprenda a organizar as finanças do seu negócio e planejar o crescimento.",
-        date: "2024-05-15",
-        time: "14:00",
-        region: "1ª Região",
-        location: "São Paulo, SP",
-        category: "Workshop",
-    },
-    {
-        id: "2",
-        title: "Feira de Artesanato Regional",
-        description: "Exponha seus produtos e conheça outros artesãos da região.",
-        date: "2024-06-10",
-        time: "09:00",
-        region: "5ª Região",
-        location: "Recife, PE",
-        category: "Feira",
-    },
-    {
-        id: "3",
-        title: "Networking para Empreendedores",
-        description: "Encontro para trocar experiências e fazer parcerias.",
-        date: "2024-05-20",
-        time: "19:00",
-        region: "3ª Região",
-        location: "Curitiba, PR",
-        category: "Networking",
-    },
-    {
-        id: "4",
-        title: "Palestra: Marketing Digital",
-        description: "Estratégias para vender mais nas redes sociais.",
-        date: "2024-05-25",
-        time: "15:00",
-        region: "8ª Região",
-        location: "Brasília, DF",
-        category: "Palestra",
-    },
-    {
-        id: "5",
-        title: "Curso Presencial de Costura",
-        description: "Técnicas avançadas de corte e costura para iniciantes.",
-        date: "2024-06-05",
-        time: "08:00",
-        region: "10ª Região",
-        location: "Manaus, AM",
-        category: "Curso Presencial",
-    },
-];
+const EVENTS_COLLECTION = "events";
+const REGISTRATIONS_SUBCOLLECTION = "registrations";
 
-/**
- * Fetch all events
- * In production, this would query Firestore with filters
- */
-export const listEvents = async (): Promise<Event[]> => {
-    // Simulate async operation
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    return MOCK_EVENTS;
+export const listEvents = async (filters?: {
+    region?: string;
+    category?: string;
+}): Promise<Event[]> => {
+    const constraints: any[] = [];
+
+    if (filters?.region) {
+        constraints.push(where("region", "==", filters.region));
+    }
+
+    if (filters?.category) {
+        constraints.push(where("category", "==", filters.category));
+    }
+
+    constraints.push(orderBy("date", "asc"));
+
+    const q = query(collection(db, EVENTS_COLLECTION), ...constraints);
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as Event[];
 };
 
-/**
- * Get a single event by ID
- */
 export const getEvent = async (eventId: string): Promise<Event | null> => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    return MOCK_EVENTS.find((event) => event.id === eventId) || null;
+    const docRef = doc(db, EVENTS_COLLECTION, eventId);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+        return { id: docSnap.id, ...docSnap.data() } as Event;
+    }
+    return null;
 };
 
-/**
- * Register user for an event
- * In production, this would create a registration record in Firestore
- */
+export const createEvent = async (
+    data: Omit<Event, "id" | "createdAt" | "updatedAt">
+): Promise<string> => {
+    const docRef = await addDoc(collection(db, EVENTS_COLLECTION), {
+        ...data,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    });
+    return docRef.id;
+};
+
+export const updateEvent = async (
+    eventId: string,
+    data: Partial<Event>
+): Promise<void> => {
+    const docRef = doc(db, EVENTS_COLLECTION, eventId);
+    await updateDoc(docRef, {
+        ...data,
+        updatedAt: serverTimestamp(),
+    });
+};
+
 export const registerForEvent = async (
     userId: string,
     eventId: string
 ): Promise<void> => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    // Mock implementation - would create registration in Firestore
-    console.log(`User ${userId} registered for event ${eventId}`);
+    const eventRef = doc(db, EVENTS_COLLECTION, eventId);
+    const registrationRef = doc(
+        collection(eventRef, REGISTRATIONS_SUBCOLLECTION),
+        userId
+    );
+
+    await setDoc(registrationRef, {
+        userId,
+        eventId,
+        registeredAt: serverTimestamp(),
+        status: "registered",
+    });
+};
+
+export const checkUserRegistration = async (
+    userId: string,
+    eventId: string
+): Promise<boolean> => {
+    const eventRef = doc(db, EVENTS_COLLECTION, eventId);
+    const registrationRef = doc(
+        eventRef,
+        REGISTRATIONS_SUBCOLLECTION,
+        userId
+    );
+    const docSnap = await getDoc(registrationRef);
+    return docSnap.exists();
+};
+
+export const getEventRegistrations = async (
+    eventId: string
+): Promise<string[]> => {
+    const eventRef = doc(db, EVENTS_COLLECTION, eventId);
+    const q = query(collection(eventRef, REGISTRATIONS_SUBCOLLECTION));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => doc.data().userId as string);
 };

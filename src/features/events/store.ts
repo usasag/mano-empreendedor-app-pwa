@@ -17,9 +17,10 @@ interface EventsState {
     // Loading States
     loadingEvents: boolean;
     registering: boolean;
+    hasLoaded: boolean;
     
     // Actions
-    fetchEvents: () => Promise<void>;
+    fetchEvents: (force?: boolean) => Promise<void>;
     setRegionFilter: (region: string) => void;
     setCategoryFilter: (category: string) => void;
     setSearchFilter: (search: string) => void;
@@ -36,12 +37,15 @@ export const useEventsStore = create<EventsState>((set, get) => ({
     searchFilter: "",
     loadingEvents: false,
     registering: false,
+    hasLoaded: false,
     
-    fetchEvents: async () => {
+    fetchEvents: async (force = false) => {
+        if (get().hasLoaded && !force) return;
+        
         set({ loadingEvents: true });
         try {
             const events = await listEvents();
-            set({ events });
+            set({ events, hasLoaded: true });
         } catch (error) {
             log.error("Failed to fetch events:", error);
         } finally {

@@ -1,4 +1,4 @@
-import { BrazilRegion } from "./user";
+import { UDVRegion } from "./user";
 
 export interface Event {
     id: string;
@@ -6,7 +6,7 @@ export interface Event {
     description: string;
     date: string; // ISO date string
     time: string; // HH:MM format
-    region: BrazilRegion;
+    region: UDVRegion;
     location: string; // City, State
     category: string;
     createdAt?: any; // Firestore Timestamp

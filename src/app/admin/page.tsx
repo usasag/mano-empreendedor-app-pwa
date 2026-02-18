@@ -203,7 +203,8 @@ export default function AdminPage() {
             setCommentTarget(null);
             setAdminComment("");
             toaster.success({ title: `Loja ${storeStatusLabels[status].toLowerCase()}.` });
-        } catch {
+        } catch (err) {
+            log.error("Failed to update store status:", err);
             toaster.error({ title: "Erro ao atualizar status da loja." });
         }
     };
@@ -218,7 +219,8 @@ export default function AdminPage() {
             setCommentTarget(null);
             setAdminComment("");
             toaster.success({ title: `Curso ${courseStatusLabels[status].toLowerCase()}.` });
-        } catch {
+        } catch (err) {
+            log.error("Failed to update course status:", err);
             toaster.error({ title: "Erro ao atualizar status do curso." });
         }
     };
@@ -231,7 +233,8 @@ export default function AdminPage() {
                 prev.map((p) => (p.id === productId ? { ...p, status } : p))
             );
             toaster.success({ title: `Produto ${productStatusLabels[status]?.toLowerCase() || status}.` });
-        } catch {
+        } catch (err) {
+            log.error("Failed to update product status:", err);
             toaster.error({ title: "Erro ao atualizar status do produto." });
         }
     };
@@ -245,7 +248,8 @@ export default function AdminPage() {
                 prev.map((u) => (u.uid === uid ? { ...u, role: role as UserProfile["role"] } : u))
             );
             toaster.success({ title: `Papel do usuario atualizado para ${role}.` });
-        } catch {
+        } catch (err) {
+            log.error("Failed to update user role:", err);
             toaster.error({ title: "Erro ao atualizar papel do usuario." });
         }
     };
@@ -405,8 +409,8 @@ export default function AdminPage() {
                                 <Text fontWeight="800" fontSize="xl">{tab.count}</Text>
                                 <Text fontSize="xs" color="fg.muted">{tab.label}</Text>
                                 {tab.pending > 0 && (
-                                    <Badge colorPalette="yellow" mt={1} fontSize="xs">
-                                        {tab.pending} pendentes
+                                    <Badge colorPalette="yellow" padding={2} borderRadius="xl" mt={1} fontSize="xs">
+                                        {tab.pending} {tab.pending === 1 ? "pendente" : "pendentes"}
                                     </Badge>
                                 )}
                             </Flex>
@@ -514,7 +518,7 @@ export default function AdminPage() {
                                                     <Flex align="center" gap={2} mb={3}>
                                                         <Icon as={isStore ? LuStore : LuBookOpen} boxSize="18px" color={isStore ? "brand.primary" : "purple.500"} />
                                                         <Text fontWeight="700" fontSize="sm">{name}</Text>
-                                                        <Badge colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
+                                                        <Badge padding={1} borderRadius="xl" colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
                                                             {isStore ? "Loja" : "Curso"}
                                                         </Badge>
                                                     </Flex>
@@ -529,7 +533,7 @@ export default function AdminPage() {
                                                         <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Categorias:</Text>
                                                         <Flex gap={1} flexWrap="wrap">
                                                             {categories?.map((cat) => (
-                                                                <Badge key={cat} fontSize="xs" colorPalette="gray">{cat}</Badge>
+                                                                <Badge key={cat} fontSize="xs" padding={2} borderRadius="xl" colorPalette="gray">{cat}</Badge>
                                                             ))}
                                                         </Flex>
                                                     </Box>
@@ -540,6 +544,8 @@ export default function AdminPage() {
                                                             size="sm"
                                                             bg="green.500"
                                                             color="white"
+                                                            padding={2}
+                                                            borderRadius="xl"
                                                             _hover={{ bg: "green.600" }}
                                                             onClick={() => {
                                                                 if (isStore) {

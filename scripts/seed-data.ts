@@ -158,7 +158,7 @@ async function seedImage(
 async function wipeStorage() {
     console.log('⚠️  Wiping seeded storage files...');
 
-    const prefixes = ['seed/users', 'seed/stores', 'seed/products', 'seed/courses'];
+    const prefixes = ['seed/users', 'seed/stores', 'seed/products', 'seed/courses', 'seed/resources', 'seed/events'];
 
     for (const prefix of prefixes) {
         try {
@@ -186,7 +186,7 @@ async function wipeDatabase() {
     // Include legacy top-level 'products' collection to prevent orphaned docs
     // from breaking collectionGroup queries (which match both subcollections and top-level)
     // Note: 'users' is NOT included to preserve existing user accounts and roles
-    const collections = ['stores', 'courses', 'products'];
+    const collections = ['stores', 'courses', 'products', 'resources', 'events'];
     
     for (const col of collections) {
         const snapshot = await adminDb.collection(col).get();
@@ -1235,6 +1235,272 @@ async function seedEnrollments() {
     console.log(`✅ Created ${enrollments.length} enrollments as subcollection of courses`);
 }
 
+async function seedResources() {
+    console.log('📝 Seeding resources...');
+    
+    const resources = [
+        {
+            id: 'resource_1',
+            title: 'Modelo de Plano de Negócios',
+            description: 'Estrutura completa para você planejar seu novo empreendimento. Inclui análise de mercado, plano financeiro e estratégias de marketing.',
+            category: 'Gestão',
+            type: 'DOC',
+        },
+        {
+            id: 'resource_2',
+            title: 'Planilha de Fluxo de Caixa',
+            description: 'Controle as entradas e saídas do seu negócio com facilidade. Planilha pronta com fórmulas automáticas e gráficos.',
+            category: 'Finanças',
+            type: 'XLS',
+        },
+        {
+            id: 'resource_3',
+            title: 'Guia de Marketing para Instagram',
+            description: 'Dicas práticas para crescer seu perfil e vender mais. Aprenda a criar conteúdo engajador e usar as ferramentas do Instagram.',
+            category: 'Marketing',
+            type: 'PDF',
+        },
+        {
+            id: 'resource_4',
+            title: 'Modelo de Contrato de Prestação de Serviços',
+            description: 'Segurança jurídica para suas negociações. Modelo completo adaptável para diferentes tipos de serviços.',
+            category: 'Jurídico',
+            type: 'DOC',
+        },
+        {
+            id: 'resource_5',
+            title: 'Checklist de Abertura de Empresa',
+            description: 'Passo a passo para formalizar o seu negócio. Inclui documentos necessários e prazos importantes.',
+            category: 'Gestão',
+            type: 'PDF',
+        },
+        {
+            id: 'resource_6',
+            title: 'Script de Vendas por WhatsApp',
+            description: 'Modelos de mensagens para converter clientes. Templates prontos para diferentes situações de venda.',
+            category: 'Vendas',
+            type: 'PDF',
+        },
+        {
+            id: 'resource_7',
+            title: 'Planilha de Precificação',
+            description: 'Calcule o preço ideal dos seus produtos considerando todos os custos. Inclui margem de lucro e impostos.',
+            category: 'Finanças',
+            type: 'XLS',
+        },
+        {
+            id: 'resource_8',
+            title: 'Guia de Fotografia de Produtos',
+            description: 'Aprenda a tirar fotos profissionais dos seus produtos usando apenas o celular. Técnicas de iluminação e composição.',
+            category: 'Marketing',
+            type: 'PDF',
+        },
+        {
+            id: 'resource_9',
+            title: 'Modelo de Nota Fiscal',
+            description: 'Template para emissão de notas fiscais de serviço. Compatível com principais sistemas de emissão.',
+            category: 'Jurídico',
+            type: 'DOC',
+        },
+        {
+            id: 'resource_10',
+            title: 'Planilha de Controle de Estoque',
+            description: 'Mantenha seu estoque organizado e evite perdas. Controle de entrada, saída e alertas de reposição.',
+            category: 'Gestão',
+            type: 'XLS',
+        },
+        {
+            id: 'resource_11',
+            title: 'Guia de Atendimento ao Cliente',
+            description: 'Melhore seu atendimento e fidelize clientes. Técnicas de comunicação e resolução de conflitos.',
+            category: 'Vendas',
+            type: 'PDF',
+        },
+        {
+            id: 'resource_12',
+            title: 'Apresentação de Pitch de Vendas',
+            description: 'Template de apresentação para apresentar seu negócio a clientes e investidores.',
+            category: 'Vendas',
+            type: 'PPT',
+        },
+        {
+            id: 'resource_13',
+            title: 'Declaração de Imposto de Renda PJ',
+            description: 'Guia completo para declarar imposto de renda da sua empresa. Passo a passo simplificado.',
+            category: 'Finanças',
+            type: 'PDF',
+        },
+        {
+            id: 'resource_14',
+            title: 'Modelo de Termo de Compromisso',
+            description: 'Documento para formalizar parcerias e acordos comerciais. Modelo personalizável.',
+            category: 'Jurídico',
+            type: 'DOC',
+        },
+        {
+            id: 'resource_15',
+            title: 'Guia de SEO para Pequenos Negócios',
+            description: 'Aprenda a otimizar seu site e aparecer nas buscas do Google. Estratégias simples e eficazes.',
+            category: 'Marketing',
+            type: 'PDF',
+        },
+    ];
+
+    for (const resource of resources) {
+        await adminDb.collection('resources').doc(resource.id).set({
+            ...resource,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
+    }
+    
+    console.log(`✅ Created ${resources.length} resources`);
+}
+
+async function seedEvents() {
+    console.log('📝 Seeding events...');
+    
+    const today = new Date();
+    const getDate = (daysOffset: number) => {
+        const date = new Date(today);
+        date.setDate(date.getDate() + daysOffset);
+        return date.toISOString().split('T')[0];
+    };
+
+    const events = [
+        {
+            id: 'event_1',
+            title: 'Workshop de Gestão Financeira',
+            description: 'Aprenda a organizar as finanças do seu negócio e planejar o crescimento. Inclui planilhas práticas e mentoria ao vivo.',
+            date: getDate(15),
+            time: '14:00',
+            region: '1ª Região',
+            location: 'São Paulo, SP',
+            category: 'Workshop',
+        },
+        {
+            id: 'event_2',
+            title: 'Feira de Artesanato Regional',
+            description: 'Exponha seus produtos e conheça outros artesãos da região. Espaço gratuito para associados UDV.',
+            date: getDate(20),
+            time: '09:00',
+            region: '5ª Região',
+            location: 'Recife, PE',
+            category: 'Feira',
+        },
+        {
+            id: 'event_3',
+            title: 'Networking para Empreendedores',
+            description: 'Encontro para trocar experiências e fazer parcerias. Roda de conversas e dinâmicas de networking.',
+            date: getDate(10),
+            time: '19:00',
+            region: '3ª Região',
+            location: 'Curitiba, PR',
+            category: 'Networking',
+        },
+        {
+            id: 'event_4',
+            title: 'Palestra: Marketing Digital',
+            description: 'Estratégias para vender mais nas redes sociais. Aprenda a criar conteúdo que converte.',
+            date: getDate(25),
+            time: '15:00',
+            region: '8ª Região',
+            location: 'Brasília, DF',
+            category: 'Palestra',
+        },
+        {
+            id: 'event_5',
+            title: 'Curso Presencial de Costura',
+            description: 'Técnicas avançadas de corte e costura para iniciantes. Material incluso.',
+            date: getDate(30),
+            time: '08:00',
+            region: '10ª Região',
+            location: 'Manaus, AM',
+            category: 'Curso Presencial',
+        },
+        {
+            id: 'event_6',
+            title: 'Workshop de Fotografia de Produtos',
+            description: 'Aprenda a tirar fotos profissionais com seu celular. Técnicas de iluminação e edição.',
+            date: getDate(12),
+            time: '10:00',
+            region: '2ª Região',
+            location: 'Rio de Janeiro, RJ',
+            category: 'Workshop',
+        },
+        {
+            id: 'event_7',
+            title: 'Feira de Gastronomia Regional',
+            description: 'Mostre seus produtos gastronômicos para a comunidade. Prova de produtos e vendas diretas.',
+            date: getDate(18),
+            time: '11:00',
+            region: '4ª Região',
+            location: 'Belém, PA',
+            category: 'Feira',
+        },
+        {
+            id: 'event_8',
+            title: 'Palestra: Precificação e Margem de Lucro',
+            description: 'Como definir o preço certo para seus produtos. Análise de custos e estratégias de precificação.',
+            date: getDate(22),
+            time: '16:00',
+            region: '6ª Região',
+            location: 'Belo Horizonte, MG',
+            category: 'Palestra',
+        },
+        {
+            id: 'event_9',
+            title: 'Networking Digital',
+            description: 'Conexões online para empreendedores de todas as regiões. Encontro virtual via Google Meet.',
+            date: getDate(8),
+            time: '20:00',
+            region: '1ª Região',
+            location: 'Online',
+            category: 'Networking',
+        },
+        {
+            id: 'event_10',
+            title: 'Curso de Embalagens Criativas',
+            description: 'Crie embalagens que valorizam seus produtos. Técnicas com materiais acessíveis.',
+            date: getDate(35),
+            time: '09:00',
+            region: '7ª Região',
+            location: 'Goiânia, GO',
+            category: 'Curso Presencial',
+        },
+        {
+            id: 'event_11',
+            title: 'Workshop de Vendas pelo WhatsApp',
+            description: 'Transforme conversas em vendas. Técnicas de persuasão e automatização.',
+            date: getDate(14),
+            time: '14:00',
+            region: '9ª Região',
+            location: 'Porto Alegre, RS',
+            category: 'Workshop',
+        },
+        {
+            id: 'event_12',
+            title: 'Feira de Natal Artesanal',
+            description: 'Grande feira de produtos artesanais para o Natal. Oportunidade de vendas expressivas.',
+            date: getDate(45),
+            time: '10:00',
+            region: '11ª Região',
+            location: 'Salvador, BA',
+            category: 'Feira',
+        },
+    ];
+
+    for (const event of events) {
+        await adminDb.collection('events').doc(event.id).set({
+            ...event,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
+    }
+    
+    console.log(`✅ Created ${events.length} events`);
+}
+
 // ─── Main ───────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -1252,6 +1518,8 @@ async function main() {
         await seedCourses();
         await seedCourseModules();
         await seedEnrollments();
+        await seedResources();
+        await seedEvents();
         
         console.log('\n✨ Seed completed successfully!');
         console.log('\n📊 Summary:');
@@ -1261,6 +1529,8 @@ async function main() {
         console.log('   - 7 courses (with cover images)');
         console.log('   - 4 course modules with lessons');
         console.log('   - 7 enrollments');
+        console.log('   - 15 resources');
+        console.log('   - 12 events');
         console.log(`   - ${imageSeedCounter - 1000} images uploaded to Storage`);
         
         process.exit(0);

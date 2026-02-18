@@ -13,17 +13,17 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
     }
 
     function isInstructor() {
       return isAuthenticated() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['instructor', 'admin'];
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['instrutor', 'administrador'];
     }
 
     function isVendor() {
       return isAuthenticated() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['vendor', 'admin'];
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['vendedor', 'administrador'];
     }
 
     function isValidStatus(status) {
@@ -35,7 +35,7 @@ service cloud.firestore {
       allow read: if isAuthenticated();
 
       allow create: if isOwner(userId)
-                    && request.resource.data.role == 'member';
+                    && request.resource.data.role == 'membro';
 
       allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role)
                     || isAdmin();
@@ -158,6 +158,27 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // --- Resources Collection ---
+    match /resources/{resourceId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // --- Events Collection ---
+    match /events/{eventId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      // Registrations subcollection
+      match /registrations/{registrationId} {
+        allow read: if isAuthenticated()
+                    && (resource.data.userId == request.auth.uid || isAdmin());
+        allow create: if isAuthenticated()
+                      && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if isAdmin();
+      }
+    }
+
     // --- Collection Group Rules ---
     // Required for collectionGroup() queries from the client SDK.
     // Without these, the client SDK rejects collectionGroup reads even if
@@ -171,6 +192,12 @@ service cloud.firestore {
 
     // Enrollments: authenticated user can read their own enrollments across all courses
     match /{path=**}/enrollments/{enrollmentId} {
+      allow read: if isAuthenticated()
+                  && resource.data.userId == request.auth.uid;
+    }
+
+    // Registrations: authenticated user can read their own event registrations
+    match /{path=**}/registrations/{registrationId} {
       allow read: if isAuthenticated()
                   && resource.data.userId == request.auth.uid;
     }
