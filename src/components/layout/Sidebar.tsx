@@ -14,6 +14,7 @@ import {
     LuGraduationCap,
     LuCalendar,
     LuFileText,
+    LuMessageCircle,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
@@ -23,6 +24,7 @@ import { ColorModeButton } from "@/components/ui/color-mode";
 const mainNavItems = [
     { label: "Inicio", href: "/", icon: LuHouse },
     { label: "Mano Empreendedor", href: "/marketplace", icon: LuStore },
+    { label: "Desapega UDV", href: "/desapega", icon: LuMessageCircle },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Recursos", href: "/resources", icon: LuFileText },

@@ -158,7 +158,7 @@ async function seedImage(
 async function wipeStorage() {
     console.log('⚠️  Wiping seeded storage files...');
 
-    const prefixes = ['seed/users', 'seed/stores', 'seed/products', 'seed/courses', 'seed/resources', 'seed/events'];
+    const prefixes = ['seed/users', 'seed/stores', 'seed/products', 'seed/courses', 'seed/resources', 'seed/events', 'seed/desapega'];
 
     for (const prefix of prefixes) {
         try {
@@ -186,7 +186,7 @@ async function wipeDatabase() {
     // Include legacy top-level 'products' collection to prevent orphaned docs
     // from breaking collectionGroup queries (which match both subcollections and top-level)
     // Note: 'users' is NOT included to preserve existing user accounts and roles
-    const collections = ['stores', 'courses', 'products', 'resources', 'events'];
+    const collections = ['stores', 'courses', 'products', 'resources', 'events', 'desapega_items', 'desapega_chat_groups', 'desapega_chat_messages', 'desapega_chat_memberships'];
     
     for (const col of collections) {
         const snapshot = await adminDb.collection(col).get();
@@ -247,6 +247,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '1ª Região',
             nucleo_local: 'Estrela Brilhante',
+            state: 'SP',
+            stateName: 'São Paulo',
+            city: 'São Paulo',
+            phone: '11999990001',
             badges: ['Vendedor Verificado', 'Membro Ativo'],
             interests: ['vendedor'] as string[],
         },
@@ -257,6 +261,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '2ª Região',
             nucleo_local: 'Fortaleza',
+            state: 'RJ',
+            stateName: 'Rio de Janeiro',
+            city: 'Rio de Janeiro',
+            phone: '21999990002',
             badges: ['Vendedor Verificado'],
             interests: ['vendedor'] as string[],
         },
@@ -267,6 +275,10 @@ async function seedUsers() {
             role: 'instrutor' as UserRole,
             region: '3ª Região',
             nucleo_local: 'Fortaleza do Mestre',
+            state: 'PR',
+            stateName: 'Paraná',
+            city: 'Curitiba',
+            phone: '41999990003',
             badges: ['Instrutor Certificado', 'Mentor Experiente'],
             interests: ['instrutor'] as string[],
         },
@@ -277,6 +289,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '4ª Região',
             nucleo_local: 'Linha de Tucunacá',
+            state: 'PA',
+            stateName: 'Pará',
+            city: 'Belém',
+            phone: '91999990004',
             badges: ['Vendedor Verificado', 'Produtos Sustentáveis'],
             interests: ['vendedor', 'comprador'] as string[],
         },
@@ -287,6 +303,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '5ª Região',
             nucleo_local: 'Flor Divina',
+            state: 'PE',
+            stateName: 'Pernambuco',
+            city: 'Recife',
+            phone: '81999990005',
             badges: ['Vendedor Verificado', 'Destaque Regional'],
             interests: ['vendedor'] as string[],
         },
@@ -297,6 +317,10 @@ async function seedUsers() {
             role: 'membro' as UserRole,
             region: '1ª Região',
             nucleo_local: 'Estrela Brilhante',
+            state: 'SP',
+            stateName: 'São Paulo',
+            city: 'Campinas',
+            phone: '19999990006',
             badges: [],
             interests: ['comprador'] as string[],
         },
@@ -307,6 +331,10 @@ async function seedUsers() {
             role: 'instrutor' as UserRole,
             region: '1ª Região',
             nucleo_local: 'Fortaleza',
+            state: 'SP',
+            stateName: 'São Paulo',
+            city: 'Santos',
+            phone: '13999990007',
             badges: ['Instrutor Certificado', 'Especialista em Marketing'],
             interests: ['instrutor', 'vendedor'] as string[],
         },
@@ -317,6 +345,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '3ª Região',
             nucleo_local: 'Flor Divina',
+            state: 'CE',
+            stateName: 'Ceará',
+            city: 'Fortaleza',
+            phone: '85999990008',
             badges: ['Vendedor Verificado', 'Produto Local'],
             interests: ['vendedor'] as string[],
         },
@@ -327,6 +359,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '6ª Região',
             nucleo_local: 'Rei Salomão',
+            state: 'MG',
+            stateName: 'Minas Gerais',
+            city: 'Belo Horizonte',
+            phone: '31999990009',
             badges: ['Vendedor Verificado'],
             interests: ['vendedor'] as string[],
         },
@@ -337,6 +373,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '7ª Região',
             nucleo_local: 'Mestre Irineu',
+            state: 'GO',
+            stateName: 'Goiás',
+            city: 'Goiânia',
+            phone: '62999990010',
             badges: ['Vendedor Verificado', 'Produto Artesanal'],
             interests: ['vendedor', 'comprador'] as string[],
         },
@@ -347,6 +387,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '8ª Região',
             nucleo_local: 'Estrela da Manhã',
+            state: 'DF',
+            stateName: 'Distrito Federal',
+            city: 'Brasília',
+            phone: '61999990011',
             badges: ['Vendedor Verificado', 'Destaque Regional'],
             interests: ['vendedor'] as string[],
         },
@@ -357,6 +401,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '9ª Região',
             nucleo_local: 'São José',
+            state: 'RS',
+            stateName: 'Rio Grande do Sul',
+            city: 'Porto Alegre',
+            phone: '51999990012',
             badges: ['Vendedor Verificado'],
             interests: ['vendedor'] as string[],
         },
@@ -367,6 +415,10 @@ async function seedUsers() {
             role: 'vendedor' as UserRole,
             region: '10ª Região',
             nucleo_local: 'Príncipe Espadarte',
+            state: 'AM',
+            stateName: 'Amazonas',
+            city: 'Manaus',
+            phone: '92999990013',
             badges: ['Vendedor Verificado', 'Membro Ativo'],
             interests: ['vendedor', 'comprador'] as string[],
         },
@@ -1501,6 +1553,249 @@ async function seedEvents() {
     console.log(`✅ Created ${events.length} events`);
 }
 
+async function seedDesapegaItems() {
+    console.log('📝 Seeding desapega items...');
+    
+    const desapegaItems = [
+        {
+            id: 'desapega_1',
+            title: 'iPhone 13 128GB Azul',
+            description: 'iPhone 13 em ótimo estado, sem riscos na tela. Bateria com 87% de saúde. Vem com carregador e capa original. Usado por 1 ano.',
+            price: 2800.00,
+            condition: 'semi-novo' as const,
+            category: 'Eletrônicos',
+            status: 'available' as const,
+            sellerId: 'user_1',
+            sellerName: 'Maria Silva',
+            sellerPhone: '11999990001',
+            region: '1ª Região',
+            state: 'SP',
+            stateName: 'São Paulo',
+            city: 'São Paulo',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_2',
+            title: 'Sofá 3 lugares cinza',
+            description: 'Sofá retrátil e reclinável, cor cinza chumbo. 2,20m de largura. Excelente estado, sem manchas. Compra de 2 anos atrás.',
+            price: 1200.00,
+            condition: 'usado' as const,
+            category: 'Móveis',
+            status: 'available' as const,
+            sellerId: 'user_2',
+            sellerName: 'João Santos',
+            sellerPhone: '21999990002',
+            region: '2ª Região',
+            state: 'RJ',
+            stateName: 'Rio de Janeiro',
+            city: 'Rio de Janeiro',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_3',
+            title: 'Bicicleta Mountain Bike Aro 29',
+            description: 'Bike com quadro de alumínio, suspensão dianteira, 21 marchas. Pneus novos, freios a disco. Ideal para trilhas.',
+            price: 950.00,
+            condition: 'usado' as const,
+            category: 'Esportes',
+            status: 'available' as const,
+            sellerId: 'user_4',
+            sellerName: 'Carlos Oliveira',
+            sellerPhone: '91999990004',
+            region: '4ª Região',
+            state: 'PA',
+            stateName: 'Pará',
+            city: 'Belém',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_4',
+            title: 'PlayStation 5 Digital',
+            description: 'PS5 Edição Digital, 825GB de armazenamento. Com 2 controles originais. Comprado há 6 meses, pouco uso.',
+            price: 3200.00,
+            condition: 'semi-novo' as const,
+            category: 'Eletrônicos',
+            status: 'available' as const,
+            sellerId: 'user_5',
+            sellerName: 'Lúcia Ferreira',
+            sellerPhone: '81999990005',
+            region: '5ª Região',
+            state: 'PE',
+            stateName: 'Pernambuco',
+            city: 'Recife',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_5',
+            title: 'Geladeira Frost Free 400L',
+            description: 'Geladeira Brastemp 400 litros, frost free. Cor branca, em perfeito funcionamento. 4 anos de uso.',
+            price: 800.00,
+            condition: 'usado' as const,
+            category: 'Eletrodomésticos',
+            status: 'available' as const,
+            sellerId: 'user_8',
+            sellerName: 'Pedro Souza',
+            sellerPhone: '85999990008',
+            region: '3ª Região',
+            state: 'CE',
+            stateName: 'Ceará',
+            city: 'Fortaleza',
+            imageCount: 1,
+        },
+        {
+            id: 'desapega_6',
+            title: 'Kit de Panelas Antiaderentes',
+            description: 'Conjunto com 5 panelas antiaderentes com tampa de vidro. Usadas apenas algumas vezes. Perfeito para quem está montando casa.',
+            price: 150.00,
+            condition: 'semi-novo' as const,
+            category: 'Casa e Jardim',
+            status: 'available' as const,
+            sellerId: 'user_9',
+            sellerName: 'Camila Rocha',
+            sellerPhone: '31999990009',
+            region: '6ª Região',
+            state: 'MG',
+            stateName: 'Minas Gerais',
+            city: 'Belo Horizonte',
+            imageCount: 1,
+        },
+        {
+            id: 'desapega_7',
+            title: 'Guitarra Elétrica Tagima TG-530',
+            description: 'Guitarra Tagima TG-530 preta, com case original. Excelente para iniciantes. Cordas novas, braço reto.',
+            price: 600.00,
+            condition: 'usado' as const,
+            category: 'Instrumentos Musicais',
+            status: 'available' as const,
+            sellerId: 'user_10',
+            sellerName: 'Marcos Pereira',
+            sellerPhone: '62999990010',
+            region: '7ª Região',
+            state: 'GO',
+            stateName: 'Goiás',
+            city: 'Goiânia',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_8',
+            title: 'Mesa de Jantar 6 Lugares',
+            description: 'Mesa de madeira maciça com 6 cadeiras estofadas. Cor mogno. Tampo retrátil. Estado de novo!',
+            price: 1800.00,
+            condition: 'novo' as const,
+            category: 'Móveis',
+            status: 'available' as const,
+            sellerId: 'user_11',
+            sellerName: 'Patrícia Mendes',
+            sellerPhone: '61999990011',
+            region: '8ª Região',
+            state: 'DF',
+            stateName: 'Distrito Federal',
+            city: 'Brasília',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_9',
+            title: 'MacBook Air M1 256GB',
+            description: 'MacBook Air com chip M1, 8GB RAM, 256GB SSD. Cinza espacial. Bateria perfeita, screen protector original.',
+            price: 4500.00,
+            condition: 'semi-novo' as const,
+            category: 'Eletrônicos',
+            status: 'available' as const,
+            sellerId: 'user_12',
+            sellerName: 'Rafael Nunes',
+            sellerPhone: '51999990012',
+            region: '9ª Região',
+            state: 'RS',
+            stateName: 'Rio Grande do Sul',
+            city: 'Porto Alegre',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_10',
+            title: 'Armário de Cozinha 6 Portas',
+            description: 'Armário de cozinha com 6 portas e 4 gavetas. Cor branca com puxadores cromados. 1,80m de altura. Montado.',
+            price: 350.00,
+            condition: 'usado' as const,
+            category: 'Móveis',
+            status: 'available' as const,
+            sellerId: 'user_13',
+            sellerName: 'Isabela Martins',
+            sellerPhone: '92999990013',
+            region: '10ª Região',
+            state: 'AM',
+            stateName: 'Amazonas',
+            city: 'Manaus',
+            imageCount: 1,
+        },
+        {
+            id: 'desapega_11',
+            title: 'Smart TV Samsung 50" 4K',
+            description: 'Smart TV Samsung 50 polegadas, resolução 4K, HDR. Com controle remoto original. Perfeitas condições!',
+            price: 1600.00,
+            condition: 'semi-novo' as const,
+            category: 'Eletrônicos',
+            status: 'available' as const,
+            sellerId: 'user_6',
+            sellerName: 'Roberto Alves',
+            sellerPhone: '19999990006',
+            region: '1ª Região',
+            state: 'SP',
+            stateName: 'São Paulo',
+            city: 'Campinas',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_12',
+            title: 'Jogo de Quartos Completo',
+            description: 'Jogo de quartos com guarda-roupa 6 portas, cama box casal e criado-mudo. Todos em madeira. Cor amêndoa.',
+            price: 2200.00,
+            condition: 'usado' as const,
+            category: 'Móveis',
+            status: 'available' as const,
+            sellerId: 'user_7',
+            sellerName: 'Fernanda Lima',
+            sellerPhone: '13999990007',
+            region: '1ª Região',
+            state: 'SP',
+            stateName: 'São Paulo',
+            city: 'Santos',
+            imageCount: 3,
+        },
+    ];
+
+    console.log('   📸 Uploading desapega item images...');
+
+    for (const item of desapegaItems) {
+        const { imageCount, ...itemData } = item;
+
+        const imagePromises: Promise<string>[] = [];
+        for (let i = 0; i < imageCount; i++) {
+            imagePromises.push(
+                seedImage(
+                    `seed/desapega/${item.id}/image_${i}.jpg`,
+                    600,
+                    600,
+                    nextSeed(),
+                )
+            );
+        }
+        const images = await Promise.all(imagePromises);
+
+        const whatsappLink = `https://wa.me/55${item.sellerPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá! Vi seu anúncio "${item.title}" no Desapega UDV e tenho interesse.`)}`;
+
+        await adminDb.collection('desapega_items').doc(item.id).set({
+            ...itemData,
+            images,
+            whatsappLink,
+            sellerPhotoURL: ownerRefs[item.sellerId]?.photoURL || '',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
+    }
+    
+    console.log(`✅ Created ${desapegaItems.length} desapega items with images`);
+}
+
 // ─── Main ───────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -1520,6 +1815,7 @@ async function main() {
         await seedEnrollments();
         await seedResources();
         await seedEvents();
+        await seedDesapegaItems();
         
         console.log('\n✨ Seed completed successfully!');
         console.log('\n📊 Summary:');
@@ -1531,6 +1827,7 @@ async function main() {
         console.log('   - 7 enrollments');
         console.log('   - 15 resources');
         console.log('   - 12 events');
+        console.log('   - 12 desapega items (with images)');
         console.log(`   - ${imageSeedCounter - 1000} images uploaded to Storage`);
         
         process.exit(0);

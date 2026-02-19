@@ -78,8 +78,8 @@ export default function EditProductPage() {
     return (
         <Container maxW="container.md" py={8} pb={24}>
             <Flex align="center" mb={6} gap={2}>
-                <Link href="/my-store" passHref>
-                    <Box as="a" p={2} borderRadius="md" _hover={{ bg: "bg.panel" }}>
+                <Link href="/my-store">
+                    <Box p={2} borderRadius="md" _hover={{ bg: "bg.panel" }} cursor="pointer">
                         <MdArrowBack size={24} />
                     </Box>
                 </Link>

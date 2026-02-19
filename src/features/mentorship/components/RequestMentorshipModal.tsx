@@ -9,7 +9,12 @@ import {
     VStack,
     Input,
     Text,
+    Box,
+    Flex,
+    Icon,
+    Spinner,
 } from "@chakra-ui/react";
+import { LuStar } from "react-icons/lu";
 import {
     DialogRoot,
     DialogContent,
@@ -25,6 +30,8 @@ import { MentorProfile } from "@/types/mentorship";
 import { createMentorshipRequest } from "../services";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
+import { useReviewsStore } from "@/features/reviews/store";
+import { useEffect } from "react";
 
 const log = createLogger("mentorship.request-modal");
 
@@ -59,6 +66,14 @@ export const RequestMentorshipModal = ({
         resolver: zodResolver(schema) as never,
     });
 
+    const { stats, loading: loadingStats, fetchStats } = useReviewsStore();
+
+    useEffect(() => {
+        if (isOpen && mentor.id) {
+            fetchStats(mentor.id, "mentor");
+        }
+    }, [isOpen, mentor.id, fetchStats]);
+
     const onSubmit = async (data: FormData) => {
         try {
             await createMentorshipRequest({
@@ -90,11 +105,32 @@ export const RequestMentorshipModal = ({
 
     return (
         <DialogRoot open={isOpen} onOpenChange={(e) => !e.open && onClose()}>
-            <DialogContent>
+            <DialogContent maxW="lg">
                 <DialogHeader>
                     <DialogTitle>Solicitar Mentoria com {mentor.displayName}</DialogTitle>
                 </DialogHeader>
                 <DialogBody pb="4">
+                    {/* Mentor Rating */}
+                    {loadingStats ? (
+                        <Flex justify="center" py="8px" mb="4">
+                            <Spinner size="sm" color="brand.primary" />
+                        </Flex>
+                    ) : stats && stats.rating_count > 0 ? (
+                        <Flex align="center" gap="8px" mb="4" p="12px" bg="orange.50" borderRadius="lg">
+                            <Icon as={LuStar} boxSize="16px" color="orange.400" />
+                            <Text fontWeight="700" color="orange.600">
+                                {stats.rating_avg.toFixed(1)}
+                            </Text>
+                            <Text fontSize="sm" color="orange.500">
+                                ({stats.rating_count} avaliaç{stats.rating_count === 1 ? "ão" : "ões"})
+                            </Text>
+                        </Flex>
+                    ) : (
+                        <Text fontSize="sm" color="fg.muted" mb="4">
+                            Este mentor ainda não possui avaliações.
+                        </Text>
+                    )}
+
                     <Text fontSize="sm" color="fg.muted" mb="4">
                         Explique por que você gostaria da mentoria e como {mentor.displayName} pode te ajudar.
                     </Text>

@@ -21,6 +21,8 @@ import { FaWhatsapp } from "react-icons/fa";
 import { useCartStore } from "@/features/cart/store";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
+import { useAuthStore } from "@/features/auth/store";
+import { ReviewsSection } from "@/features/reviews/components";
 
 const log = createLogger("product-detail");
 
@@ -33,6 +35,7 @@ export default function ProductDetailsPage() {
     const [loading, setLoading] = useState(true);
     const [selectedImage, setSelectedImage] = useState(0);
     const { addItem } = useCartStore();
+    const { user, profile } = useAuthStore();
 
     useEffect(() => {
         const loadData = async () => {
@@ -113,9 +116,8 @@ export default function ProductDetailsPage() {
                     </Flex>
                 )}
 
-                <Link href={`/marketplace/${storeId}`} passHref>
+                <Link href={`/marketplace/${storeId}`}>
                     <Box
-                        as="a"
                         position="absolute"
                         top={4}
                         left={4}
@@ -216,6 +218,23 @@ export default function ProductDetailsPage() {
                             Contatar Vendedor via WhatsApp
                         </Button>
                     </Flex>
+                </Box>
+
+                {/* Reviews Section */}
+                <Box mt="20px">
+                    <ReviewsSection
+                        targetId={product.id}
+                        targetType="product"
+                        currentUserId={user?.uid}
+                        currentUser={profile ? {
+                            uid: profile.uid,
+                            displayName: profile.displayName,
+                            email: profile.email,
+                            phone: profile.phone,
+                            photoURL: profile.photoURL,
+                        } : undefined}
+                        parentDocId={storeId}
+                    />
                 </Box>
             </Container>
         </Box>

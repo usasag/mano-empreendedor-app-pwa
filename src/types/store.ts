@@ -41,6 +41,8 @@ export interface Product {
     tags: string[];
     is_featured: boolean;
     status: "pending" | "approved" | "rejected";
+    rating_avg: number;
+    rating_count: number;
     createdAt: Date;
     updatedAt: Date;
 }

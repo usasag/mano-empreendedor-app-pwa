@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Event } from "@/types/event";
+import { removeUndefined } from "@/lib/utils";
 
 const EVENTS_COLLECTION = "events";
 const REGISTRATIONS_SUBCOLLECTION = "registrations";
@@ -53,11 +54,11 @@ export const getEvent = async (eventId: string): Promise<Event | null> => {
 export const createEvent = async (
     data: Omit<Event, "id" | "createdAt" | "updatedAt">
 ): Promise<string> => {
-    const docRef = await addDoc(collection(db, EVENTS_COLLECTION), {
+    const docRef = await addDoc(collection(db, EVENTS_COLLECTION), removeUndefined({
         ...data,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-    });
+    }));
     return docRef.id;
 };
 
@@ -66,10 +67,10 @@ export const updateEvent = async (
     data: Partial<Event>
 ): Promise<void> => {
     const docRef = doc(db, EVENTS_COLLECTION, eventId);
-    await updateDoc(docRef, {
+    await updateDoc(docRef, removeUndefined({
         ...data,
         updatedAt: serverTimestamp(),
-    });
+    }));
 };
 
 export const registerForEvent = async (

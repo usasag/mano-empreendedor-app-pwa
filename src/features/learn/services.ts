@@ -20,6 +20,7 @@ import {
 import { db } from "@/lib/firebase";
 import { Course, CourseStatus, Enrollment } from "@/types/course";
 import type { OwnerRef } from "@/types/user";
+import { removeUndefined } from "@/lib/utils";
 
 const COURSES_COLLECTION = "courses";
 
@@ -136,10 +137,10 @@ export const updateCourse = async (
     data: Partial<Pick<Course, "title" | "description" | "level" | "tags" | "coverImage" | "categories" | "modules">>
 ): Promise<void> => {
     const docRef = doc(db, COURSES_COLLECTION, courseId);
-    await updateDoc(docRef, {
+    await updateDoc(docRef, removeUndefined({
         ...data,
         updatedAt: serverTimestamp(),
-    });
+    }));
 };
 
 /**

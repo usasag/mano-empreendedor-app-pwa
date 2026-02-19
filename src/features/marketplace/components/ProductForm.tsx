@@ -107,13 +107,14 @@ export function ProductForm({ storeId, storeName, region, initialData }: Product
 
             <Box>
                 <Text fontWeight="medium" mb={2}>Título do Produto</Text>
-                <Input {...register("title")} placeholder="Ex: Bolo de Pote" />
+                <Input p={4} {...register("title")} placeholder="Ex: Bolo de Pote" />
                 {errors.title && <Text color="red.500" fontSize="sm" mt={1}>{errors.title.message}</Text>}
             </Box>
 
             <Box>
                 <Text fontWeight="medium" mb={2}>Preço (R$)</Text>
                 <Input
+                    p={4}
                     {...register("price")}
                     type="number"
                     step="0.01"
@@ -124,7 +125,7 @@ export function ProductForm({ storeId, storeName, region, initialData }: Product
 
             <Box>
                 <Text fontWeight="medium" mb={2}>Descrição</Text>
-                <Textarea {...register("description")} placeholder="Detalhes do produto..." rows={4} />
+                <Textarea p={4} {...register("description")} placeholder="Detalhes do produto..." rows={4} />
                 {errors.description && <Text color="red.500" fontSize="sm" mt={1}>{errors.description.message}</Text>}
             </Box>
 

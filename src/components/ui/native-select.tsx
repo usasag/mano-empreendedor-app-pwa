@@ -2,6 +2,7 @@
 
 import { NativeSelect as Select } from "@chakra-ui/react"
 import * as React from "react"
+import { useColorMode } from "./color-mode"
 
 interface NativeSelectRootProps extends Select.RootProps {
   icon?: React.ReactNode
@@ -35,6 +36,7 @@ export const NativeSelectField = React.forwardRef<
   NativeSelectFieldProps
 >(function NativeSelectField(props, ref) {
   const { items: itemsProp, children, ...rest } = props
+  const { colorMode } = useColorMode()
 
   const items = React.useMemo(
     () =>
@@ -45,7 +47,7 @@ export const NativeSelectField = React.forwardRef<
   )
 
   return (
-    <Select.Field ref={ref} {...rest}>
+    <Select.Field ref={ref} colorScheme={colorMode} {...rest}>
       {children}
       {items?.map((item) => (
         <option key={item.value} value={item.value} disabled={item.disabled}>

@@ -10,6 +10,7 @@ import {
     LuBookOpen,
     LuUser,
     LuUsers,
+    LuMessageCircle,
 } from "react-icons/lu";
 import { useEffect, useState } from "react";
 
@@ -24,7 +25,7 @@ interface NavItem {
 const navItems: NavItem[] = [
     { label: "Inicio", href: "/", icon: LuHouse },
     { label: "Mano Empreendedor", href: "/marketplace", icon: LuStore },
-    { label: "Aprender", href: "/learn", icon: LuBookOpen },
+    { label: "Desapega", href: "/desapega", icon: LuMessageCircle },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];

@@ -90,13 +90,13 @@ export default function CourseEditorPage() {
                 const data = { id: snap.id, ...snap.data() } as Course;
                 // Verify ownership
                 if (data.instructorId !== user?.uid) {
-                    toaster.error({ title: "Voce nao tem permissao para editar este curso." });
+                    toaster.error({ title: "Você não tem permissão para editar este curso." });
                     router.push("/my-courses");
                     return;
                 }
                 setCourse(data);
             } else {
-                toaster.error({ title: "Curso nao encontrado." });
+                toaster.error({ title: "Curso não encontrado." });
                 router.push("/my-courses");
             }
         } catch (err) {
@@ -169,6 +169,8 @@ export default function CourseEditorPage() {
             duration: 0,
             order: course.modules[moduleIdx].lessons.length + 1,
             materials: [],
+            rating_avg: 0,
+            rating_count: 0,
         };
         const updatedModules = course.modules.map((m, i) =>
             i === moduleIdx ? { ...m, lessons: [...m.lessons, newLesson] } : m

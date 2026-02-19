@@ -18,3 +18,13 @@ export {
 } from "./mentorship";
 export { type Event, type EventCategory } from "./event";
 export { type Resource, type ResourceCategory, type ResourceType } from "./resource";
+export { type Review, type ReviewTargetType, type ReviewStats } from "./review";
+export {
+    type DesapegaItem,
+    type DesapegaItemStatus,
+    type DesapegaItemCondition,
+    type DesapegaChatGroup,
+    type DesapegaChatMessage,
+    type DesapegaChatMembership,
+    DESAPEGA_CATEGORIES,
+} from "./desapega";

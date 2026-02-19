@@ -18,6 +18,8 @@ import { ProductCard } from "@/features/marketplace/components/ProductCard";
 import { useCartStore } from "@/features/cart/store";
 import { Store, Product } from "@/types/store";
 import { createLogger } from "@/lib/logger";
+import { useAuthStore } from "@/features/auth/store";
+import { ReviewsSection } from "@/features/reviews/components";
 
 const log = createLogger("store-detail");
 
@@ -30,6 +32,7 @@ export default function StoreDetailPage() {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const cartItemCount = useCartStore((s) => s.getItemCount());
+    const { user, profile } = useAuthStore();
 
     useEffect(() => {
         async function fetchData() {
@@ -62,7 +65,7 @@ export default function StoreDetailPage() {
         return (
             <Flex direction="column" align="center" justify="center" minH="60vh" gap="16px">
                 <Icon as={LuStore} boxSize="64px" color="fg.muted" opacity={0.3} />
-                <Text fontSize="xl" fontWeight="700" color="fg.default">Loja nao encontrada</Text>
+                <Text fontSize="xl" fontWeight="700" color="fg.default">Loja não encontrada</Text>
                 <Link href="/marketplace">
                     <Text color="brand.primary" fontWeight="600">Voltar ao Mano Empreendedor</Text>
                 </Link>
@@ -164,6 +167,22 @@ export default function StoreDetailPage() {
                 )}
             </Box>
 
+            {/* Reviews Section */}
+            <Box px={{ base: "16px", md: "32px" }} mt="24px">
+                <ReviewsSection
+                    targetId={store.id}
+                    targetType="store"
+                    currentUserId={user?.uid}
+                    currentUser={profile ? {
+                        uid: profile.uid,
+                        displayName: profile.displayName,
+                        email: profile.email,
+                        phone: profile.phone,
+                        photoURL: profile.photoURL,
+                    } : undefined}
+                />
+            </Box>
+
             {/* Products */}
             <Box px={{ base: "16px", md: "32px" }} mt="28px" pb="32px">
                 <Text as="h2" fontSize="lg" fontWeight="700" color="fg.default" mb="16px">
@@ -181,7 +200,7 @@ export default function StoreDetailPage() {
                         boxShadow="card"
                     >
                         <Icon as={LuStore} boxSize="48px" color="fg.muted" opacity={0.3} mb="12px" />
-                        <Text fontWeight="600" color="fg.muted">Esta loja ainda nao tem produtos</Text>
+                        <Text fontWeight="600" color="fg.muted">Esta loja ainda não tem produtos</Text>
                     </MotionBox>
                 ) : (
                     <SimpleGrid columns={{ base: 2, md: 3, lg: 4 }} gap="14px">

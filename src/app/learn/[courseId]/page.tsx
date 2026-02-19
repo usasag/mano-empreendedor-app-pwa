@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MdPlayCircle, MdCheckCircle, MdLock, MdAccessTime, MdPeople, MdArrowBack } from "react-icons/md";
 import Link from "next/link";
+import { ReviewsSection } from "@/features/reviews/components";
 
 export default function CourseDetailsPage() {
     const params = useParams();
@@ -107,7 +108,7 @@ export default function CourseDetailsPage() {
                     filter="blur(20px)"
                 />
                 <Container maxW="container.lg" position="relative" zIndex={1}>
-                    <Link href="/learn" passHref>
+                    <Link href="/learn">
                         <Button variant="ghost" color="whiteAlpha.800" _hover={{ bg: "whiteAlpha.200" }} mb={6} pl={0}>
                             <Icon as={MdArrowBack} mr={2} />
                             Voltar para Cursos
@@ -243,6 +244,20 @@ export default function CourseDetailsPage() {
                             <Text fontSize="sm" color="fg.muted">
                                 Este curso foi desenvolvido por especialistas da União do Vegetal para apoiar o empreendedorismo na irmandade.
                             </Text>
+                        </Box>
+
+                        {/* Reviews Section */}
+                        <Box mt="16px">
+                            <ReviewsSection
+                                targetId={activeCourse.id}
+                                targetType="course"
+                                currentUserId={user?.uid}
+                                currentUser={user ? {
+                                    uid: user.uid,
+                                    displayName: activeCourse.owner.displayName,
+                                    email: user.email || "",
+                                } : undefined}
+                            />
                         </Box>
                     </Box>
                 </Flex>

@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Resource } from "@/types/resource";
+import { removeUndefined } from "@/lib/utils";
 
 const RESOURCES_COLLECTION = "resources";
 
@@ -38,11 +39,11 @@ export const getResource = async (resourceId: string): Promise<Resource | null> 
 export const createResource = async (
     data: Omit<Resource, "id" | "createdAt" | "updatedAt">
 ): Promise<string> => {
-    const docRef = await addDoc(collection(db, RESOURCES_COLLECTION), {
+    const docRef = await addDoc(collection(db, RESOURCES_COLLECTION), removeUndefined({
         ...data,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-    });
+    }));
     return docRef.id;
 };
 
@@ -51,10 +52,10 @@ export const updateResource = async (
     data: Partial<Resource>
 ): Promise<void> => {
     const docRef = doc(db, RESOURCES_COLLECTION, resourceId);
-    await updateDoc(docRef, {
+    await updateDoc(docRef, removeUndefined({
         ...data,
         updatedAt: serverTimestamp(),
-    });
+    }));
 };
 
 export const downloadResource = async (resourceId: string): Promise<string> => {

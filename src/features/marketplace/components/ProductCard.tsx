@@ -1,9 +1,9 @@
 "use client";
 
-import { Box, Flex, Text, Image } from "@chakra-ui/react";
+import { Box, Flex, Text, Image, Badge, Icon } from "@chakra-ui/react";
 import { Product } from "@/types/store";
 import { motion } from "framer-motion";
-import { LuShoppingCart, LuCheck } from "react-icons/lu";
+import { LuShoppingCart, LuCheck, LuStar, LuSparkles } from "react-icons/lu";
 import { useCartStore } from "@/features/cart/store";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -15,12 +15,25 @@ interface ProductCardProps {
     showStoreName?: boolean;
 }
 
+function isProductNew(product: Product): boolean {
+    if (!product.createdAt) return false;
+    const createdDate = product.createdAt instanceof Date 
+        ? product.createdAt 
+        : new Date(product.createdAt as unknown as string);
+    if (isNaN(createdDate.getTime())) return false;
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+    return createdDate > oneMonthAgo;
+}
+
 export function ProductCard({ product, showStoreName = false }: ProductCardProps) {
     const addItem = useCartStore((s) => s.addItem);
     const items = useCartStore((s) => s.items);
     const [justAdded, setJustAdded] = useState(false);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const router = useRouter();
+
+    const isNew = isProductNew(product) && (product.rating_count === 0 || !product.rating_count);
 
     useEffect(() => {
         return () => {
@@ -74,6 +87,47 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
                 ) : (
                     <Flex w="100%" h="100%" align="center" justify="center" color="fg.muted" fontSize="sm">
                         Sem Foto
+                    </Flex>
+                )}
+
+                {isNew && (
+                    <Badge
+                        position="absolute"
+                        top="8px"
+                        left="8px"
+                        colorPalette="green"
+                        variant="solid"
+                        borderRadius="full"
+                        px="8px"
+                        py="2px"
+                        fontSize="xs"
+                        fontWeight="600"
+                        display="flex"
+                        alignItems="center"
+                        gap="4px"
+                    >
+                        <Icon as={LuSparkles} boxSize="10px" />
+                        Novo
+                    </Badge>
+                )}
+
+                {product.rating_avg > 0 && (
+                    <Flex
+                        position="absolute"
+                        top={isNew ? "8px" : "8px"}
+                        right="8px"
+                        align="center"
+                        gap="2px"
+                        bg="rgba(255,255,255,0.95)"
+                        px="6px"
+                        py="2px"
+                        borderRadius="full"
+                        boxShadow="sm"
+                    >
+                        <Icon as={LuStar} boxSize="12px" color="orange.400" />
+                        <Text fontSize="xs" fontWeight="700" color="orange.600">
+                            {product.rating_avg.toFixed(1)}
+                        </Text>
                     </Flex>
                 )}
             </Box>

@@ -88,8 +88,8 @@ export default function CartPage() {
         const phone = storePhones[storeGroup.storeId];
         if (!phone) {
             toaster.error({
-                title: "WhatsApp nao disponivel",
-                description: "Esta loja nao possui um numero de WhatsApp cadastrado.",
+                title: "WhatsApp não disponivel",
+                description: "Esta loja não possui um numero de WhatsApp cadastrado.",
             });
             return;
         }
@@ -126,7 +126,7 @@ export default function CartPage() {
             >
                 <Container maxW="container.lg">
                     <Flex align="center" gap={3} mb={2}>
-                        <Link href="/marketplace" passHref>
+                        <Link href="/marketplace">
                             <Button
                                 variant="ghost"
                                 size="sm"
@@ -168,10 +168,12 @@ export default function CartPage() {
                         <Text color="fg.muted" mb={6}>
                             Explore o Mano Empreendedor e adicione produtos ao seu carrinho.
                         </Text>
-                        <Link href="/marketplace" passHref>
+                        <Link href="/marketplace">
                             <Button
                                 bg="brand.primary"
                                 color="white"
+                                padding={6}
+                                borderRadius={10}
                                 _hover={{ bg: "brand.primary.dark" }}
                                 size="lg"
                             >
@@ -230,7 +232,7 @@ export default function CartPage() {
                                                         </Text>
                                                     ) : (
                                                         <Text fontSize="xs" color="fg.muted">
-                                                            {loadingPhones ? "Carregando..." : "WhatsApp nao configurado"}
+                                                            {loadingPhones ? "Carregando..." : "WhatsApp não configurado"}
                                                         </Text>
                                                     )}
                                                 </Box>

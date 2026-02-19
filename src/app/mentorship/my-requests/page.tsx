@@ -39,7 +39,7 @@ const StatusBadge = ({ status }: { status: MentorshipStatus }) => {
         cancelled: "Cancelado",
     };
 
-    return <Badge colorPalette={colorMap[status]}>{labelMap[status]}</Badge>;
+    return <Badge p={2} colorPalette={colorMap[status]}>{labelMap[status]}</Badge>;
 };
 
 // Helper to format date safely

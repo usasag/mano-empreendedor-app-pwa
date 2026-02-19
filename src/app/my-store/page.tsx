@@ -403,7 +403,7 @@ function StoreDashboard({
                             </Badge>
                         </Flex>
                         {store.status === "approved" && (
-                            <Link href={`/marketplace/${store.id}`} passHref>
+                            <Link href={`/marketplace/${store.id}`}>
                                 <Button
                                     variant="outline"
                                     colorPalette="whiteAlpha"
@@ -460,6 +460,7 @@ function StoreDashboard({
                                 size="sm"
                                 bg="blue.500"
                                 color="white"
+                                p={2}
                                 _hover={{ bg: "blue.600" }}
                                 onClick={handleSubmitForReview}
                                 loading={submittingForReview}
@@ -510,6 +511,7 @@ function StoreDashboard({
                             </Box>
                             <Button
                                 size="sm"
+                                p={3}
                                 variant="outline"
                                 colorPalette="yellow"
                                 onClick={() => setActiveTab("settings")}
@@ -531,7 +533,7 @@ function StoreDashboard({
                             borderColor="brand.primary"
                             borderRadius="0"
                             px={6}
-                            pb={4}
+                            py={4}
                             fontWeight="600"
                         >
                             Produtos
@@ -544,7 +546,7 @@ function StoreDashboard({
                             borderColor="brand.primary"
                             borderRadius="0"
                             px={6}
-                            pb={4}
+                            py={4}
                             fontWeight="600"
                         >
                             Configuracoes
@@ -562,10 +564,11 @@ function StoreDashboard({
                                     <Text fontSize="lg" fontWeight="bold">
                                         Seus Produtos ({userProducts.length})
                                     </Text>
-                                    <Link href="/my-store/products/new" passHref>
+                                    <Link href="/my-store/products/new">
                                         <Button
                                             colorPalette="green"
                                             bg="brand.secondary"
+                                            p={2}
                                             color="white"
                                             _hover={{ bg: "brand.secondary.dark" }}
                                             size="sm"
@@ -594,10 +597,11 @@ function StoreDashboard({
                                         <Text color="fg.muted" mb={4} fontSize="sm">
                                             Comece adicionando seu primeiro produto a loja.
                                         </Text>
-                                        <Link href="/my-store/products/new" passHref>
+                                        <Link href="/my-store/products/new">
                                             <Button
                                                 colorPalette="blue"
                                                 variant="outline"
+                                                p={2}
                                             >
                                                 Cadastrar Primeiro Produto
                                             </Button>
@@ -608,7 +612,7 @@ function StoreDashboard({
                                         {userProducts.map((product) => (
                                             <Box key={product.id} position="relative">
                                                 <ProductCard product={product} />
-                                                <Link href={`/my-store/products/${product.id}`} passHref>
+                                                <Link href={`/my-store/products/${product.id}`}>
                                                     <Button
                                                         position="absolute"
                                                         top={2}
@@ -698,7 +702,7 @@ export default function MyStorePage() {
                     <Text color="fg.muted" mb={6} maxW="400px" mx="auto">
                         Para abrir uma loja, primeiro indique seu interesse como vendedor no seu perfil.
                     </Text>
-                    <Link href="/profile" passHref>
+                    <Link href="/profile">
                         <Button bg="brand.primary" color="white" _hover={{ bg: "brand.primary.dark" }}>
                             Ir para Meu Perfil
                         </Button>

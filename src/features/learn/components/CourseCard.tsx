@@ -1,6 +1,6 @@
 import { Box, Image, Text, Flex, Badge, Button, Icon, Progress } from "@chakra-ui/react";
 import { Course, Enrollment } from "@/types/course";
-import { LuPlay, LuGraduationCap, LuStar, LuUsers, LuBookOpen, LuVideo } from "react-icons/lu";
+import { LuPlay, LuGraduationCap, LuStar, LuUsers, LuBookOpen, LuVideo, LuSparkles } from "react-icons/lu";
 import Link from "next/link";
 import { useMemo } from "react";
 
@@ -15,9 +15,21 @@ const levelMap = {
     Avançado: "Avançado",
 };
 
+function isCourseNew(course: Course): boolean {
+    if (!course.createdAt) return false;
+    const createdDate = course.createdAt instanceof Date
+        ? course.createdAt
+        : new Date(course.createdAt as unknown as string);
+    if (isNaN(createdDate.getTime())) return false;
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+    return createdDate > oneMonthAgo;
+}
+
 export function CourseCard({ course, enrollment }: CourseCardProps) {
     const isEnrolled = !!enrollment;
     const progress = enrollment?.progress || 0;
+    const isNew = isCourseNew(course) && (course.rating_count === 0 || !course.rating_count);
 
     // Build the "continue" link: use first lesson of first module as entry point
     const firstModule = course.modules?.length
@@ -64,6 +76,24 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
                     <Flex w="100%" h="100%" align="center" justify="center" bg="linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%)">
                         <Icon as={LuGraduationCap} boxSize="48px" color="white" opacity={0.5} />
                     </Flex>
+                )}
+                {isNew && (
+                    <Badge
+                        position="absolute"
+                        top={3}
+                        left={3}
+                        colorPalette="green"
+                        variant="solid"
+                        borderRadius="full"
+                        paddingY={1.5}
+                        paddingX={2}
+                        display="flex"
+                        alignItems="center"
+                        gap="4px"
+                    >
+                        <Icon as={LuSparkles} boxSize="10px" />
+                        Novo
+                    </Badge>
                 )}
                 <Badge
                     position="absolute"
@@ -143,7 +173,7 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
 
                 {/* Actions - pushed to bottom */}
                 <Box mt="auto">
-                    <Link href={isEnrolled ? continueHref : `/learn/${course.id}`} passHref>
+                    <Link href={isEnrolled ? continueHref : `/learn/${course.id}`}>
                         <Button
                             w="100%"
                             colorPalette={isEnrolled ? "brand.primary" : "gray"}

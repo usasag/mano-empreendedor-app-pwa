@@ -9,6 +9,7 @@ import { LessonSidebar } from "@/features/learn/components/LessonSidebar";
 import { VideoPlayer } from "@/features/learn/components/VideoPlayer";
 import { MdCheckCircle, MdArrowBack, MdArrowForward, MdMenu, MdClose, MdPlayCircle } from "react-icons/md";
 import { toaster } from "@/components/ui/toaster";
+import { ReviewsSection } from "@/features/reviews/components";
 
 export default function LessonPage() {
     const params = useParams();
@@ -322,6 +323,21 @@ export default function LessonPage() {
                             </Text>
                         </Box>
                     )}
+
+                    {/* Reviews Section */}
+                    <Box mt="20px">
+                        <ReviewsSection
+                            targetId={currentLesson.id}
+                            targetType="lesson"
+                            currentUserId={user?.uid}
+                            currentUser={user ? {
+                                uid: user.uid,
+                                displayName: activeCourse?.owner.displayName || "",
+                                email: user.email || "",
+                            } : undefined}
+                            parentDocId={courseId}
+                        />
+                    </Box>
                 </Box>
             </Box>
         </Flex>

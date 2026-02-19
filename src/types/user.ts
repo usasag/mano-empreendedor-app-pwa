@@ -43,6 +43,9 @@ export interface UserProfile {
     role: UserRole;
     region: UDVRegion;
     nucleo_local: string;
+    state?: string;
+    stateName?: string;
+    city?: string;
     interests: UserInterest[];
     badges: string[];
     profileComplete: boolean;

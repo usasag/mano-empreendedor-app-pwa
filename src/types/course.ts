@@ -15,9 +15,11 @@ export interface Lesson {
     title: string;
     description: string;
     videoUrl?: string;
-    duration: number; // in minutes
+    duration: number;
     order: number;
     materials: CourseMaterial[];
+    rating_avg: number;
+    rating_count: number;
 }
 
 export interface CourseModule {
@@ -42,6 +44,7 @@ export interface Course {
     categories?: string[];
     enrollmentCount: number;
     rating_avg: number;
+    rating_count: number;
     // 2-stage approval fields
     goal?: string;
     adminComment?: string;

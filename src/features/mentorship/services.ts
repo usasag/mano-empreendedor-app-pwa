@@ -15,26 +15,23 @@ import {
 import { db } from "@/lib/firebase";
 import { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types/mentorship";
 import { UDVRegion } from "@/types/user";
+import { removeUndefined } from "@/lib/utils";
 
 const MENTORS_COLLECTION = "mentors";
 const REQUESTS_COLLECTION = "mentorship_requests";
 
 // --- Mentor Services ---
 
-function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
-    return Object.fromEntries(
-        Object.entries(obj).filter(([, v]) => v !== undefined)
-    ) as Partial<T>;
-}
-
 export const createMentorProfile = async (
     userId: string,
-    data: Omit<MentorProfile, "id" | "userId" | "createdAt" | "updatedAt" | "isActive">
+    data: Omit<MentorProfile, "id" | "userId" | "createdAt" | "updatedAt" | "isActive" | "rating_avg" | "rating_count">
 ): Promise<void> => {
     const mentorData = removeUndefined({
         ...data,
         id: userId,
         isActive: true,
+        rating_avg: 0,
+        rating_count: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     });

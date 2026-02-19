@@ -37,7 +37,7 @@ import { useRequireRole } from "@/features/auth/hooks";
 import {
     listAllStores,
     updateStoreStatus,
-    listAllProducts,
+    listAllProductsAdmin,
     updateProductStatus,
 } from "@/features/marketplace/services";
 import { listAllCourses, updateCourseStatus } from "@/features/learn/services";
@@ -50,6 +50,7 @@ import type { Course, CourseStatus } from "@/types/course";
 import type { UserProfile } from "@/types/user";
 import Link from "next/link";
 import { createLogger } from "@/lib/logger";
+import { useColorMode } from "@/components/ui/color-mode";
 
 const log = createLogger("admin");
 
@@ -107,6 +108,7 @@ type AdminTab = "registrations" | "reviews" | "products" | "users";
 
 export default function AdminPage() {
     const { loading, initialized, profile } = useRequireRole(["administrador"]);
+    const { colorMode } = useColorMode();
     const [activeTab, setActiveTab] = useState<AdminTab>("registrations");
     const [stores, setStores] = useState<Store[]>([]);
     const [courses, setCourses] = useState<Course[]>([]);
@@ -114,6 +116,15 @@ export default function AdminPage() {
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [loadingData, setLoadingData] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
+
+    const selectStyle = {
+        padding: "4px 8px",
+        borderRadius: "6px",
+        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
+        fontSize: "12px",
+        background: "var(--chakra-colors-bg-surface, white)",
+        colorScheme: colorMode as "light" | "dark",
+    };
 
     // Admin comment state for revision requests
     const [commentTarget, setCommentTarget] = useState<{ id: string; type: "store" | "course" } | null>(null);
@@ -138,7 +149,7 @@ export default function AdminPage() {
             const [storesData, coursesData, productsData, usersData] = await Promise.all([
                 listAllStores(100),
                 listAllCourses(100),
-                listAllProducts({}, 100),
+                listAllProductsAdmin(100),
                 loadAllUsers(),
             ]);
             setStores(storesData);
@@ -529,7 +540,7 @@ export default function AdminPage() {
                                                     {/* Registration details */}
                                                     <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
                                                         <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Objetivo:</Text>
-                                                        <Text fontSize="sm" mb={2}>{goal || "Nao informado"}</Text>
+                                                        <Text fontSize="sm" mb={2}>{goal || "Não informado"}</Text>
                                                         <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Categorias:</Text>
                                                         <Flex gap={1} flexWrap="wrap">
                                                             {categories?.map((cat) => (
@@ -614,7 +625,7 @@ export default function AdminPage() {
                                                     <Flex align="center" gap={2} mb={3}>
                                                         <Icon as={isStore ? LuStore : LuBookOpen} boxSize="18px" color={isStore ? "brand.primary" : "purple.500"} />
                                                         <Text fontWeight="700" fontSize="sm">{name}</Text>
-                                                        <Badge colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
+                                                        <Badge p={1} colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
                                                             {isStore ? "Loja" : "Curso"}
                                                         </Badge>
                                                     </Flex>
@@ -627,10 +638,10 @@ export default function AdminPage() {
                                                         {store && (
                                                             <>
                                                                 <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Descricao:</strong> {store.description || "Nao preenchida"}
+                                                                    <strong>Descricao:</strong> {store.description || "Não preenchida"}
                                                                 </Text>
                                                                 <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Regiao:</strong> {store.region || "Nao informada"} | <strong>WhatsApp:</strong> {store.whatsappPhone || "Nao informado"}
+                                                                    <strong>Regiao:</strong> {store.region || "Não informada"} | <strong>WhatsApp:</strong> {store.whatsappPhone || "Não informado"}
                                                                 </Text>
                                                                 <Text fontSize="xs" color="fg.muted">
                                                                     <strong>Categorias:</strong> {store.categories?.join(", ") || "Nenhuma"}
@@ -640,7 +651,7 @@ export default function AdminPage() {
                                                         {course && (
                                                             <>
                                                                 <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Descricao:</strong> {course.description || "Nao preenchida"}
+                                                                    <strong>Descricao:</strong> {course.description || "Não preenchida"}
                                                                 </Text>
                                                                 <Text fontSize="xs" color="fg.muted">
                                                                     <strong>Nivel:</strong> {course.level} | <strong>Modulos:</strong> {course.modules?.length || 0} | <strong>Alunos:</strong> {course.enrollmentCount || 0}
@@ -733,7 +744,7 @@ export default function AdminPage() {
                                                 <Box flex="1" minW="200px">
                                                     <Flex align="center" gap={2}>
                                                         <Text fontWeight="600" fontSize="sm">{product.title}</Text>
-                                                        <Badge colorPalette={productStatusColors[product.status]} fontSize="xs">
+                                                        <Badge p={1} colorPalette={productStatusColors[product.status]} fontSize="xs">
                                                             {productStatusLabels[product.status]}
                                                         </Badge>
                                                     </Flex>
@@ -793,18 +804,13 @@ export default function AdminPage() {
                                                     </Text>
                                                 </Box>
                                                 <Flex gap={2} align="center">
-                                                    <Badge colorPalette="blue" fontSize="xs" textTransform="capitalize">
+                                                    <Badge p={1} colorPalette="blue" fontSize="xs" textTransform="capitalize">
                                                         {u.role}
                                                     </Badge>
                                                     <select
                                                         value={u.role}
                                                         onChange={(e) => handleUserRole(u.uid, e.target.value)}
-                                                        style={{
-                                                            padding: "4px 8px",
-                                                            borderRadius: "6px",
-                                                            border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
-                                                            fontSize: "12px",
-                                                        }}
+                                                        style={selectStyle}
                                                     >
                                                         <option value="membro">Membro</option>
                                                         <option value="vendedor">Vendedor</option>

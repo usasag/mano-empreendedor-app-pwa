@@ -44,6 +44,9 @@ export interface SignUpData {
     phone: string;
     region: UDVRegion;
     nucleo_local: string;
+    state?: string;
+    stateName?: string;
+    city?: string;
     interests: UserInterest[];
 }
 
@@ -52,6 +55,9 @@ export interface CompleteProfileData {
     phone: string;
     region: UDVRegion;
     nucleo_local: string;
+    state?: string;
+    stateName?: string;
+    city?: string;
     interests: UserInterest[];
 }
 
@@ -79,6 +85,9 @@ async function createUserProfile(
         role: "membro" as UserRole,
         region: data.region || "1ª Região",
         nucleo_local: data.nucleo_local || "",
+        state: data.state || "",
+        stateName: data.stateName || "",
+        city: data.city || "",
         interests: data.interests || [],
         badges: [],
         profileComplete: data.profileComplete ?? false,
@@ -153,6 +162,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 phone: data.phone,
                 region: data.region,
                 nucleo_local: data.nucleo_local,
+                state: data.state,
+                stateName: data.stateName,
+                city: data.city,
                 interests: data.interests,
                 profileComplete: true,
                 authProvider: "email",
@@ -209,6 +221,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 phone: data.phone,
                 region: data.region,
                 nucleo_local: data.nucleo_local,
+                state: data.state,
+                stateName: data.stateName,
+                city: data.city,
                 interests: data.interests,
                 profileComplete: true,
                 updatedAt: serverTimestamp(),

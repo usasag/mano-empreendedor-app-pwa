@@ -14,6 +14,8 @@ export interface MentorProfile {
     region: UDVRegion;
     linkedin?: string;
     isActive: boolean;
+    rating_avg: number;
+    rating_count: number;
     createdAt: unknown;
     updatedAt: unknown;
 }

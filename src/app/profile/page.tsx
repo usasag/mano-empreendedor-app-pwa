@@ -28,6 +28,7 @@ import type { UDVRegion, UserInterest } from "@/types";
 import { getUserEnrollments } from "@/features/learn/services";
 import Link from "next/link";
 import { createLogger } from "@/lib/logger";
+import { useColorMode } from "@/components/ui/color-mode";
 
 const log = createLogger("profile");
 
@@ -97,10 +98,22 @@ function MenuItem({ icon, label, desc, color, onClick, href }: MenuItemProps) {
 
 export default function ProfilePage() {
     const { user, profile, signOut } = useAuthStore();
+    const { colorMode } = useColorMode();
     const router = useRouter();
     const [mounted, setMounted] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [saving, setSaving] = useState(false);
+
+    const selectStyle = {
+        width: "100%",
+        padding: "8px",
+        borderRadius: "8px",
+        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
+        fontSize: "14px",
+        backgroundColor: "var(--chakra-colors-bg-surface, fg-muted)",
+        color: "var(--chakra-colors-fg-default, white)",
+        colorScheme: colorMode as "light" | "dark",
+    };
 
     // Edit form state
     const [editName, setEditName] = useState("");
@@ -396,15 +409,7 @@ export default function ProfilePage() {
                                     onChange={(e) =>
                                         setEditRegion(e.target.value as UDVRegion)
                                     }
-                                    style={{
-                                        width: "100%",
-                                        padding: "8px",
-                                        borderRadius: "8px",
-                                        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
-                                        fontSize: "14px",
-                                        backgroundColor: "var(--chakra-colors-bg-surface, fg-muted)",
-                                        color: "var(--chakra-colors-fg-default, white)",
-                                    }}
+                                    style={selectStyle}
                                 >
                                     {REGIONS.map((r) => (
                                         <option key={r} value={r}>
@@ -421,15 +426,7 @@ export default function ProfilePage() {
                                 <select
                                     value={editNucleo}
                                     onChange={(e) => setEditNucleo(e.target.value)}
-                                    style={{
-                                        width: "100%",
-                                        padding: "8px",
-                                        borderRadius: "8px",
-                                        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
-                                        fontSize: "14px",
-                                        backgroundColor: "var(--chakra-colors-bg-surface, fg-muted)",
-                                        color: "var(--chakra-colors-fg-default, white)",
-                                    }}
+                                    style={selectStyle}
                                 >
                                     <option value="">Selecione seu núcleo</option>
                                     {NUCLEOS.map((n) => (

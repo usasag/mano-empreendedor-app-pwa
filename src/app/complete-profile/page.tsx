@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Box, Flex, Text, Icon, Input, Button } from "@chakra-ui/react";
 import { useForm } from "react-hook-form";
@@ -12,6 +12,8 @@ import { useAuthStore } from "@/features/auth/store";
 import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
 import { REGIONS, NUCLEOS, INTEREST_OPTIONS } from "@/lib/constants";
+import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
+import { useColorMode } from "@/components/ui/color-mode";
 
 const MotionBox = motion.create(Box);
 
@@ -25,9 +27,47 @@ type ProfileForm = z.infer<typeof profileSchema>;
 export default function CompleteProfilePage() {
     const router = useRouter();
     const { user, profile, completeProfile, loading } = useAuthStore();
+    const { colorMode } = useColorMode();
     const [selectedRegion, setSelectedRegion] = useState<UDVRegion | "">("");
     const [nucleo, setNucleo] = useState("");
     const [selectedInterests, setSelectedInterests] = useState<UserInterest[]>([]);
+    const [states, setStates] = useState<IBGEState[]>([]);
+    const [selectedState, setSelectedState] = useState<IBGEState | null>(null);
+    const [cities, setCities] = useState<IBGECity[]>([]);
+    const [selectedCity, setSelectedCity] = useState("");
+    const [loadingStates, setLoadingStates] = useState(false);
+    const [loadingCities, setLoadingCities] = useState(false);
+
+    const selectStyle = {
+        width: "100%",
+        padding: "13px 0",
+        border: "none",
+        outline: "none",
+        background: "transparent",
+        fontSize: "14px",
+        color: "inherit",
+        colorScheme: colorMode as "light" | "dark",
+    };
+
+    useEffect(() => {
+        setLoadingStates(true);
+        fetchStates()
+            .then(setStates)
+            .catch(() => toaster.error({ title: "Erro ao carregar estados" }))
+            .finally(() => setLoadingStates(false));
+    }, []);
+
+    useEffect(() => {
+        if (selectedState) {
+            setLoadingCities(true);
+            setSelectedCity("");
+            setCities([]);
+            fetchCitiesByState(selectedState.id)
+                .then(setCities)
+                .catch(() => toaster.error({ title: "Erro ao carregar cidades" }))
+                .finally(() => setLoadingCities(false));
+        }
+    }, [selectedState]);
 
     const {
         register,
@@ -54,6 +94,10 @@ export default function CompleteProfilePage() {
             toaster.error({ title: "Selecione uma região" });
             return;
         }
+        if (!selectedState || !selectedCity) {
+            toaster.error({ title: "Selecione estado e cidade" });
+            return;
+        }
 
         try {
             await completeProfile({
@@ -61,6 +105,9 @@ export default function CompleteProfilePage() {
                 phone: data.phone,
                 region: selectedRegion,
                 nucleo_local: nucleo,
+                state: selectedState.sigla,
+                stateName: selectedState.nome,
+                city: selectedCity,
                 interests: selectedInterests,
             });
             if (selectedInterests.includes("vendedor")) {
@@ -198,15 +245,7 @@ export default function CompleteProfilePage() {
                                 <select
                                     value={selectedRegion}
                                     onChange={(e) => setSelectedRegion(e.target.value as UDVRegion)}
-                                    style={{
-                                        width: "100%",
-                                        padding: "13px 0",
-                                        border: "none",
-                                        outline: "none",
-                                        background: "transparent",
-                                        fontSize: "14px",
-                                        color: "inherit",
-                                    }}
+                                    style={selectStyle}
                                 >
                                     <option value="">Selecione sua região</option>
                                     {REGIONS.map((r) => (
@@ -233,19 +272,72 @@ export default function CompleteProfilePage() {
                                 <select
                                     value={nucleo}
                                     onChange={(e) => setNucleo(e.target.value)}
-                                    style={{
-                                        width: "100%",
-                                        padding: "13px 0",
-                                        border: "none",
-                                        outline: "none",
-                                        background: "transparent",
-                                        fontSize: "14px",
-                                        color: "inherit",
-                                    }}
+                                    style={selectStyle}
                                 >
                                     <option value="">Selecione seu núcleo</option>
                                     {NUCLEOS.map((n) => (
                                         <option key={n} value={n}>{n}</option>
+                                    ))}
+                                </select>
+                            </Flex>
+                        </Box>
+
+                        {/* State Dropdown */}
+                        <Box>
+                            <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
+                                Estado
+                            </Text>
+                            <Flex
+                                align="center"
+                                bg="bg.panel"
+                                borderRadius="14px"
+                                border="1.5px solid"
+                                borderColor={selectedState ? "brand.secondary" : "border.default"}
+                                px="14px"
+                            >
+                                <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
+                                <select
+                                    value={selectedState?.id || ""}
+                                    onChange={(e) => {
+                                        const state = states.find(s => s.id === Number(e.target.value));
+                                        setSelectedState(state || null);
+                                    }}
+                                    disabled={loadingStates}
+                                    style={selectStyle}
+                                >
+                                    <option value="">{loadingStates ? "Carregando..." : "Selecione seu estado"}</option>
+                                    {states.map((s) => (
+                                        <option key={s.id} value={s.id}>{s.nome}</option>
+                                    ))}
+                                </select>
+                            </Flex>
+                        </Box>
+
+                        {/* City Dropdown */}
+                        <Box>
+                            <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
+                                Cidade
+                            </Text>
+                            <Flex
+                                align="center"
+                                bg="bg.panel"
+                                borderRadius="14px"
+                                border="1.5px solid"
+                                borderColor={selectedCity ? "brand.secondary" : "border.default"}
+                                px="14px"
+                            >
+                                <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
+                                <select
+                                    value={selectedCity}
+                                    onChange={(e) => setSelectedCity(e.target.value)}
+                                    disabled={!selectedState || loadingCities}
+                                    style={selectStyle}
+                                >
+                                    <option value="">
+                                        {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Selecione sua cidade"}
+                                    </option>
+                                    {cities.map((c) => (
+                                        <option key={c.id} value={c.nome}>{c.nome}</option>
                                     ))}
                                 </select>
                             </Flex>
@@ -294,10 +386,10 @@ export default function CompleteProfilePage() {
                             fontWeight="700"
                             fontSize="md"
                             mt="8px"
-                            opacity={!selectedRegion ? 0.6 : 1}
+                            opacity={!selectedRegion || !selectedState || !selectedCity ? 0.6 : 1}
                             _hover={{ opacity: 0.9 }}
                             loading={loading}
-                            disabled={!selectedRegion || loading}
+                            disabled={!selectedRegion || !selectedState || !selectedCity || loading}
                         >
                             {!loading && (
                                 <Flex justify="center" align="center" gap="8px">

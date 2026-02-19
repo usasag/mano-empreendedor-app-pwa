@@ -7,6 +7,7 @@ import { ColorModeButton } from "@/components/ui/color-mode";
 import { LuShoppingCart } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import { useCartStore } from "@/features/cart/store";
+import { MobileMenu } from "./MobileMenu";
 
 export function TopBar() {
     const pathname = usePathname();
@@ -49,18 +50,23 @@ export function TopBar() {
                 px="16px"
                 pt="env(safe-area-inset-top)"
             >
-                {/* Logo / Brand */}
+                {/* Left side: Hamburger menu + Logo */}
                 <Flex align="center" gap="8px">
-                    <Image
-                        src="/casa_da_uniao_logo.png"
-                        alt="Casa da União"
-                        w="32px"
-                        h="32px"
-                        objectFit="contain"
-                    />
-                    <Text fontSize="md" fontWeight="700" color="brand.primary">
-                        Casa da União
-                    </Text>
+                    <MobileMenu />
+                    <Link href="/">
+                        <Flex align="center" gap="8px">
+                            <Image
+                                src="/casa_da_uniao_logo.png"
+                                alt="Casa da União"
+                                w="32px"
+                                h="32px"
+                                objectFit="contain"
+                            />
+                            <Text fontSize="md" fontWeight="700" color="brand.primary">
+                                Casa da União
+                            </Text>
+                        </Flex>
+                    </Link>
                 </Flex>
 
                 {/* Right side: Cart + Dark mode toggle */}

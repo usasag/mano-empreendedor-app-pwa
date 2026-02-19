@@ -48,6 +48,7 @@ import type { Course, CourseLevel, CourseStatus } from "@/types/course";
 import Link from "next/link";
 import { ImageUpload } from "@/features/marketplace/components/ImageUpload";
 import { createLogger } from "@/lib/logger";
+import { useColorMode } from "@/components/ui/color-mode";
 
 const log = createLogger("my-courses");
 
@@ -73,9 +74,20 @@ const statusColors: Record<CourseStatus, string> = {
 
 export default function MyCoursesPage() {
     const { user, profile, loading: authLoading } = useAuthStore();
+    const { colorMode } = useColorMode();
     const router = useRouter();
     const [courses, setCourses] = useState<Course[]>([]);
     const [loadingCourses, setLoadingCourses] = useState(false);
+
+    const selectStyle = {
+        width: "100%",
+        padding: "8px",
+        borderRadius: "8px",
+        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
+        fontSize: "14px",
+        background: "var(--chakra-colors-bg-surface, white)",
+        colorScheme: colorMode as "light" | "dark",
+    };
 
     // Registration form state
     const [showRegForm, setShowRegForm] = useState(false);
@@ -432,13 +444,7 @@ export default function MyCoursesPage() {
                                 <select
                                     value={editLevel}
                                     onChange={(e) => setEditLevel(e.target.value as CourseLevel)}
-                                    style={{
-                                        width: "100%",
-                                        padding: "8px",
-                                        borderRadius: "8px",
-                                        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
-                                        fontSize: "14px",
-                                    }}
+                                    style={selectStyle}
                                 >
                                     <option value="Iniciante">Iniciante</option>
                                     <option value="Intermediário">Intermediário</option>

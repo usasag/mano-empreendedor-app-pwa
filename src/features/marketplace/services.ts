@@ -22,6 +22,7 @@ import {
 import { db, storage } from "@/lib/firebase";
 import { Store, StoreStatus, Product } from "@/types/store";
 import type { OwnerRef } from "@/types/user";
+import { removeUndefined } from "@/lib/utils";
 
 const STORES_COLLECTION = "stores";
 const PRODUCTS_SUBCOLLECTION = "products";
@@ -96,10 +97,10 @@ export const updateStore = async (
     data: Partial<Store>
 ): Promise<void> => {
     const docRef = doc(db, STORES_COLLECTION, storeId);
-    await updateDoc(docRef, {
+    await updateDoc(docRef, removeUndefined({
         ...data,
         updatedAt: serverTimestamp(),
-    });
+    }));
 };
 
 export const getStore = async (storeId: string): Promise<Store | null> => {
@@ -205,13 +206,15 @@ const productDoc = (storeId: string, productId: string) =>
 
 export const createProduct = async (
     storeId: string,
-    data: Omit<Product, "id" | "createdAt" | "updatedAt" | "status">
+    data: Omit<Product, "id" | "createdAt" | "updatedAt" | "status" | "rating_avg" | "rating_count">
 ): Promise<string> => {
     const productData = {
         ...data,
         storeId,
         titleLower: data.title.toLowerCase(),
         status: "approved" as Product["status"],
+        rating_avg: 0,
+        rating_count: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };
@@ -225,10 +228,10 @@ export const updateProduct = async (
     data: Partial<Product>
 ): Promise<void> => {
     const docRef = productDoc(storeId, productId);
-    const updateData: Record<string, any> = {
+    const updateData: Record<string, any> = removeUndefined({
         ...data,
         updatedAt: serverTimestamp(),
-    };
+    });
     if (data.title) {
         updateData.titleLower = data.title.toLowerCase();
     }
@@ -298,6 +301,22 @@ export const listAllProducts = async (
     })) as Product[];
 
     return products;
+};
+
+/** List ALL products across all stores for admin (no status filter). */
+export const listAllProductsAdmin = async (
+    limitCount: number = 100
+): Promise<Product[]> => {
+    const q = query(
+        collectionGroup(db, PRODUCTS_SUBCOLLECTION),
+        orderBy("createdAt", "desc"),
+        limit(limitCount)
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+    })) as Product[];
 };
 
 // --- Admin Services ---

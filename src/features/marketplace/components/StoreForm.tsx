@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toaster";
 import { REGIONS, CATEGORIES } from "@/lib/constants";
 import { createLogger } from "@/lib/logger";
+import { useColorMode } from "@/components/ui/color-mode";
 
 const log = createLogger("store-form");
 
@@ -44,10 +45,18 @@ interface StoreFormProps {
 
 export function StoreForm({ initialData }: StoreFormProps) {
     const { user, profile } = useAuthStore();
+    const { colorMode } = useColorMode();
     const [logoUrl, setLogoUrl] = useState(initialData?.logoImage || "");
     const [coverUrl, setCoverUrl] = useState(initialData?.coverImage || "");
     const [loading, setLoading] = useState(false);
     const router = useRouter();
+
+    const selectStyle = {
+        width: "100%",
+        outline: "none",
+        background: colorMode === "dark" ? "#1a1a2e" : "white",
+        color: colorMode === "dark" ? "white" : "inherit",
+    };
 
     const {
         register,
@@ -69,12 +78,13 @@ export function StoreForm({ initialData }: StoreFormProps) {
         setLoading(true);
 
         try {
+            const photoURL = profile?.photoURL || user.photoURL;
             const owner: OwnerRef = {
                 uid: user.uid,
                 displayName: profile?.displayName || user.displayName || "",
                 email: profile?.email || user.email || "",
                 phone: profile?.phone,
-                photoURL: profile?.photoURL || user.photoURL || undefined,
+                ...(photoURL && { photoURL }),
             };
 
             const storeData = {
@@ -131,28 +141,27 @@ export function StoreForm({ initialData }: StoreFormProps) {
             {/* Basic Info */}
             <Box>
                 <Text fontWeight="medium" mb={2}>Nome da Loja</Text>
-                <Input {...register("name")} placeholder="Ex: Artesanatos da Maria" />
+                <Input p={3} {...register("name")} placeholder="Ex: Artesanatos da Maria" />
                 {errors.name && <Text color="error" fontSize="sm" mt={1}>{errors.name.message}</Text>}
             </Box>
 
             <Box>
                 <Text fontWeight="medium" mb={2}>Descrição</Text>
-                <Textarea {...register("description")} placeholder="Descreva sua loja..." rows={4} />
+                <Textarea p={3} {...register("description")} placeholder="Descreva sua loja..." rows={4} />
                 {errors.description && <Text color="error" fontSize="sm" mt={1}>{errors.description.message}</Text>}
             </Box>
 
             {/* WhatsApp Phone - prominent field */}
             <Box>
-                <Text fontWeight="medium" mb={2}>
-                    <Flex align="center" gap="6px">
-                        <Icon as={LuPhone} boxSize="16px" color="green.500" />
-                        WhatsApp da Loja
-                    </Flex>
-                </Text>
+                <Flex align="center" gap="6px" mb={2}>
+                    <Icon as={LuPhone} boxSize="16px" color="green.500" />
+                    <Text fontWeight="medium">WhatsApp da Loja</Text>
+                </Flex>
                 <Text fontSize="xs" color="fg.muted" mb={2}>
                     Este número será usado pelos compradores para enviar pedidos via WhatsApp
                 </Text>
                 <Input
+                    p={3}
                     {...register("whatsappPhone")}
                     type="tel"
                     placeholder="Ex: 11999998888 (apenas números)"
@@ -166,7 +175,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                     <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
                         <select
                             {...register("region")}
-                            style={{ width: "100%", outline: "none", background: "transparent" }}
+                            style={selectStyle}
                         >
                             <option value="">Selecione a região</option>
                             {REGIONS.map((r) => (
@@ -184,7 +193,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                     <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
                         <select
                             {...register("categories")}
-                            style={{ width: "100%", outline: "none", background: "transparent" }}
+                            style={selectStyle}
                         >
                             <option value="">Selecione uma categoria</option>
                             {CATEGORIES.map((c) => (
