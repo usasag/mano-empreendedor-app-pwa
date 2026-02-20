@@ -132,7 +132,8 @@ export const getStoresByOwner = async (ownerId: string): Promise<Store[]> => {
     const q = query(
         collection(db, STORES_COLLECTION),
         where("ownerId", "==", ownerId),
-        orderBy("createdAt", "desc")
+        orderBy("createdAt", "desc"),
+        limit(100)
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((d) => ({
