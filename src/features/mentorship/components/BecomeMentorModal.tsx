@@ -103,7 +103,7 @@ export const BecomeMentorModal = ({
     return (
         <DialogRoot open={open} onOpenChange={(e) => setOpen(e.open)} placement="center">
             <DialogTrigger asChild>
-                <Button colorPalette="blue" size="lg" width="full">
+                <Button colorPalette="blue" borderRadius="12px" size="lg" width="full">
                     Quero ser Mentor
                 </Button>
             </DialogTrigger>

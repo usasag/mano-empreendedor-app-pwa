@@ -103,6 +103,7 @@ export default function MentorshipPage() {
                                 variant="outline"
                                 bg="whiteAlpha.200"
                                 color="white"
+                                p={3}
                                 borderColor="whiteAlpha.300"
                                 size="sm"
                                 borderRadius="12px"
@@ -176,6 +177,7 @@ export default function MentorshipPage() {
                             <NativeSelectRoot>
                                 <NativeSelectField
                                     placeholder="Todas as Regiões"
+                                    px={3}
                                     value={selectedRegion}
                                     onChange={handleRegionChange}
                                     borderRadius="12px"
