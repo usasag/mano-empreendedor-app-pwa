@@ -16,7 +16,7 @@ import {
 } from "@chakra-ui/react";
 import { LuPhone } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
-import { createStore, updateStore } from "../services";
+import { registerStore, updateStore } from "../services";
 import { Store } from "@/types/store";
 import type { OwnerRef, UDVRegion } from "@/types/user";
 import { ImageUpload } from "./ImageUpload";
@@ -104,7 +104,17 @@ export function StoreForm({ initialData }: StoreFormProps) {
                     title: "Loja atualizada!",
                 });
             } else {
-                await createStore(user.uid, storeData);
+                // Use the new registerStore flow instead of legacy createStore
+                const storeId = await registerStore(user.uid, {
+                    name: storeData.name,
+                    goal: "", // Default goal for full form creation
+                    categories: storeData.categories,
+                    owner: storeData.owner,
+                });
+
+                // Update with additional fields not handled by registerStore
+                await updateStore(storeId, storeData);
+
                 toaster.success({
                     title: "Loja criada com sucesso!",
                 });

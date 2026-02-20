@@ -72,26 +72,6 @@ export const registerStore = async (
     return docRef.id;
 };
 
-/**
- * Legacy createStore kept for backward compat but now uses registerStore flow.
- */
-export const createStore = async (
-    userId: string,
-    data: Omit<Store, "id" | "ownerId" | "createdAt" | "updatedAt" | "rating_avg" | "rating_count" | "status">
-): Promise<string> => {
-    const storeData = {
-        ...data,
-        ownerId: userId,
-        status: "pending_registration" as StoreStatus,
-        rating_avg: 0,
-        rating_count: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-    };
-    const docRef = await addDoc(collection(db, STORES_COLLECTION), storeData);
-    return docRef.id;
-};
-
 export const updateStore = async (
     storeId: string,
     data: Partial<Store>
