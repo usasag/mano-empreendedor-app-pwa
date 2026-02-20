@@ -6,16 +6,18 @@ import {
     getDoc,
     getDocs,
     addDoc,
+    setDoc,
     updateDoc,
     deleteDoc,
     query,
     where,
-    orderBy,
     limit,
     serverTimestamp,
     Timestamp,
     onSnapshot,
     increment,
+    arrayUnion,
+    writeBatch,
 } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
@@ -38,7 +40,7 @@ const CHAT_MEMBERSHIPS_COLLECTION = "desapega_chat_memberships";
 
 function generateWhatsAppLink(phone: string, itemName: string): string {
     const cleanPhone = phone.replace(/\D/g, "");
-    const message = encodeURIComponent(`Olá! Vi seu anúncio "${itemName}" no Desapega UDV e tenho interesse.`);
+    const message = encodeURIComponent(`Olá! Vi seu anúncio "${itemName}" no Bazar do Desapego e tenho interesse.`);
     return `https://wa.me/55${cleanPhone}?text=${message}`;
 }
 
@@ -160,32 +162,34 @@ export async function listDesapegaItems(filters?: {
     sellerId?: string;
     limitCount?: number;
 }): Promise<DesapegaItem[]> {
-    let q = query(collection(db, ITEMS_COLLECTION), orderBy("createdAt", "desc"));
-
+    const constraints: any[] = [];
+    
     if (filters?.status) {
-        q = query(q, where("status", "==", filters.status));
+        constraints.push(where("status", "==", filters.status));
     }
     if (filters?.region) {
-        q = query(q, where("region", "==", filters.region));
+        constraints.push(where("region", "==", filters.region));
     }
     if (filters?.state) {
-        q = query(q, where("state", "==", filters.state));
+        constraints.push(where("state", "==", filters.state));
     }
     if (filters?.city) {
-        q = query(q, where("city", "==", filters.city));
+        constraints.push(where("city", "==", filters.city));
     }
     if (filters?.category) {
-        q = query(q, where("category", "==", filters.category));
+        constraints.push(where("category", "==", filters.category));
     }
     if (filters?.sellerId) {
-        q = query(q, where("sellerId", "==", filters.sellerId));
+        constraints.push(where("sellerId", "==", filters.sellerId));
     }
     if (filters?.limitCount) {
-        q = query(q, limit(filters.limitCount));
+        constraints.push(limit(filters.limitCount));
     }
 
+    const q = query(collection(db, ITEMS_COLLECTION), ...constraints);
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((doc) => {
+    
+    const items = snapshot.docs.map((doc) => {
         const data = doc.data();
         return {
             id: doc.id,
@@ -194,6 +198,8 @@ export async function listDesapegaItems(filters?: {
             updatedAt: data.updatedAt?.toDate() || new Date(),
         } as DesapegaItem;
     });
+    
+    return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 export async function updateDesapegaItemStatus(
@@ -213,10 +219,10 @@ export async function getOrCreateChatGroup(data: {
     type: "region" | "nucleo" | "city";
 }): Promise<DesapegaChatGroup> {
     const name = data.type === "city"
-        ? `Desapega UDV - ${data.city}/${data.state}`
+        ? `Bazar do Desapego - ${data.city}/${data.state}`
         : data.type === "nucleo"
-            ? `Desapega UDV - ${data.nucleo} (${data.region})`
-            : `Desapega UDV - ${data.region}`;
+            ? `Bazar do Desapego - ${data.nucleo} (${data.region})`
+            : `Bazar do Desapego - ${data.region}`;
 
     let q = query(
         collection(db, CHAT_GROUPS_COLLECTION),
@@ -273,11 +279,10 @@ export async function getOrCreateChatGroup(data: {
 export async function getChatGroupsByRegion(region: UDVRegion): Promise<DesapegaChatGroup[]> {
     const q = query(
         collection(db, CHAT_GROUPS_COLLECTION),
-        where("region", "==", region),
-        orderBy("memberCount", "desc")
+        where("region", "==", region)
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((doc) => {
+    const groups = snapshot.docs.map((doc) => {
         const data = doc.data();
         return {
             id: doc.id,
@@ -286,6 +291,23 @@ export async function getChatGroupsByRegion(region: UDVRegion): Promise<Desapega
             updatedAt: data.updatedAt?.toDate() || new Date(),
         } as DesapegaChatGroup;
     });
+    
+    return groups.sort((a, b) => b.memberCount - a.memberCount);
+}
+
+export async function getChatGroupInfo(chatGroupId: string): Promise<DesapegaChatGroup | null> {
+    const docRef = doc(db, CHAT_GROUPS_COLLECTION, chatGroupId);
+    const docSnap = await getDoc(docRef);
+    
+    if (!docSnap.exists()) return null;
+    
+    const data = docSnap.data();
+    return {
+        id: docSnap.id,
+        ...data,
+        createdAt: data.createdAt?.toDate() || new Date(),
+        updatedAt: data.updatedAt?.toDate() || new Date(),
+    } as DesapegaChatGroup;
 }
 
 export async function joinChatGroup(
@@ -300,7 +322,7 @@ export async function joinChatGroup(
     
     if (existing.exists()) return;
 
-    await addDoc(collection(db, CHAT_MEMBERSHIPS_COLLECTION), {
+    await setDoc(membershipRef, {
         id: membershipId,
         chatGroupId,
         userId,
@@ -332,11 +354,10 @@ export async function leaveChatGroup(chatGroupId: string, userId: string): Promi
 export async function getUserChatMemberships(userId: string): Promise<DesapegaChatMembership[]> {
     const q = query(
         collection(db, CHAT_MEMBERSHIPS_COLLECTION),
-        where("userId", "==", userId),
-        orderBy("joinedAt", "desc")
+        where("userId", "==", userId)
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((doc) => {
+    const memberships = snapshot.docs.map((doc) => {
         const data = doc.data();
         return {
             id: doc.id,
@@ -345,6 +366,7 @@ export async function getUserChatMemberships(userId: string): Promise<DesapegaCh
             lastReadAt: data.lastReadAt?.toDate(),
         } as DesapegaChatMembership;
     });
+    return memberships.sort((a, b) => b.joinedAt.getTime() - a.joinedAt.getTime());
 }
 
 export async function sendChatMessage(
@@ -387,7 +409,6 @@ export function subscribeToChatMessages(
     const q = query(
         collection(db, CHAT_MESSAGES_COLLECTION),
         where("chatGroupId", "==", chatGroupId),
-        orderBy("createdAt", "asc"),
         limit(100)
     );
 
@@ -400,7 +421,7 @@ export function subscribeToChatMessages(
                 createdAt: data.createdAt?.toDate() || new Date(),
             } as DesapegaChatMessage;
         });
-        callback(messages);
+        callback(messages.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()));
     });
 }
 
@@ -408,11 +429,10 @@ export async function getChatMessages(chatGroupId: string): Promise<DesapegaChat
     const q = query(
         collection(db, CHAT_MESSAGES_COLLECTION),
         where("chatGroupId", "==", chatGroupId),
-        orderBy("createdAt", "asc"),
         limit(100)
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((doc) => {
+    const messages = snapshot.docs.map((doc) => {
         const data = doc.data();
         return {
             id: doc.id,
@@ -420,6 +440,7 @@ export async function getChatMessages(chatGroupId: string): Promise<DesapegaChat
             createdAt: data.createdAt?.toDate() || new Date(),
         } as DesapegaChatMessage;
     });
+    return messages.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 }
 
 export async function markMessagesAsRead(chatGroupId: string, userId: string): Promise<void> {
@@ -428,4 +449,22 @@ export async function markMessagesAsRead(chatGroupId: string, userId: string): P
     await updateDoc(membershipRef, {
         lastReadAt: serverTimestamp(),
     });
+
+    const q = query(
+        collection(db, CHAT_MESSAGES_COLLECTION),
+        where("chatGroupId", "==", chatGroupId)
+    );
+    const snapshot = await getDocs(q);
+    
+    const batch = writeBatch(db);
+    snapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (!data.readBy?.includes(userId)) {
+            batch.update(docSnap.ref, {
+                readBy: arrayUnion(userId),
+            });
+        }
+    });
+    
+    await batch.commit();
 }

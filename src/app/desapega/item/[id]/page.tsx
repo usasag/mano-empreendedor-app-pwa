@@ -9,9 +9,10 @@ import {
     LuArrowLeft,
     LuMapPin,
     LuTag,
-    LuMessageCircle,
     LuUser,
     LuCalendar,
+    LuChevronLeft,
+    LuChevronRight,
 } from "react-icons/lu";
 import { FaWhatsapp } from "react-icons/fa";
 import { getDesapegaItem, updateDesapegaItemStatus } from "@/features/desapega/services";
@@ -31,6 +32,7 @@ export default function DesapegaItemPage() {
 
     useEffect(() => {
         loadItem();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.id]);
 
     const loadItem = async () => {
@@ -115,16 +117,95 @@ export default function DesapegaItemPage() {
             </MotionBox>
 
             {/* Image Gallery */}
-            <Box position="relative" h="300px" bg="bg.panel">
+            <Box position="relative" h="300px" bg="bg.panel" overflow="hidden">
                 {item.images.length > 0 ? (
                     <>
-                        <Image
-                            src={item.images[currentImageIndex]}
-                            alt={item.title}
-                            w="100%"
-                            h="100%"
-                            objectFit="cover"
-                        />
+                        {/* Preload all images - stacked with opacity */}
+                        {item.images.map((img, index) => (
+                            <Image
+                                key={index}
+                                src={img}
+                                alt={`${item.title} - ${index + 1}`}
+                                position="absolute"
+                                top="0"
+                                left="0"
+                                w="100%"
+                                h="100%"
+                                objectFit="cover"
+                                opacity={index === currentImageIndex ? 1 : 0}
+                                transition="opacity 0.3s"
+                                pointerEvents="none"
+                            />
+                        ))}
+                        
+                        {/* Navigation Arrows */}
+                        {item.images.length > 1 && (
+                            <>
+                                <Box
+                                    position="absolute"
+                                    top="50%"
+                                    left="12px"
+                                    transform="translateY(-50%)"
+                                    bg="black/50"
+                                    color="white"
+                                    w="40px"
+                                    h="40px"
+                                    borderRadius="full"
+                                    display="flex"
+                                    alignItems="center"
+                                    justifyContent="center"
+                                    cursor="pointer"
+                                    zIndex={10}
+                                    onClick={() => setCurrentImageIndex(i => i === 0 ? item.images.length - 1 : i - 1)}
+                                    _hover={{ bg: "black/70" }}
+                                    transition="all 0.2s"
+                                >
+                                    <Icon as={LuChevronLeft} boxSize="24px" />
+                                </Box>
+                                <Box
+                                    position="absolute"
+                                    top="50%"
+                                    right="12px"
+                                    transform="translateY(-50%)"
+                                    bg="black/50"
+                                    color="white"
+                                    w="40px"
+                                    h="40px"
+                                    borderRadius="full"
+                                    display="flex"
+                                    alignItems="center"
+                                    justifyContent="center"
+                                    cursor="pointer"
+                                    zIndex={10}
+                                    onClick={() => setCurrentImageIndex(i => i === item.images.length - 1 ? 0 : i + 1)}
+                                    _hover={{ bg: "black/70" }}
+                                    transition="all 0.2s"
+                                >
+                                    <Icon as={LuChevronRight} boxSize="24px" />
+                                </Box>
+                            </>
+                        )}
+                        
+                        {/* Image Counter */}
+                        {item.images.length > 1 && (
+                            <Box
+                                position="absolute"
+                                top="16px"
+                                right="16px"
+                                bg="black/50"
+                                color="white"
+                                px="10px"
+                                py="4px"
+                                borderRadius="full"
+                                fontSize="xs"
+                                fontWeight="600"
+                                zIndex={10}
+                            >
+                                {currentImageIndex + 1} / {item.images.length}
+                            </Box>
+                        )}
+                        
+                        {/* Dots Indicator */}
                         {item.images.length > 1 && (
                             <Flex
                                 position="absolute"
@@ -132,6 +213,7 @@ export default function DesapegaItemPage() {
                                 left="50%"
                                 transform="translateX(-50%)"
                                 gap="8px"
+                                zIndex={10}
                             >
                                 {item.images.map((_, index) => (
                                     <Box
@@ -167,6 +249,7 @@ export default function DesapegaItemPage() {
                         borderRadius="full"
                         fontSize="sm"
                         fontWeight="700"
+                        zIndex={10}
                     >
                         {item.status === "sold" ? "Vendido" : "Reservado"}
                     </Box>

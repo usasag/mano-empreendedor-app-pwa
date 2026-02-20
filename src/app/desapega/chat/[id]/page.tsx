@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Box, Flex, Text, Icon, Button, Input, Image } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, Button, Input, Image, Circle } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
     LuArrowLeft,
     LuSend,
     LuUsers,
     LuLoader,
+    LuCheck,
+    LuCheckCheck,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import {
@@ -17,41 +19,118 @@ import {
     subscribeToChatMessages,
     sendChatMessage,
     joinChatGroup,
-    leaveChatGroup,
     markMessagesAsRead,
+    getUserChatMemberships,
+    getChatGroupInfo,
 } from "@/features/desapega/services";
-import type { DesapegaChatMessage } from "@/types";
+import type { DesapegaChatMessage, DesapegaChatGroup, DesapegaChatMembership } from "@/types";
 import { toaster } from "@/components/ui/toaster";
 
 const MotionBox = motion.create(Box);
 
+function MessageStatus({ isRead, isOwn }: { isRead: boolean; isOwn: boolean }) {
+    if (!isOwn) return null;
+    
+    return (
+        <Icon
+            as={isRead ? LuCheckCheck : LuCheck}
+            boxSize="14px"
+            color={isRead ? "#53bdeb" : "whiteAlpha.700"}
+            ml="4px"
+        />
+    );
+}
+
+function groupMessagesByDate(messages: DesapegaChatMessage[]): Map<string, DesapegaChatMessage[]> {
+    const groups = new Map<string, DesapegaChatMessage[]>();
+    
+    messages.forEach((msg) => {
+        const date = new Date(msg.createdAt);
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        
+        let dateKey: string;
+        if (date.toDateString() === today.toDateString()) {
+            dateKey = "Hoje";
+        } else if (date.toDateString() === yesterday.toDateString()) {
+            dateKey = "Ontem";
+        } else {
+            dateKey = date.toLocaleDateString("pt-BR", {
+                day: "2-digit",
+                month: "long",
+                year: date.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
+            });
+        }
+        
+        if (!groups.has(dateKey)) {
+            groups.set(dateKey, []);
+        }
+        groups.get(dateKey)!.push(msg);
+    });
+    
+    return groups;
+}
+
 export default function DesapegaChatPage() {
     const params = useParams();
-    const router = useRouter();
     const { profile } = useAuthStore();
     const [messages, setMessages] = useState<DesapegaChatMessage[]>([]);
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
     const [newMessage, setNewMessage] = useState("");
     const [joined, setJoined] = useState(false);
-    const [chatName, setChatName] = useState("");
+    const [checkingMembership, setCheckingMembership] = useState(true);
+    const [groupInfo, setGroupInfo] = useState<DesapegaChatGroup | null>(null);
+    const [memberCount, setMemberCount] = useState(0);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const chatGroupId = params.id as string;
 
     useEffect(() => {
-        loadMessages();
+        checkMembership();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [chatGroupId, profile?.uid]);
+
+    const checkMembership = async () => {
+        if (!profile) {
+            setCheckingMembership(false);
+            return;
+        }
+        
+        try {
+            const [memberships, group] = await Promise.all([
+                getUserChatMemberships(profile.uid),
+                getChatGroupInfo(chatGroupId),
+            ]);
+            const isMember = memberships.some((m: DesapegaChatMembership) => m.chatGroupId === chatGroupId);
+            setJoined(isMember);
+            setGroupInfo(group);
+            setMemberCount(group?.memberCount || 0);
+            
+            if (isMember) {
+                loadMessages();
+            }
+        } catch {
+            console.error("Error checking membership");
+        } finally {
+            setCheckingMembership(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!joined) return;
         
         const unsubscribe = subscribeToChatMessages(chatGroupId, (msgs) => {
             setMessages(msgs);
-            if (profile && joined) {
+            if (profile) {
                 markMessagesAsRead(chatGroupId, profile.uid);
             }
         });
 
         return () => unsubscribe();
-    }, [chatGroupId, profile?.uid, joined]);
+    }, [chatGroupId, joined, profile]);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -61,9 +140,6 @@ export default function DesapegaChatPage() {
         try {
             const msgs = await getChatMessages(chatGroupId);
             setMessages(msgs);
-            if (msgs.length > 0) {
-                setChatName(`Chat ${chatGroupId}`);
-            }
         } catch {
             toaster.error({ title: "Erro ao carregar mensagens" });
         } finally {
@@ -77,6 +153,8 @@ export default function DesapegaChatPage() {
         try {
             await joinChatGroup(chatGroupId, profile.uid, profile.displayName, profile.photoURL);
             setJoined(true);
+            setMemberCount(prev => prev + 1);
+            loadMessages();
             toaster.success({ title: "Você entrou no grupo!" });
         } catch {
             toaster.error({ title: "Erro ao entrar no grupo" });
@@ -120,175 +198,244 @@ export default function DesapegaChatPage() {
     }
 
     return (
-        <Box minH="100dvh" bg="bg.canvas" display="flex" flexDirection="column">
-            {/* Header */}
+        <Box h="100dvh" bg="#0b141a" display="flex" flexDirection="column" overflow="hidden">
+            {/* Header - WhatsApp style */}
             <MotionBox
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                bg="bg.surface"
-                px="16px"
+                bg="#202c33"
+                px="12px"
                 pt="48px"
-                pb="16px"
-                borderBottom="1px solid"
-                borderColor="border.default"
+                pb="10px"
                 flexShrink={0}
             >
-                <Flex align="center" gap="12px">
+                <Flex align="center" gap="8px">
                     <Link href="/desapega">
-                        <Flex align="center" gap="6px" opacity={0.7}>
-                            <Icon as={LuArrowLeft} boxSize="20px" />
-                        </Flex>
+                        <Icon as={LuArrowLeft} boxSize="22px" color="#aebac1" />
                     </Link>
-                    <Box flex="1">
-                        <Text fontWeight="700" color="fg.default" lineClamp={1}>
-                            {chatName || "Desapega UDV"}
+                    
+                    {/* Group Avatar */}
+                    <Circle size="40px" bg="brand.secondary" overflow="hidden">
+                        <Icon as={LuUsers} boxSize="22px" color="white" />
+                    </Circle>
+                    
+                    {/* Group Info */}
+                    <Box flex="1" ml="8px">
+                        <Text fontWeight="600" color="#e9edef" fontSize="16px" lineClamp={1}>
+                            {groupInfo?.name || "Bazar do Desapego"}
                         </Text>
-                        <Flex align="center" gap="4px">
-                            <Icon as={LuUsers} boxSize="14px" color="fg.muted" />
-                            <Text fontSize="xs" color="fg.muted">
-                                Grupo de vendas
-                            </Text>
-                        </Flex>
+                        <Text fontSize="12px" color="#8696a0">
+                            {memberCount} {memberCount === 1 ? "participante" : "participantes"}
+                        </Text>
                     </Box>
                 </Flex>
             </MotionBox>
 
-            {/* Messages Area */}
-            <Box flex="1" overflow="hidden" position="relative">
-                {loading ? (
+            {/* Messages Area - WhatsApp style background */}
+            <Box 
+                flex="1" 
+                overflow="hidden" 
+                display="flex" 
+                flexDirection="column"
+                bg="#0b141a"
+            >
+                {checkingMembership ? (
                     <Flex justify="center" align="center" h="100%">
-                        <Icon as={LuLoader} boxSize="32px" color="fg.muted" className="animate-spin" />
+                        <Icon as={LuLoader} boxSize="32px" color="#8696a0" className="animate-spin" />
+                    </Flex>
+                ) : loading ? (
+                    <Flex justify="center" align="center" h="100%">
+                        <Icon as={LuLoader} boxSize="32px" color="#8696a0" className="animate-spin" />
                     </Flex>
                 ) : !joined ? (
                     <Flex direction="column" justify="center" align="center" h="100%" p="24px">
-                        <Icon as={LuUsers} boxSize="64px" color="fg.muted" mb="16px" />
-                        <Text fontWeight="600" color="fg.default" mb="8px">
+                        <Circle size="120px" bg="#202c33" mb="20px">
+                            <Icon as={LuUsers} boxSize="56px" color="#8696a0" />
+                        </Circle>
+                        <Text fontWeight="600" color="#e9edef" fontSize="18px" mb="8px">
                             Entre no grupo para participar
                         </Text>
-                        <Text fontSize="sm" color="fg.muted" mb="24px" textAlign="center">
-                            Ao entrar, você poderá ver e enviar mensagens
+                        <Text fontSize="14px" color="#8696a0" mb="24px" textAlign="center" maxW="280px">
+                            Ao entrar, você poderá ver e enviar mensagens no grupo
                         </Text>
                         <Button
-                            bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                            bg="#00a884"
                             color="white"
                             px="32px"
                             py="14px"
-                            borderRadius="14px"
-                            fontWeight="700"
+                            borderRadius="20px"
+                            fontWeight="600"
+                            fontSize="14px"
                             onClick={handleJoin}
+                            _hover={{ bg: "#008f72" }}
                         >
                             Entrar no Grupo
                         </Button>
                     </Flex>
                 ) : messages.length === 0 ? (
                     <Flex justify="center" align="center" h="100%">
-                        <Text color="fg.muted">Nenhuma mensagem ainda</Text>
+                        <Text color="#8696a0" fontSize="14px">
+                            Nenhuma mensagem ainda
+                        </Text>
                     </Flex>
                 ) : (
-                    <Box h="100%" overflowY="auto" px="16px" py="12px">
-                        {messages.map((msg) => {
-                            const isOwn = msg.senderId === profile?.uid;
-                            return (
-                                <Flex
-                                    key={msg.id}
-                                    justify={isOwn ? "flex-end" : "flex-start"}
-                                    mb="12px"
-                                >
-                                    <Flex
-                                        direction="column"
-                                        maxW="80%"
-                                        align={isOwn ? "flex-end" : "flex-start"}
+                    <Box flex="1" overflowY="auto" px="12px" py="16px">
+                        {Array.from(groupMessagesByDate(messages)).map(([dateKey, msgs]) => (
+                            <Box key={dateKey}>
+                                {/* Date Divider */}
+                                <Flex justify="center" mb="12px">
+                                    <Box
+                                        bg="#1d282f"
+                                        px="12px"
+                                        py="4px"
+                                        borderRadius="8px"
                                     >
-                                        {!isOwn && (
-                                            <Flex align="center" gap="6px" mb="4px">
-                                                {msg.senderPhotoURL && (
-                                                    <Image
-                                                        src={msg.senderPhotoURL}
-                                                        alt={msg.senderName}
-                                                        w="20px"
-                                                        h="20px"
-                                                        borderRadius="full"
-                                                        objectFit="cover"
-                                                    />
-                                                )}
-                                                <Text fontSize="xs" fontWeight="600" color="fg.muted">
-                                                    {msg.senderName}
-                                                </Text>
-                                            </Flex>
-                                        )}
-                                        <Box
-                                            bg={isOwn ? "brand.secondary" : "bg.surface"}
-                                            color={isOwn ? "white" : "fg.default"}
-                                            px="14px"
-                                            py="10px"
-                                            borderRadius="16px"
-                                            borderBottomRightRadius={isOwn ? "4px" : "16px"}
-                                            borderBottomLeftRadius={isOwn ? "16px" : "4px"}
-                                            boxShadow="sm"
-                                        >
-                                            <Text fontSize="sm" whiteSpace="pre-wrap">
-                                                {msg.content}
-                                            </Text>
-                                        </Box>
-                                        <Text fontSize="10px" color="fg.muted" mt="2px">
-                                            {formatTime(msg.createdAt)}
+                                        <Text fontSize="11px" color="#8696a0" fontWeight="500">
+                                            {dateKey}
                                         </Text>
-                                    </Flex>
+                                    </Box>
                                 </Flex>
-                            );
-                        })}
+                                
+                                {/* Messages */}
+                                {msgs.map((msg, idx) => {
+                                    const isOwn = msg.senderId === profile?.uid;
+                                    const prevMsg = idx > 0 ? msgs[idx - 1] : null;
+                                    const showAvatar = !isOwn && (!prevMsg || prevMsg.senderId !== msg.senderId);
+                                    const isRead = msg.readBy && msg.readBy.length > 1;
+                                    
+                                    return (
+                                        <Flex
+                                            key={msg.id}
+                                            justify={isOwn ? "flex-end" : "flex-start"}
+                                            mb="2px"
+                                            mt={showAvatar ? "8px" : "2px"}
+                                        >
+                                            {/* Avatar placeholder for alignment */}
+                                            {!isOwn && (
+                                                <Box w="32px" mr="4px">
+                                                    {showAvatar && msg.senderPhotoURL && (
+                                                        <Image
+                                                            src={msg.senderPhotoURL}
+                                                            alt={msg.senderName}
+                                                            w="28px"
+                                                            h="28px"
+                                                            borderRadius="full"
+                                                            objectFit="cover"
+                                                        />
+                                                    )}
+                                                </Box>
+                                            )}
+                                            
+                                            {/* Message Bubble */}
+                                            <Box
+                                                maxW="75%"
+                                                bg={isOwn ? "#005c4b" : "#202c33"}
+                                                px="10px"
+                                                py="6px"
+                                                borderRadius="8px"
+                                                borderTopLeftRadius={!isOwn ? "0" : "8px"}
+                                                borderTopRightRadius={isOwn ? "0" : "8px"}
+                                                boxShadow="sm"
+                                            >
+                                                {/* Sender Name (for group chats) */}
+                                                {!isOwn && showAvatar && (
+                                                    <Text 
+                                                        fontSize="12px" 
+                                                        fontWeight="600" 
+                                                        color="#00a884"
+                                                        mb="2px"
+                                                    >
+                                                        {msg.senderName}
+                                                    </Text>
+                                                )}
+                                                
+                                                {/* Message Content */}
+                                                <Text 
+                                                    fontSize="14px" 
+                                                    color="#e9edef" 
+                                                    whiteSpace="pre-wrap"
+                                                    lineHeight="1.4"
+                                                >
+                                                    {msg.content}
+                                                </Text>
+                                                
+                                                {/* Time and Status */}
+                                                <Flex 
+                                                    align="center" 
+                                                    justify="flex-end" 
+                                                    mt="2px"
+                                                    gap="4px"
+                                                >
+                                                    <Text fontSize="11px" color="#8696a0">
+                                                        {formatTime(msg.createdAt)}
+                                                    </Text>
+                                                    <MessageStatus isRead={isRead || false} isOwn={isOwn} />
+                                                </Flex>
+                                            </Box>
+                                        </Flex>
+                                    );
+                                })}
+                            </Box>
+                        ))}
                         <div ref={messagesEndRef} />
                     </Box>
                 )}
             </Box>
 
-            {/* Input Area */}
+            {/* Input Area - WhatsApp style */}
             {joined && (
                 <MotionBox
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    bg="bg.surface"
-                    px="16px"
-                    py="12px"
-                    borderTop="1px solid"
-                    borderColor="border.default"
+                    bg="#202c33"
+                    px="12px"
+                    py="10px"
                     flexShrink={0}
-                    pb="calc(12px + env(safe-area-inset-bottom))"
+                    pb="calc(10px + env(safe-area-inset-bottom))"
                 >
-                    <Flex gap="12px" align="center">
-                        <Input
-                            ref={inputRef}
-                            value={newMessage}
-                            onChange={(e) => setNewMessage(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" && !e.shiftKey) {
-                                    e.preventDefault();
-                                    handleSend();
-                                }
-                            }}
-                            placeholder="Digite sua mensagem..."
-                            bg="bg.panel"
-                            borderRadius="full"
-                            py="12px"
-                            px="16px"
-                            border="1.5px solid"
-                            borderColor="border.default"
-                            _focus={{ borderColor: "brand.secondary" }}
+                    <Flex gap="8px" align="center">
+                        <Box
                             flex="1"
-                        />
-                        <Button
-                            bg="brand.secondary"
-                            color="white"
-                            borderRadius="full"
-                            w="44px"
-                            h="44px"
-                            p="0"
+                            bg="#2a3942"
+                            borderRadius="24px"
+                            px="16px"
+                            py="10px"
+                        >
+                            <Input
+                                ref={inputRef}
+                                value={newMessage}
+                                onChange={(e) => setNewMessage(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !e.shiftKey) {
+                                        e.preventDefault();
+                                        handleSend();
+                                    }
+                                }}
+                                placeholder="Mensagem"
+                                bg="transparent"
+                                border="none"
+                                p="0"
+                                h="auto"
+                                fontSize="15px"
+                                color="#e9edef"
+                                _placeholder={{ color: "#8696a0" }}
+                                _focus={{ outline: "none", boxShadow: "none" }}
+                            />
+                        </Box>
+                        <Circle
+                            size="42px"
+                            bg={newMessage.trim() ? "#00a884" : "#2a3942"}
+                            cursor="pointer"
                             onClick={handleSend}
-                            disabled={!newMessage.trim() || sending}
+                            transition="all 0.2s"
                             _hover={{ opacity: 0.9 }}
                         >
-                            <Icon as={LuSend} boxSize="20px" />
-                        </Button>
+                            <Icon 
+                                as={LuSend} 
+                                boxSize="20px" 
+                                color={newMessage.trim() ? "white" : "#8696a0"} 
+                            />
+                        </Circle>
                     </Flex>
                 </MotionBox>
             )}

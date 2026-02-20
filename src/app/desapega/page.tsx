@@ -41,10 +41,9 @@ export default function DesapegaPage() {
         padding: "12px 0",
         border: "none",
         outline: "none",
-        background: "transparent",
+        background: colorMode === "dark" ? "#1a1a2e" : "white",
+        color: colorMode === "dark" ? "white" : "inherit",
         fontSize: "14px",
-        color: "inherit",
-        colorScheme: colorMode as "light" | "dark",
     };
 
     useEffect(() => {
@@ -69,25 +68,32 @@ export default function DesapegaPage() {
 
     useEffect(() => {
         loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedRegion, selectedState, selectedCity, selectedCategory]);
 
     const loadData = async () => {
         setLoading(true);
         try {
-            const [itemsData, groupsData] = await Promise.all([
-                listDesapegaItems({
-                    region: selectedRegion || undefined,
-                    state: selectedState?.sigla || undefined,
-                    city: selectedCity || undefined,
-                    status: "available",
-                    category: selectedCategory || undefined,
-                    limitCount: 50,
-                }),
-                getChatGroupsByRegion((selectedRegion || profile?.region) as UDVRegion),
-            ]);
+            const effectiveRegion = selectedRegion || profile?.region;
+            
+            const itemsData = await listDesapegaItems({
+                region: selectedRegion || undefined,
+                state: selectedState?.sigla || undefined,
+                city: selectedCity || undefined,
+                status: "available",
+                category: selectedCategory || undefined,
+                limitCount: 50,
+            });
             setItems(itemsData);
-            setChatGroups(groupsData);
-        } catch {
+            
+            if (effectiveRegion) {
+                const groupsData = await getChatGroupsByRegion(effectiveRegion as UDVRegion);
+                setChatGroups(groupsData);
+            } else {
+                setChatGroups([]);
+            }
+        } catch (error) {
+            console.error("Error loading desapega data:", error);
             toaster.error({ title: "Erro ao carregar dados" });
         } finally {
             setLoading(false);
@@ -104,16 +110,8 @@ export default function DesapegaPage() {
 
     const hasActiveFilters = selectedRegion || selectedState || selectedCity || selectedCategory;
 
-    const handleJoinChat = async (group: DesapegaChatGroup) => {
-        if (!profile) return;
-        
-        try {
-            await joinChatGroup(group.id, profile.uid, profile.displayName, profile.photoURL);
-            toaster.success({ title: "Você entrou no grupo!" });
-            router.push(`/desapega/chat/${group.id}`);
-        } catch {
-            toaster.error({ title: "Erro ao entrar no grupo" });
-        }
+    const handleJoinChat = (group: DesapegaChatGroup) => {
+        router.push(`/desapega/chat/${group.id}`);
     };
 
     const handleCreateCityChat = async () => {
@@ -158,10 +156,10 @@ export default function DesapegaPage() {
                 color="white"
             >
                 <Text fontSize="2xl" fontWeight="900">
-                    Desapega UDV
+                    Bazar do Desapego
                 </Text>
                 <Text fontSize="sm" opacity={0.9} mt="4px">
-                    Venda seus itens usados para a comunidade
+                    Compre e venda itens usados na sua região
                 </Text>
             </MotionBox>
 
@@ -426,7 +424,13 @@ export default function DesapegaPage() {
                                                     position="absolute"
                                                     top="8px"
                                                     right="8px"
-                                                    bg="brand.secondary"
+                                                    bg={
+                                                        item.condition === "novo"
+                                                            ? "green.500"
+                                                            : item.condition === "semi-novo"
+                                                                ? "yellow.500"
+                                                                : "gray.500"
+                                                    }
                                                     color="white"
                                                     px="8px"
                                                     py="2px"
@@ -434,7 +438,7 @@ export default function DesapegaPage() {
                                                     fontSize="xs"
                                                     fontWeight="700"
                                                 >
-                                                    {formatPrice(item.price)}
+                                                    {item.condition}
                                                 </Box>
                                             </Box>
                                             <Box p="12px">
@@ -446,27 +450,15 @@ export default function DesapegaPage() {
                                                 </Text>
                                                 <Flex align="center" gap="4px" mt="4px">
                                                     <Box
-                                                        bg={
-                                                            item.condition === "novo"
-                                                                ? "green.100"
-                                                                : item.condition === "semi-novo"
-                                                                    ? "yellow.100"
-                                                                    : "gray.100"
-                                                        }
-                                                        color={
-                                                            item.condition === "novo"
-                                                                ? "green.700"
-                                                                : item.condition === "semi-novo"
-                                                                    ? "yellow.700"
-                                                                    : "gray.700"
-                                                        }
+                                                        bg="brand.secondary"
+                                                        color="white"
                                                         px="6px"
                                                         py="1px"
                                                         borderRadius="full"
                                                         fontSize="10px"
                                                         fontWeight="600"
                                                     >
-                                                        {item.condition}
+                                                        {formatPrice(item.price)}
                                                     </Box>
                                                 </Flex>
                                             </Box>

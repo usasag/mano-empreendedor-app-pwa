@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import {
     Box,
-    Container,
-    Heading,
     Text,
     SimpleGrid,
     Input,
@@ -12,8 +10,11 @@ import {
     HStack,
     Button,
     Spinner,
+    Icon,
 } from "@chakra-ui/react";
+import { motion } from "framer-motion";
 import Link from "next/link";
+import { LuUsers, LuSearch } from "react-icons/lu";
 import { useMentorshipStore } from "@/features/mentorship/store";
 import { MentorCard } from "@/features/mentorship/components/MentorCard";
 import { BecomeMentorModal } from "@/features/mentorship/components/BecomeMentorModal";
@@ -23,6 +24,8 @@ import { MentorProfile } from "@/types/mentorship";
 import { UDVRegion } from "@/types/user";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { REGIONS } from "@/lib/constants";
+
+const MotionBox = motion.create(Box);
 
 export default function MentorshipPage() {
     const { user, profile } = useAuthStore();
@@ -39,7 +42,6 @@ export default function MentorshipPage() {
     const [selectedMentor, setSelectedMentor] = useState<MentorProfile | null>(null);
 
     useEffect(() => {
-        // Initial fetch
         fetchMentors();
     }, [fetchMentors]);
 
@@ -59,7 +61,6 @@ export default function MentorshipPage() {
         setSearchTerm(e.target.value);
     };
 
-    // Client-side filtering for search term (expertise or name)
     const filteredMentors = mentors.filter((mentor) => {
         if (searchTerm === "") return true;
         const lowerTerm = searchTerm.toLowerCase();
@@ -70,27 +71,43 @@ export default function MentorshipPage() {
     });
 
     return (
-        <Box py="8" minH="100vh" bg="bg.canvas">
-            <Container maxW="container.xl">
+        <Box minH="100dvh" bg="bg.canvas" pb="80px">
+            {/* Header */}
+            <MotionBox
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                bg="brand.secondary"
+                px={{ base: "20px", md: "32px" }}
+                pt={{ base: "48px", md: "32px" }}
+                pb="60px"
+                borderRadius={{ base: "0 0 24px 24px", md: "0" }}
+            >
                 <Flex
                     direction={{ base: "column", md: "row" }}
                     justify="space-between"
                     align={{ base: "start", md: "center" }}
-                    mb="8"
-                    gap="4"
+                    gap="16px"
                 >
                     <Box>
-                        <Heading size="2xl" mb="2" color="brand.primary">
+                        <Text fontSize="2xl" fontWeight="800" color="white">
                             Mentorias
-                        </Heading>
-                        <Text color="fg.muted">
-                            Conecte-se com empreendedores experientes da sua região.
+                        </Text>
+                        <Text fontSize="sm" color="whiteAlpha.800" mt="4px">
+                            Conecte-se com empreendedores experientes da sua região
                         </Text>
                     </Box>
 
-                    <HStack gap="4">
+                    <HStack gap="12px" flexWrap="wrap">
                         <Link href="/mentorship/my-requests">
-                            <Button variant="outline" colorPalette="blue" padding={3} borderRadius="lg">
+                            <Button
+                                variant="outline"
+                                bg="whiteAlpha.200"
+                                color="white"
+                                borderColor="whiteAlpha.300"
+                                size="sm"
+                                borderRadius="12px"
+                                _hover={{ bg: "whiteAlpha.300" }}
+                            >
                                 Minhas Solicitações
                             </Button>
                         </Link>
@@ -103,54 +120,80 @@ export default function MentorshipPage() {
                             />
                         )}
                         {userMentorProfile && (
-                            <Button variant="ghost" colorPalette="green" disabled padding={3} borderRadius="lg">
-                                Você é um Mentor
+                            <Button
+                                variant="solid"
+                                bg="whiteAlpha.300"
+                                color="white"
+                                size="sm"
+                                borderRadius="12px"
+                                cursor="default"
+                                _hover={{ bg: "whiteAlpha.300" }}
+                            >
+                                <Icon as={LuUsers} mr="6px" />
+                                Você é Mentor
                             </Button>
                         )}
                     </HStack>
                 </Flex>
+            </MotionBox>
 
+            <Box px={{ base: "16px", md: "32px" }} mt="-30px">
                 {/* Filters */}
-                <Flex
-                    direction={{ base: "column", md: "row" }}
-                    gap="4"
-                    mb="8"
+                <Box
                     bg="bg.surface"
-                    p="4"
-                    borderRadius="lg"
-                    boxShadow="sm"
+                    borderRadius="20px"
+                    p="16px"
+                    boxShadow="card"
+                    position="relative"
+                    zIndex={2}
+                    mb="24px"
                 >
-                    <Box flex="1">
-                        <Input
-                            placeholder="Buscar por nome ou especialidade..."
-                            value={searchTerm}
-                            onChange={handleSearchChange}
-                            padding={3}
-                            borderRadius="lg"
-                        />
-                    </Box>
-                    <Box w={{ base: "full", md: "300px" }}>
-                        <NativeSelectRoot>
-                            <NativeSelectField
-                                placeholder="Todas as Regiões"
-                                value={selectedRegion}
-                                onChange={handleRegionChange}
-                                paddingY={1}
-                                paddingX={3}
-                                borderRadius="lg"
-                                items={REGIONS}
+                    <Flex
+                        direction={{ base: "column", md: "row" }}
+                        gap="12px"
+                    >
+                        <Flex
+                            flex="1"
+                            bg="bg.panel"
+                            borderRadius="12px"
+                            px="12px"
+                            align="center"
+                            gap="8px"
+                        >
+                            <Icon as={LuSearch} boxSize="18px" color="fg.muted" />
+                            <Input
+                                placeholder="Buscar por nome ou especialidade..."
+                                value={searchTerm}
+                                onChange={handleSearchChange}
+                                border="none"
+                                bg="transparent"
+                                py="12px"
+                                px="0"
+                                _focus={{ outline: "none", boxShadow: "none" }}
                             />
-                        </NativeSelectRoot>
-                    </Box>
-                </Flex>
+                        </Flex>
+                        <Box w={{ base: "full", md: "200px" }}>
+                            <NativeSelectRoot>
+                                <NativeSelectField
+                                    placeholder="Todas as Regiões"
+                                    value={selectedRegion}
+                                    onChange={handleRegionChange}
+                                    borderRadius="12px"
+                                    bg="bg.panel"
+                                    items={REGIONS}
+                                />
+                            </NativeSelectRoot>
+                        </Box>
+                    </Flex>
+                </Box>
 
                 {/* Mentors Grid */}
                 {loadingMentors ? (
-                    <Flex justify="center" py="20">
+                    <Flex justify="center" py="40px">
                         <Spinner size="xl" color="brand.primary" />
                     </Flex>
                 ) : filteredMentors.length > 0 ? (
-                    <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="6">
+                    <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="16px">
                         {filteredMentors.map((mentor) => (
                             <MentorCard
                                 key={mentor.id}
@@ -164,15 +207,16 @@ export default function MentorshipPage() {
                         direction="column"
                         align="center"
                         justify="center"
-                        py="20"
+                        py="40px"
                         color="fg.muted"
                         textAlign="center"
                     >
-                        <Text fontSize="lg" fontWeight="medium">
-                            Nenhum mentor encontrado.
+                        <Icon as={LuUsers} boxSize="48px" mb="12px" />
+                        <Text fontSize="lg" fontWeight="600">
+                            Nenhum mentor encontrado
                         </Text>
-                        <Text>
-                            Tente mudar os filtros ou volte mais tarde.
+                        <Text fontSize="sm" mt="4px">
+                            Tente mudar os filtros ou volte mais tarde
                         </Text>
                     </Flex>
                 )}
@@ -187,7 +231,7 @@ export default function MentorshipPage() {
                         onClose={() => setSelectedMentor(null)}
                     />
                 )}
-            </Container>
+            </Box>
         </Box>
     );
 }

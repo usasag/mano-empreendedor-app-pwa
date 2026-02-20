@@ -330,7 +330,7 @@ export default function NewDesapegaItemPage() {
                                 <Box
                                     key={cond.value}
                                     as="button"
-                                    onClick={(e: React.MouseEvent) => { e.preventDefault(); setCondition(cond.value as any); }}
+                                    onClick={(e: React.MouseEvent) => { e.preventDefault(); setCondition(cond.value as "novo" | "semi-novo" | "usado"); }}
                                     px="16px"
                                     py="10px"
                                     borderRadius="full"

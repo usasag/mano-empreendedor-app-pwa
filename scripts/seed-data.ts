@@ -422,6 +422,20 @@ async function seedUsers() {
             badges: ['Vendedor Verificado', 'Membro Ativo'],
             interests: ['vendedor', 'comprador'] as string[],
         },
+        {
+            uid: 'user_14',
+            email: 'paulo.rodrigues@example.com',
+            displayName: 'Paulo Rodrigues',
+            role: 'vendedor' as UserRole,
+            region: '11ª Região',
+            nucleo_local: 'Porto da Minha Terra',
+            state: 'BA',
+            stateName: 'Bahia',
+            city: 'Salvador',
+            phone: '71999990014',
+            badges: ['Vendedor Verificado', 'Destaque Regional'],
+            interests: ['vendedor'] as string[],
+        },
     ];
 
     console.log('   📸 Uploading user profile photos...');
@@ -1761,6 +1775,58 @@ async function seedDesapegaItems() {
             city: 'Santos',
             imageCount: 3,
         },
+        // 11ª Região items
+        {
+            id: 'desapega_13',
+            title: 'Xbox Series S 512GB',
+            description: 'Xbox Series S branco, 512GB de armazenamento. Com 1 controle original. Perfeito estado, pouco uso.',
+            price: 1800.00,
+            condition: 'semi-novo' as const,
+            category: 'Eletrônicos',
+            status: 'available' as const,
+            sellerId: 'user_14',
+            sellerName: 'Paulo Rodrigues',
+            sellerPhone: '71999990014',
+            region: '11ª Região',
+            state: 'BA',
+            stateName: 'Bahia',
+            city: 'Salvador',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_14',
+            title: 'Tênis Nike Air Max 42',
+            description: 'Tênis Nike Air Max original, tamanho 42. Cor preto/branco. Usado apenas 3 vezes. Na caixa original.',
+            price: 350.00,
+            condition: 'semi-novo' as const,
+            category: 'Roupas e Acessórios',
+            status: 'available' as const,
+            sellerId: 'user_14',
+            sellerName: 'Paulo Rodrigues',
+            sellerPhone: '71999990014',
+            region: '11ª Região',
+            state: 'BA',
+            stateName: 'Bahia',
+            city: 'Salvador',
+            imageCount: 2,
+        },
+        {
+            id: 'desapega_15',
+            title: 'Skate Profissional Completo',
+            description: 'Skate com shape de 8.0", trucks de alumínio e rodas 54mm. Ideal para street e rampa.',
+            price: 280.00,
+            condition: 'usado' as const,
+            category: 'Esportes',
+            status: 'available' as const,
+            sellerId: 'user_14',
+            sellerName: 'Paulo Rodrigues',
+            sellerPhone: '71999990014',
+            region: '11ª Região',
+            state: 'BA',
+            stateName: 'Bahia',
+            city: 'Salvador',
+            imageCount: 2,
+        },
     ];
 
     console.log('   📸 Uploading desapega item images...');
@@ -1781,7 +1847,7 @@ async function seedDesapegaItems() {
         }
         const images = await Promise.all(imagePromises);
 
-        const whatsappLink = `https://wa.me/55${item.sellerPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá! Vi seu anúncio "${item.title}" no Desapega UDV e tenho interesse.`)}`;
+        const whatsappLink = `https://wa.me/55${item.sellerPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá! Vi seu anúncio "${item.title}" no Bazar do Desapego e tenho interesse.`)}`;
 
         await adminDb.collection('desapega_items').doc(item.id).set({
             ...itemData,
@@ -1794,6 +1860,113 @@ async function seedDesapegaItems() {
     }
     
     console.log(`✅ Created ${desapegaItems.length} desapega items with images`);
+}
+
+async function seedDesapegaChatGroups() {
+    console.log('📝 Seeding desapega chat groups...');
+    
+    const chatGroups = [
+        // Region groups
+        {
+            id: 'chat_region_1',
+            name: 'Bazar do Desapego - 1ª Região',
+            region: '1ª Região',
+            state: '',
+            stateName: '',
+            city: '',
+            nucleo: '',
+            type: 'region' as const,
+            memberCount: 15,
+        },
+        {
+            id: 'chat_region_2',
+            name: 'Bazar do Desapego - 2ª Região',
+            region: '2ª Região',
+            state: '',
+            stateName: '',
+            city: '',
+            nucleo: '',
+            type: 'region' as const,
+            memberCount: 12,
+        },
+        {
+            id: 'chat_region_3',
+            name: 'Bazar do Desapego - 3ª Região',
+            region: '3ª Região',
+            state: '',
+            stateName: '',
+            city: '',
+            nucleo: '',
+            type: 'region' as const,
+            memberCount: 18,
+        },
+        {
+            id: 'chat_region_11',
+            name: 'Bazar do Desapego - 11ª Região',
+            region: '11ª Região',
+            state: '',
+            stateName: '',
+            city: '',
+            nucleo: '',
+            type: 'region' as const,
+            memberCount: 8,
+        },
+        // City groups
+        {
+            id: 'chat_city_sp',
+            name: 'Bazar do Desapego - São Paulo/SP',
+            region: '1ª Região',
+            state: 'SP',
+            stateName: 'São Paulo',
+            city: 'São Paulo',
+            nucleo: '',
+            type: 'city' as const,
+            memberCount: 25,
+        },
+        {
+            id: 'chat_city_rj',
+            name: 'Bazar do Desapego - Rio de Janeiro/RJ',
+            region: '2ª Região',
+            state: 'RJ',
+            stateName: 'Rio de Janeiro',
+            city: 'Rio de Janeiro',
+            nucleo: '',
+            type: 'city' as const,
+            memberCount: 20,
+        },
+        {
+            id: 'chat_city_fortaleza',
+            name: 'Bazar do Desapego - Fortaleza/CE',
+            region: '3ª Região',
+            state: 'CE',
+            stateName: 'Ceará',
+            city: 'Fortaleza',
+            nucleo: '',
+            type: 'city' as const,
+            memberCount: 22,
+        },
+        {
+            id: 'chat_city_salvador',
+            name: 'Bazar do Desapego - Salvador/BA',
+            region: '11ª Região',
+            state: 'BA',
+            stateName: 'Bahia',
+            city: 'Salvador',
+            nucleo: '',
+            type: 'city' as const,
+            memberCount: 14,
+        },
+    ];
+
+    for (const group of chatGroups) {
+        await adminDb.collection('desapega_chat_groups').doc(group.id).set({
+            ...group,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
+    }
+    
+    console.log(`✅ Created ${chatGroups.length} desapega chat groups`);
 }
 
 // ─── Main ───────────────────────────────────────────────────────────────────
@@ -1816,6 +1989,7 @@ async function main() {
         await seedResources();
         await seedEvents();
         await seedDesapegaItems();
+        await seedDesapegaChatGroups();
         
         console.log('\n✨ Seed completed successfully!');
         console.log('\n📊 Summary:');
@@ -1827,7 +2001,8 @@ async function main() {
         console.log('   - 7 enrollments');
         console.log('   - 15 resources');
         console.log('   - 12 events');
-        console.log('   - 12 desapega items (with images)');
+        console.log('   - 15 desapega items (with images)');
+        console.log('   - 8 desapega chat groups');
         console.log(`   - ${imageSeedCounter - 1000} images uploaded to Storage`);
         
         process.exit(0);

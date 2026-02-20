@@ -3,8 +3,6 @@
 import { useEffect } from "react";
 import {
     Box,
-    Container,
-    Heading,
     Text,
     Stack,
     Badge,
@@ -12,7 +10,11 @@ import {
     Button,
     Spinner,
     HStack,
+    Icon,
 } from "@chakra-ui/react";
+import { motion } from "framer-motion";
+import { LuArrowLeft, LuInbox } from "react-icons/lu";
+import Link from "next/link";
 import { useMentorshipStore } from "@/features/mentorship/store";
 import { useAuthStore } from "@/features/auth/store";
 import { MentorshipStatus } from "@/types/mentorship";
@@ -21,6 +23,7 @@ import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("mentorship.requests");
+const MotionBox = motion.create(Box);
 
 const StatusBadge = ({ status }: { status: MentorshipStatus }) => {
     const colorMap: Record<MentorshipStatus, string> = {
@@ -39,13 +42,11 @@ const StatusBadge = ({ status }: { status: MentorshipStatus }) => {
         cancelled: "Cancelado",
     };
 
-    return <Badge p={2} colorPalette={colorMap[status]}>{labelMap[status]}</Badge>;
+    return <Badge px="10px" py="4px" borderRadius="full" colorPalette={colorMap[status]}>{labelMap[status]}</Badge>;
 };
 
-// Helper to format date safely
 const formatDate = (date: unknown) => {
     if (!date) return "";
-    // Check if it's a Firestore Timestamp
     if (
         typeof date === "object" &&
         date !== null &&
@@ -54,11 +55,9 @@ const formatDate = (date: unknown) => {
     ) {
         return (date as { toDate: () => Date }).toDate().toLocaleDateString();
     }
-    // Check if it's already a Date object
     if (date instanceof Date) {
         return date.toLocaleDateString();
     }
-    // Fallback for string/number
     return new Date(date as string | number).toLocaleDateString();
 };
 
@@ -81,71 +80,115 @@ export default function MyRequestsPage() {
     const handleStatusUpdate = async (requestId: string, status: MentorshipStatus) => {
         try {
             await updateMentorshipRequestStatus(requestId, status);
-            toaster.create({
-                title: "Status atualizado",
-                type: "success",
-            });
+            toaster.success({ title: "Status atualizado!" });
             if (user) {
                 fetchRequests(user.uid, !!userMentorProfile);
             }
         } catch (error) {
             log.error("Error updating status:", error);
-            toaster.create({
-                title: "Erro ao atualizar status",
-                type: "error",
-            });
+            toaster.error({ title: "Erro ao atualizar status" });
         }
     };
 
     if (!user) {
         return (
-            <Flex justify="center" py="20">
-                <Text>Faça login para ver suas solicitações.</Text>
+            <Flex justify="center" align="center" minH="100dvh" bg="bg.canvas">
+                <Text color="fg.muted">Faça login para ver suas solicitações</Text>
             </Flex>
         );
     }
 
     if (loadingRequests) {
         return (
-            <Flex justify="center" py="20">
+            <Flex justify="center" align="center" minH="100dvh" bg="bg.canvas">
                 <Spinner size="xl" color="brand.primary" />
             </Flex>
         );
     }
 
     return (
-        <Box py="8" minH="100vh" bg="bg.canvas">
-            <Container maxW="container.xl">
-                <Heading size="2xl" mb="8" color="brand.primary" padding={3} borderRadius="lg">
+        <Box minH="100dvh" bg="bg.canvas" pb="80px">
+            {/* Header */}
+            <MotionBox
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                bg="bg.surface"
+                px={{ base: "20px", md: "32px" }}
+                pt="48px"
+                pb="20px"
+                borderBottom="1px solid"
+                borderColor="border.default"
+            >
+                <Link href="/mentorship">
+                    <Flex align="center" gap="6px" mb="16px" opacity={0.7}>
+                        <Icon as={LuArrowLeft} boxSize="20px" />
+                        <Text fontSize="sm" fontWeight="500">
+                            Voltar
+                        </Text>
+                    </Flex>
+                </Link>
+                <Text fontSize="xl" fontWeight="800" color="fg.default">
                     Minhas Solicitações
-                </Heading>
+                </Text>
+            </MotionBox>
 
-                <Stack gap="12">
+            <Box px={{ base: "16px", md: "32px" }} py="20px">
+                <Stack gap="24px">
                     {/* Sent Requests */}
                     <Box>
-                        <Heading size="lg" mb="4">
+                        <Text fontSize="lg" fontWeight="700" color="fg.default" mb="16px">
                             Enviadas
-                        </Heading>
+                        </Text>
                         {sentRequests.length === 0 ? (
-                            <Text color="fg.muted">Nenhuma solicitação enviada.</Text>
+                            <Flex
+                                direction="column"
+                                align="center"
+                                justify="center"
+                                py="40px"
+                                bg="bg.surface"
+                                borderRadius="16px"
+                            >
+                                <Icon as={LuInbox} boxSize="48px" color="fg.muted" mb="12px" />
+                                <Text color="fg.muted">Nenhuma solicitação enviada</Text>
+                            </Flex>
                         ) : (
-                            <Stack gap="4">
+                            <Stack gap="12px">
                                 {sentRequests.map((req) => (
-                                    <Box key={req.id} p="6" boxShadow="sm" bg="bg.surface" borderRadius="md">
-                                        <Flex justify="space-between" align="start" direction={{ base: "column", md: "row" }} gap="4">
-                                            <Box>
-                                                <Text fontWeight="bold" fontSize="lg">
+                                    <Box
+                                        key={req.id}
+                                        p="16px"
+                                        bg="bg.surface"
+                                        borderRadius="16px"
+                                        boxShadow="sm"
+                                    >
+                                        <Flex
+                                            justify="space-between"
+                                            align="start"
+                                            direction={{ base: "column", md: "row" }}
+                                            gap="12px"
+                                        >
+                                            <Box flex="1">
+                                                <Text fontWeight="600" color="fg.default">
                                                     Mentor: {req.mentorName}
                                                 </Text>
-                                                <Text color="fg.muted" fontSize="sm">
-                                                    Enviado em: {formatDate(req.createdAt)}
+                                                <Text color="fg.muted" fontSize="sm" mt="4px">
+                                                    Enviado em {formatDate(req.createdAt)}
                                                 </Text>
-                                                <Text mt="2" fontSize="md">
+                                                <Text mt="8px" fontSize="sm" color="fg.default">
                                                     {req.message}
                                                 </Text>
-                                                 {req.status === "accepted" && (
-                                                    <Box mt="2" p="2" bg="green.50" borderRadius="md" border="1px solid" borderColor="green.200">
-                                                        <Text fontSize="sm" fontWeight="bold" color="green.800">Contato: {req.contactInfo}</Text>
+                                                {req.status === "accepted" && (
+                                                    <Box
+                                                        mt="12px"
+                                                        p="12px"
+                                                        bg="green.50"
+                                                        borderRadius="12px"
+                                                        border="1px solid"
+                                                        borderColor="green.200"
+                                                    >
+                                                        <Text fontSize="sm" fontWeight="600" color="green.800">
+                                                            Contato: {req.contactInfo}
+                                                        </Text>
                                                     </Box>
                                                 )}
                                             </Box>
@@ -160,45 +203,70 @@ export default function MyRequestsPage() {
                     {/* Received Requests (Only for Mentors) */}
                     {userMentorProfile && (
                         <Box>
-                            <Heading size="lg" mb="4">
+                            <Text fontSize="lg" fontWeight="700" color="fg.default" mb="16px">
                                 Recebidas
-                            </Heading>
+                            </Text>
                             {receivedRequests.length === 0 ? (
-                                <Text color="fg.muted">Nenhuma solicitação recebida.</Text>
+                                <Flex
+                                    direction="column"
+                                    align="center"
+                                    justify="center"
+                                    py="40px"
+                                    bg="bg.surface"
+                                    borderRadius="16px"
+                                >
+                                    <Icon as={LuInbox} boxSize="48px" color="fg.muted" mb="12px" />
+                                    <Text color="fg.muted">Nenhuma solicitação recebida</Text>
+                                </Flex>
                             ) : (
-                                <Stack gap="4">
+                                <Stack gap="12px">
                                     {receivedRequests.map((req) => (
-                                        <Box key={req.id} p="6" boxShadow="sm" bg="bg.surface" borderRadius="md">
-                                            <Flex justify="space-between" align="start" direction={{ base: "column", md: "row" }} gap="4">
+                                        <Box
+                                            key={req.id}
+                                            p="16px"
+                                            bg="bg.surface"
+                                            borderRadius="16px"
+                                            boxShadow="sm"
+                                        >
+                                            <Flex
+                                                justify="space-between"
+                                                align="start"
+                                                direction={{ base: "column", md: "row" }}
+                                                gap="12px"
+                                            >
                                                 <Box flex="1">
-                                                    <Text fontWeight="bold" fontSize="lg">
+                                                    <Text fontWeight="600" color="fg.default">
                                                         De: {req.menteeName}
                                                     </Text>
-                                                    <Text color="fg.muted" fontSize="sm">
-                                                        Recebido em: {formatDate(req.createdAt)}
+                                                    <Text color="fg.muted" fontSize="sm" mt="4px">
+                                                        Recebido em {formatDate(req.createdAt)}
                                                     </Text>
-                                                    <Text mt="2" fontSize="md">
+                                                    <Text mt="8px" fontSize="sm" color="fg.default">
                                                         {req.message}
                                                     </Text>
-                                                    <Text mt="2" fontSize="sm" fontWeight="bold">
+                                                    <Text mt="8px" fontSize="sm" fontWeight="600" color="brand.primary">
                                                         Contato: {req.contactInfo}
                                                     </Text>
                                                 </Box>
-                                                <Stack align="end">
+                                                <Stack align={{ base: "start", md: "end" }} gap="12px">
                                                     <StatusBadge status={req.status} />
                                                     {req.status === "pending" && (
-                                                        <HStack mt="4">
+                                                        <HStack gap="8px">
                                                             <Button
                                                                 size="sm"
-                                                                colorPalette="green"
+                                                                bg="green.500"
+                                                                color="white"
+                                                                borderRadius="10px"
                                                                 onClick={() => handleStatusUpdate(req.id, "accepted")}
+                                                                _hover={{ bg: "green.600" }}
                                                             >
                                                                 Aceitar
                                                             </Button>
                                                             <Button
                                                                 size="sm"
-                                                                colorPalette="red"
                                                                 variant="outline"
+                                                                colorPalette="red"
+                                                                borderRadius="10px"
                                                                 onClick={() => handleStatusUpdate(req.id, "rejected")}
                                                             >
                                                                 Recusar
@@ -214,7 +282,7 @@ export default function MyRequestsPage() {
                         </Box>
                     )}
                 </Stack>
-            </Container>
+            </Box>
         </Box>
     );
 }

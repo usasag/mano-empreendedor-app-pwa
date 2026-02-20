@@ -287,6 +287,7 @@ export default function MyCoursesPage() {
                         <Button
                             bg="whiteAlpha.200"
                             color="white"
+                            p={3}
                             _hover={{ bg: "whiteAlpha.300" }}
                             size="sm"
                             onClick={() => setShowRegForm(true)}
@@ -524,6 +525,7 @@ export default function MyCoursesPage() {
                         <Button
                             bg="purple.600"
                             color="white"
+                            p={4}
                             _hover={{ bg: "purple.700" }}
                             size="lg"
                             onClick={() => setShowRegForm(true)}

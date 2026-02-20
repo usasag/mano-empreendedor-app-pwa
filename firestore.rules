@@ -198,6 +198,47 @@ service cloud.firestore {
       }
     }
 
+    // --- Desapega UDV: Items ---
+    match /desapega_items/{itemId} {
+      allow read: if true;
+      allow create: if isAuthenticated()
+                    && request.resource.data.sellerId == request.auth.uid
+                    && request.resource.data.status == 'available';
+      allow update: if isAuthenticated()
+                    && (resource.data.sellerId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated()
+                    && (resource.data.sellerId == request.auth.uid || isAdmin());
+    }
+
+    // --- Desapega UDV: Chat Groups ---
+    match /desapega_chat_groups/{groupId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // --- Desapega UDV: Chat Messages ---
+    match /desapega_chat_messages/{messageId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
+                    && request.resource.data.senderId == request.auth.uid;
+      allow update: if isAuthenticated()
+                    && resource.data.senderId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    // --- Desapega UDV: Chat Memberships ---
+    match /desapega_chat_memberships/{membershipId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
+                    && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated()
+                    && resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated()
+                    && resource.data.userId == request.auth.uid;
+    }
+
     // --- Collection Group Rules ---
     // Required for collectionGroup() queries from the client SDK.
     // Without these, the client SDK rejects collectionGroup reads even if

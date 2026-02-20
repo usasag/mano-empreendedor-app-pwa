@@ -51,6 +51,7 @@ export interface DesapegaChatMessage {
     content: string;
     type: "text" | "image" | "item_share";
     itemId?: string;
+    readBy?: string[];
     createdAt: Date;
 }
 
