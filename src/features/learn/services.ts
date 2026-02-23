@@ -30,7 +30,8 @@ export const listCourses = async (): Promise<Course[]> => {
     const q = query(
         collection(db, COURSES_COLLECTION),
         where("status", "==", "approved"),
-        orderBy("createdAt", "desc")
+        orderBy("createdAt", "desc"),
+        limit(100)
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({
