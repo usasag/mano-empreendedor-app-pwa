@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Box, Flex, Text, Icon, Input, Button, Textarea, Image } from "@chakra-ui/react";
@@ -41,6 +41,20 @@ export default function NewDesapegaItemPage() {
     const [images, setImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
+    // Ref to track previews for cleanup on unmount
+    const previewsRef = useRef(imagePreviews);
+    previewsRef.current = imagePreviews;
+
+    useEffect(() => {
+        return () => {
+            previewsRef.current.forEach((url) => {
+                if (url.startsWith("blob:")) {
+                    URL.revokeObjectURL(url);
+                }
+            });
+        };
+    }, []);
+
     const selectStyle = {
         width: "100%",
         padding: "14px 0",
@@ -58,14 +72,21 @@ export default function NewDesapegaItemPage() {
             toaster.error({ title: "Máximo de 5 imagens" });
             return;
         }
-        const newImages = [...images, ...files];
-        setImages(newImages);
         
-        const previews = newImages.map((file) => URL.createObjectURL(file));
-        setImagePreviews(previews);
+        // Create URLs only for new files to avoid recreating existing ones
+        const newPreviews = files.map((file) => URL.createObjectURL(file));
+
+        setImages([...images, ...files]);
+        setImagePreviews([...imagePreviews, ...newPreviews]);
     };
 
     const removeImage = (index: number) => {
+        // Revoke the URL being removed
+        const urlToRemove = imagePreviews[index];
+        if (urlToRemove && urlToRemove.startsWith("blob:")) {
+            URL.revokeObjectURL(urlToRemove);
+        }
+
         const newImages = images.filter((_, i) => i !== index);
         const newPreviews = imagePreviews.filter((_, i) => i !== index);
         setImages(newImages);
