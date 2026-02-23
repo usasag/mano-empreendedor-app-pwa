@@ -91,7 +91,7 @@ describe('Auth Store - SignUp', () => {
                 displayName: signUpData.displayName,
                 region: signUpData.region,
                 nucleo_local: signUpData.nucleo_local,
-                role: 'member',
+                role: 'membro',
             })
         );
 
