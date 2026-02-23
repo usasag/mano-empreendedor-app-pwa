@@ -14,7 +14,9 @@ import { toaster } from "@/components/ui/toaster";
 import { useRouter } from "next/navigation";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 import { useColorMode } from "@/components/ui/color-mode";
+import { createLogger } from "@/lib/logger";
 
+const log = createLogger("desapega");
 const MotionBox = motion.create(Box);
 
 export default function DesapegaPage() {
@@ -93,7 +95,7 @@ export default function DesapegaPage() {
                 setChatGroups([]);
             }
         } catch (error) {
-            console.error("Error loading desapega data:", error);
+            log.error("Error loading desapega data:", error);
             toaster.error({ title: "Erro ao carregar dados" });
         } finally {
             setLoading(false);
