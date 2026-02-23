@@ -32,6 +32,7 @@ import {
     LuArrowLeft,
 } from "react-icons/lu";
 import { FaWhatsapp } from "react-icons/fa";
+import { IconType } from "react-icons";
 import Link from "next/link";
 import { registerStore, submitStoreForReview } from "@/features/marketplace/services";
 import { CATEGORIES } from "@/lib/constants";
@@ -41,7 +42,7 @@ import { createLogger } from "@/lib/logger";
 
 const log = createLogger("my-store");
 
-const STATUS_MAP: Record<StoreStatus, { label: string; colorPalette: string; icon: any }> = {
+const STATUS_MAP: Record<StoreStatus, { label: string; colorPalette: string; icon: IconType }> = {
     pending_registration: { label: "Aguardando Aprovacao", colorPalette: "blue", icon: LuClock },
     draft: { label: "Rascunho", colorPalette: "gray", icon: LuPencil },
     pending_review: { label: "Em Revisao", colorPalette: "yellow", icon: LuClock },
