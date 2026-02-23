@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Box, Flex, Text, Icon, Input, Button, Textarea, Image } from "@chakra-ui/react";
@@ -40,6 +40,19 @@ export default function NewDesapegaItemPage() {
     const [condition, setCondition] = useState<"novo" | "semi-novo" | "usado">("novo");
     const [images, setImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+    const previewsRef = useRef<string[]>([]);
+
+    // Update ref when state changes to ensure we have the latest list for cleanup
+    useEffect(() => {
+        previewsRef.current = imagePreviews;
+    }, [imagePreviews]);
+
+    // Cleanup object URLs on unmount
+    useEffect(() => {
+        return () => {
+            previewsRef.current.forEach((url) => URL.revokeObjectURL(url));
+        };
+    }, []);
 
     const selectStyle = {
         width: "100%",
@@ -58,14 +71,15 @@ export default function NewDesapegaItemPage() {
             toaster.error({ title: "Máximo de 5 imagens" });
             return;
         }
-        const newImages = [...images, ...files];
-        setImages(newImages);
         
-        const previews = newImages.map((file) => URL.createObjectURL(file));
-        setImagePreviews(previews);
+        const newPreviews = files.map((file) => URL.createObjectURL(file));
+
+        setImages((prev) => [...prev, ...files]);
+        setImagePreviews((prev) => [...prev, ...newPreviews]);
     };
 
     const removeImage = (index: number) => {
+        URL.revokeObjectURL(imagePreviews[index]);
         const newImages = images.filter((_, i) => i !== index);
         const newPreviews = imagePreviews.filter((_, i) => i !== index);
         setImages(newImages);
