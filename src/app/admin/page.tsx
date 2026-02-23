@@ -368,7 +368,7 @@ export default function AdminPage() {
         <Box pb="100px">
             {/* Header */}
             <Box
-                bg="linear-gradient(135deg, #EF4444 0%, #DC2626 100%)"
+                bg="linear-gradient(135deg, var(--chakra-colors-brand-error) 0%, var(--chakra-colors-brand-error-dark) 100%)"
                 color="white"
                 pt={8}
                 pb={14}

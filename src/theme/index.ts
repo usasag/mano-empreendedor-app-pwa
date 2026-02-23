@@ -26,6 +26,7 @@ const config = defineConfig({
                     warning: { value: "#FBBF24" },
                     success: { value: "#10B981" },
                     error: { value: "#EF4444" },
+                    "error.dark": { value: "#DC2626" },
                 },
             },
             fonts: {
