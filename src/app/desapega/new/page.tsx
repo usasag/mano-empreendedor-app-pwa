@@ -373,7 +373,7 @@ export default function NewDesapegaItemPage() {
                     {/* Submit */}
                     <Button
                         w="100%"
-                        bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                        bg="linear-gradient(135deg, var(--chakra-colors-brand-secondary) 0%, var(--chakra-colors-brand-secondary-dark) 100%)"
                         color="white"
                         py="16px"
                         borderRadius="14px"
