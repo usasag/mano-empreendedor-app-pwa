@@ -214,7 +214,16 @@ service cloud.firestore {
     match /desapega_chat_groups/{groupId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() && (
+        isAdmin() || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount', 'updatedAt']) &&
+          request.resource.data.memberCount >= 0 &&
+          (
+            request.resource.data.memberCount == resource.data.memberCount + 1 ||
+            request.resource.data.memberCount == resource.data.memberCount - 1
+          )
+        )
+      );
       allow delete: if isAdmin();
     }
 
