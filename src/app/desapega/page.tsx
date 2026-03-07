@@ -138,7 +138,7 @@ export default function DesapegaPage() {
             <MotionBox
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                bg="linear-gradient(135deg, var(--chakra-colors-brand-secondary) 0%, var(--chakra-colors-brand-secondary-dark) 100%)"
                 px="24px"
                 pt="48px"
                 pb="24px"
@@ -476,7 +476,7 @@ export default function DesapegaPage() {
                         {/* Chat Groups */}
                         <Button
                             w="100%"
-                            bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                            bg="linear-gradient(135deg, var(--chakra-colors-brand-secondary) 0%, var(--chakra-colors-brand-secondary-dark) 100%)"
                             color="white"
                             py="14px"
                             borderRadius="14px"
@@ -550,7 +550,7 @@ export default function DesapegaPage() {
                         position="fixed"
                         bottom={{ base: "80px", md: "24px" }}
                         right="24px"
-                        bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                        bg="linear-gradient(135deg, var(--chakra-colors-brand-secondary) 0%, var(--chakra-colors-brand-secondary-dark) 100%)"
                         color="white"
                         w="56px"
                         h="56px"

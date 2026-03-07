@@ -132,7 +132,24 @@ service cloud.firestore {
                       && request.resource.data.userId == request.auth.uid;
 
         allow update: if isAuthenticated()
-                      && resource.data.userId == request.auth.uid;
+                      && resource.data.userId == request.auth.uid
+                      && (
+                        // Case 1: Just updating timestamp (continue later)
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAccessedAt'])
+                        ||
+                        // Case 2: Marking a lesson as complete
+                        (
+                          // Ensure we are only touching allowed fields
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed_lessons', 'progress', 'lastAccessedAt'])
+                          // Ensure progress is valid (non-decreasing, max 100)
+                          && request.resource.data.progress >= resource.data.progress
+                          && request.resource.data.progress <= 100
+                          // Ensure completed_lessons grew by exactly 1
+                          && request.resource.data.completed_lessons.size() == resource.data.completed_lessons.size() + 1
+                          // Ensure old lessons are still there (no removals)
+                          && request.resource.data.completed_lessons.hasAll(resource.data.completed_lessons)
+                        )
+                      );
 
         allow delete: if isAdmin();
       }
@@ -214,7 +231,16 @@ service cloud.firestore {
     match /desapega_chat_groups/{groupId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() && (
+        isAdmin() || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount', 'updatedAt']) &&
+          request.resource.data.memberCount >= 0 &&
+          (
+            request.resource.data.memberCount == resource.data.memberCount + 1 ||
+            request.resource.data.memberCount == resource.data.memberCount - 1
+          )
+        )
+      );
       allow delete: if isAdmin();
     }
 
