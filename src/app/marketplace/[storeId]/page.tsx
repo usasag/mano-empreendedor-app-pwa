@@ -67,7 +67,7 @@ export default function StoreDetailPage() {
                 <Icon as={LuStore} boxSize="64px" color="fg.muted" opacity={0.3} />
                 <Text fontSize="xl" fontWeight="700" color="fg.default">Loja não encontrada</Text>
                 <Link href="/marketplace">
-                    <Text color="brand.primary" fontWeight="600">Voltar ao Mano Empreendedor</Text>
+                    <Text color="brand.primary" fontWeight="600">Voltar ao Mercado LPA</Text>
                 </Link>
             </Flex>
         );

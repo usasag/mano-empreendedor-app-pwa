@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { getProduct, getStore } from "@/features/marketplace/services";
+import { getProduct, getStore, incrementProductView } from "@/features/marketplace/services";
 import { Product, Store } from "@/types/store";
 import { MdArrowBack, MdLocationOn, MdStorefront, MdShoppingCart } from "react-icons/md";
 import Link from "next/link";
@@ -47,6 +47,11 @@ export default function ProductDetailsPage() {
                 if (productData) {
                     const storeData = await getStore(storeId);
                     setStore(storeData);
+
+                    // Increment view count asynchronously
+                    incrementProductView(storeId, productId).catch((err) => {
+                        log.error("Failed to increment view count:", err);
+                    });
                 }
             } catch (error) {
                 log.error("Failed to load product:", error);
@@ -72,7 +77,7 @@ export default function ProductDetailsPage() {
         const message = encodeURIComponent(
             `Olá! Tenho interesse no produto: *${product.title}*\n` +
             `Preço: R$ ${product.price.toFixed(2).replace(".", ",")}\n\n` +
-            `Vi na Casa da União.`
+            `Vi no Mercado LPA.`
         );
         window.open(`https://wa.me/${cleanPhone}?text=${message}`, "_blank");
     };
@@ -90,7 +95,7 @@ export default function ProductDetailsPage() {
             <Container py={8}>
                 <Text>Produto não encontrado.</Text>
                 <Link href="/marketplace">
-                    <Button mt={4}>Voltar para o Mano Empreendedor</Button>
+                    <Button mt={4}>Voltar para o Mercado LPA</Button>
                 </Link>
             </Container>
         );

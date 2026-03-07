@@ -57,13 +57,13 @@ export function TopBar() {
                         <Flex align="center" gap="8px">
                             <Image
                                 src="/casa_da_uniao_logo.png"
-                                alt="Casa da União"
+                                alt="Mercado LPA"
                                 w="32px"
                                 h="32px"
                                 objectFit="contain"
                             />
                             <Text fontSize="md" fontWeight="700" color="brand.primary">
-                                Casa da União
+                                Mercado LPA
                             </Text>
                         </Flex>
                     </Link>

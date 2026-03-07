@@ -5,14 +5,14 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Casa da União — Mano Empreendedor & Cursos",
+  title: "Mercado LPA - UDV",
   description:
-    "Plataforma de empreendedorismo e educação para comunidade. Mano Empreendedor regionalizado e cursos online.",
+    "Plataforma de empreendedorismo e educação para comunidade. Empreendedorismo regionalizado e cursos online.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Casa da União",
+    title: "Mercado LPA",
   },
   formatDetection: {
     telephone: false,
@@ -23,9 +23,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Casa da União",
-    description: "Mano Empreendedor e cursos para empreendedores",
-    siteName: "Casa da União",
+    title: "Mercado LPA",
+    description: "Empreendedorismo e cursos para empreendedores",
+    siteName: "Mercado LPA",
     locale: "pt_BR",
   },
 };

@@ -23,6 +23,7 @@ export {
     type DesapegaItem,
     type DesapegaItemStatus,
     type DesapegaItemCondition,
+    type DesapegaDonationType,
     type DesapegaChatGroup,
     type DesapegaChatMessage,
     type DesapegaChatMembership,

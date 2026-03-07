@@ -7,6 +7,7 @@ import {
     LuStore,
     LuSearch,
     LuShoppingCart,
+    LuStar,
 } from "react-icons/lu";
 import { useMarketplaceStore } from "@/features/marketplace/store";
 import { useCartStore } from "@/features/cart/store";
@@ -15,8 +16,19 @@ import { ProductCard } from "@/features/marketplace/components/ProductCard";
 import { REGIONS, CATEGORIES } from "@/lib/constants";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import Link from "next/link";
+import { Product } from "@/types/store";
 
 const MotionBox = motion.create(Box);
+
+function isProductFeatured(product: Product): boolean {
+    if (!product.is_featured) return false;
+    if (!product.featuredUntil) return true;
+    const untilDate = product.featuredUntil instanceof Date
+        ? product.featuredUntil
+        : new Date(product.featuredUntil as unknown as string);
+    if (isNaN(untilDate.getTime())) return true;
+    return untilDate > new Date();
+}
 
 export default function MarketplacePage() {
     const {
@@ -28,7 +40,6 @@ export default function MarketplacePage() {
         categoryFilter,
         setRegionFilter,
         setCategoryFilter,
-        searchFilter,
         setSearchFilter,
     } = useMarketplaceStore();
 
@@ -50,7 +61,7 @@ export default function MarketplacePage() {
     }, [searchInput, regionFilter, categoryFilter, fetchMarketData, setSearchFilter]);
 
     return (
-        <Box as="main" aria-label="Mano Empreendedor">
+        <Box as="main" aria-label="Mercado LPA">
             {/* Header */}
             <MotionBox
                 initial={{ opacity: 0 }}
@@ -66,8 +77,8 @@ export default function MarketplacePage() {
                 <Flex justify="space-between" align="center" mb="16px">
                     <Flex align="center" gap="12px">
                         <Image
-                            src="https://placehold.co/80x80/2563EB/white?text=ME"
-                            alt="Mano Empreendedor"
+                            src="https://placehold.co/80x80/2563EB/white?text=MLPA"
+                            alt="Mercado LPA"
                             w="48px"
                             h="48px"
                             borderRadius="12px"
@@ -75,7 +86,7 @@ export default function MarketplacePage() {
                         />
                         <Box>
                             <Text as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900">
-                                Mano Empreendedor
+                                Mercado LPA
                             </Text>
                             <Text fontSize="sm" opacity={0.85}>
                                 Explore produtos e lojas da comunidade
@@ -215,18 +226,46 @@ export default function MarketplacePage() {
                         <Text fontSize="sm" color="fg.muted" mb="16px">
                             {marketProducts.length} produto{marketProducts.length !== 1 ? "s" : ""} encontrado{marketProducts.length !== 1 ? "s" : ""}
                         </Text>
-                        {marketProducts.length === 0 ? (
+
+                        {/* Featured Products Section */}
+                        {marketProducts.filter(isProductFeatured).length > 0 && (
+                            <Box mb="24px">
+                                <Flex align="center" gap="8px" mb="12px">
+                                    <Icon as={LuStar} boxSize="18px" color="yellow.500" />
+                                    <Text fontWeight="700" fontSize="md" color="fg.default">
+                                        Destaques
+                                    </Text>
+                                </Flex>
+                                <SimpleGrid columns={{ base: 2, md: 3, lg: 4, xl: 5 }} gap="14px">
+                                    {marketProducts.filter(isProductFeatured).map((product) => (
+                                        <ProductCard key={product.id} product={product} showStoreName />
+                                    ))}
+                                </SimpleGrid>
+                            </Box>
+                        )}
+
+                        {/* Regular Products */}
+                        {marketProducts.filter(p => !isProductFeatured(p)).length === 0 && marketProducts.filter(isProductFeatured).length > 0 ? null : marketProducts.length === 0 ? (
                             <Flex direction="column" align="center" py="60px" gap="12px" color="fg.muted">
                                 <Icon as={LuStore} boxSize="48px" opacity={0.3} />
                                 <Text fontWeight="600">Nenhum produto encontrado</Text>
                                 <Text fontSize="sm">Tente outros filtros ou termos de busca</Text>
                             </Flex>
                         ) : (
-                            <SimpleGrid columns={{ base: 2, md: 3, lg: 4, xl: 5 }} gap="14px">
-                                {marketProducts.map((product) => (
-                                    <ProductCard key={product.id} product={product} showStoreName />
-                                ))}
-                            </SimpleGrid>
+                            <>
+                                {marketProducts.filter(isProductFeatured).length > 0 && (
+                                    <Flex align="center" gap="8px" mb="12px">
+                                        <Text fontWeight="700" fontSize="md" color="fg.default">
+                                            Todos os Produtos
+                                        </Text>
+                                    </Flex>
+                                )}
+                                <SimpleGrid columns={{ base: 2, md: 3, lg: 4, xl: 5 }} gap="14px">
+                                    {marketProducts.filter(p => !isProductFeatured(p)).map((product) => (
+                                        <ProductCard key={product.id} product={product} showStoreName />
+                                    ))}
+                                </SimpleGrid>
+                            </>
                         )}
                     </>
                 ) : (

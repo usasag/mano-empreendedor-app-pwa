@@ -75,6 +75,11 @@ export const registerCourse = async (
         goal: string;
         categories: string[];
         owner: OwnerRef;
+        isFree: boolean;
+        price: number;
+        modality: "online" | "presencial";
+        meetingUrl?: string;
+        address?: string;
     }
 ): Promise<string> => {
     const courseData = {
@@ -85,11 +90,16 @@ export const registerCourse = async (
         categories: data.categories,
         description: "",
         modules: [],
-        status: "pending_registration" as CourseStatus,
+        status: "pending_review" as CourseStatus,
         level: "Iniciante" as const,
         tags: [],
         enrollmentCount: 0,
         rating_avg: 0,
+        isFree: data.isFree,
+        price: data.price,
+        modality: data.modality,
+        ...(data.meetingUrl ? { meetingUrl: data.meetingUrl } : {}),
+        ...(data.address ? { address: data.address } : {}),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };
@@ -119,7 +129,7 @@ export const updateCourseStatus = async (
     adminComment?: string
 ): Promise<void> => {
     const docRef = doc(db, COURSES_COLLECTION, courseId);
-    const updateData: Record<string, any> = {
+    const updateData: Record<string, unknown> = {
         status,
         updatedAt: serverTimestamp(),
     };
@@ -134,7 +144,7 @@ export const updateCourseStatus = async (
  */
 export const updateCourse = async (
     courseId: string,
-    data: Partial<Pick<Course, "title" | "description" | "level" | "tags" | "coverImage" | "categories" | "modules">>
+    data: Partial<Pick<Course, "title" | "description" | "level" | "tags" | "coverImage" | "categories" | "modules" | "isFree" | "price" | "modality" | "meetingUrl" | "address">>
 ): Promise<void> => {
     const docRef = doc(db, COURSES_COLLECTION, courseId);
     await updateDoc(docRef, removeUndefined({

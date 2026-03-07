@@ -24,7 +24,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
     { label: "Inicio", href: "/", icon: LuHouse },
-    { label: "Mano Empreendedor", href: "/marketplace", icon: LuStore },
+    { label: "Mercado", href: "/marketplace", icon: LuStore },
     { label: "Bazar", href: "/desapega", icon: LuMessageCircle },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Perfil", href: "/profile", icon: LuUser },

@@ -176,7 +176,7 @@ function RegistrationForm() {
                     Solicitar Abertura de Loja
                 </Text>
                 <Text color="fg.muted" maxW="400px" mx="auto">
-                    Preencha o formulário abaixo para solicitar a abertura da sua loja na Casa da União. Um administrador irá analisar sua solicitação.
+                    Preencha o formulário abaixo para solicitar a abertura da sua loja no Mercado LPA. Um administrador irá analisar sua solicitação.
                 </Text>
             </Box>
             <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="sm">

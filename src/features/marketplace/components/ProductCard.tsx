@@ -17,13 +17,23 @@ interface ProductCardProps {
 
 function isProductNew(product: Product): boolean {
     if (!product.createdAt) return false;
-    const createdDate = product.createdAt instanceof Date 
-        ? product.createdAt 
+    const createdDate = product.createdAt instanceof Date
+        ? product.createdAt
         : new Date(product.createdAt as unknown as string);
     if (isNaN(createdDate.getTime())) return false;
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
     return createdDate > oneMonthAgo;
+}
+
+function isProductFeatured(product: Product): boolean {
+    if (!product.is_featured) return false;
+    if (!product.featuredUntil) return true;
+    const untilDate = product.featuredUntil instanceof Date
+        ? product.featuredUntil
+        : new Date(product.featuredUntil as unknown as string);
+    if (isNaN(untilDate.getTime())) return true;
+    return untilDate > new Date();
 }
 
 export function ProductCard({ product, showStoreName = false }: ProductCardProps) {
@@ -108,6 +118,27 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
                     >
                         <Icon as={LuSparkles} boxSize="10px" />
                         Novo
+                    </Badge>
+                )}
+
+                {!isNew && isProductFeatured(product) && (
+                    <Badge
+                        position="absolute"
+                        top="8px"
+                        left="8px"
+                        colorPalette="yellow"
+                        variant="solid"
+                        borderRadius="full"
+                        px="8px"
+                        py="2px"
+                        fontSize="xs"
+                        fontWeight="600"
+                        display="flex"
+                        alignItems="center"
+                        gap="4px"
+                    >
+                        <Icon as={LuStar} boxSize="10px" />
+                        Destaque
                     </Badge>
                 )}
 

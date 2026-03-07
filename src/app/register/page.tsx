@@ -24,7 +24,7 @@ import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
 import { REGIONS, NUCLEOS, INTEREST_OPTIONS } from "@/lib/constants";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
-import { useColorMode } from "@/components/ui/color-mode";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
 const MotionBox = motion.create(Box);
 
@@ -44,7 +44,6 @@ type Step1Form = z.infer<typeof step1Schema>;
 export default function RegisterPage() {
     const router = useRouter();
     const { signUp, loading } = useAuthStore();
-    const { colorMode } = useColorMode();
     const [step, setStep] = useState(1);
     const [showPassword, setShowPassword] = useState(false);
     const [step1Data, setStep1Data] = useState<Step1Form | null>(null);
@@ -55,22 +54,10 @@ export default function RegisterPage() {
     const [selectedState, setSelectedState] = useState<IBGEState | null>(null);
     const [cities, setCities] = useState<IBGECity[]>([]);
     const [selectedCity, setSelectedCity] = useState("");
-    const [loadingStates, setLoadingStates] = useState(false);
+    const [loadingStates, setLoadingStates] = useState(true);
     const [loadingCities, setLoadingCities] = useState(false);
 
-    const selectStyle = {
-        width: "100%",
-        padding: "13px 0",
-        border: "none",
-        outline: "none",
-        background: "transparent",
-        fontSize: "14px",
-        color: "inherit",
-        colorScheme: colorMode as "light" | "dark",
-    };
-
     useEffect(() => {
-        setLoadingStates(true);
         fetchStates()
             .then(setStates)
             .catch(() => toaster.error({ title: "Erro ao carregar estados" }))
@@ -79,9 +66,6 @@ export default function RegisterPage() {
 
     useEffect(() => {
         if (selectedState) {
-            setLoadingCities(true);
-            setSelectedCity("");
-            setCities([]);
             fetchCitiesByState(selectedState.id)
                 .then(setCities)
                 .catch(() => toaster.error({ title: "Erro ao carregar cidades" }))
@@ -423,16 +407,20 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={loadingStates}>
+                                <NativeSelectField
                                     value={selectedRegion}
-                                    onChange={(e) => setSelectedRegion(e.target.value as UDVRegion)}
-                                    style={selectStyle}
+                                    onChange={(e) => setSelectedRegion(e.currentTarget.value as UDVRegion)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">Selecione sua região</option>
                                     {REGIONS.map((r) => (
                                         <option key={r} value={r}>{r}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -450,16 +438,20 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                                <NativeSelectField
                                     value={nucleo}
-                                    onChange={(e) => setNucleo(e.target.value)}
-                                    style={selectStyle}
+                                    onChange={(e) => setNucleo(e.currentTarget.value)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">Selecione seu núcleo</option>
                                     {NUCLEOS.map((n) => (
                                         <option key={n} value={n}>{n}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -477,20 +469,26 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
-                                    value={selectedState?.id || ""}
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                                <NativeSelectField
+                                    value={selectedState?.id?.toString() || ""}
                                     onChange={(e) => {
-                                        const state = states.find(s => s.id === Number(e.target.value));
+                                        const state = states.find(s => s.id === Number(e.currentTarget.value));
+                                        setSelectedCity("");
+                                        setCities([]);
+                                        setLoadingCities(Boolean(state));
                                         setSelectedState(state || null);
                                     }}
-                                    disabled={loadingStates}
-                                    style={selectStyle}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">{loadingStates ? "Carregando..." : "Selecione seu estado"}</option>
                                     {states.map((s) => (
                                         <option key={s.id} value={s.id}>{s.nome}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -508,11 +506,13 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={!selectedState || loadingCities}>
+                                <NativeSelectField
                                     value={selectedCity}
-                                    onChange={(e) => setSelectedCity(e.target.value)}
-                                    disabled={!selectedState || loadingCities}
-                                    style={selectStyle}
+                                    onChange={(e) => setSelectedCity(e.currentTarget.value)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">
                                         {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Selecione sua cidade"}
@@ -520,7 +520,8 @@ export default function RegisterPage() {
                                     {cities.map((c) => (
                                         <option key={c.id} value={c.nome}>{c.nome}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -598,6 +599,26 @@ export default function RegisterPage() {
                     <Link href="/login">
                         <Text fontSize="sm" fontWeight="700" color="brand.secondary">
                             Entrar
+                        </Text>
+                    </Link>
+                </Flex>
+
+                {/* Legal Links */}
+                <Flex justify="center" mt="16px" gap="4px" wrap="wrap">
+                    <Text fontSize="xs" color="fg.muted">
+                        Ao criar uma conta, você concorda com nossos
+                    </Text>
+                </Flex>
+                <Flex justify="center" gap="4px" wrap="wrap">
+                    <Link href="/termos">
+                        <Text fontSize="xs" color="brand.secondary" _hover={{ textDecoration: "underline" }}>
+                            Termos de Uso
+                        </Text>
+                    </Link>
+                    <Text fontSize="xs" color="fg.muted">e</Text>
+                    <Link href="/privacidade">
+                        <Text fontSize="xs" color="brand.secondary" _hover={{ textDecoration: "underline" }}>
+                            Política de Privacidade
                         </Text>
                     </Link>
                 </Flex>

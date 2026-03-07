@@ -25,7 +25,7 @@
       "anonymous": false,
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "Casa da União",
+        "oAuthBrandDisplayName": "Mercado LPA",
         "supportEmail": "tecnologia@lynxtech.com.br"
       }
     }

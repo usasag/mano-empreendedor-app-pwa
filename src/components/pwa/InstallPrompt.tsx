@@ -9,20 +9,19 @@ const MotionBox = motion.create(Box);
 
 function isIOS(): boolean {
     if (typeof navigator === "undefined") return false;
-    return /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 }
 
 function isInStandaloneMode(): boolean {
     if (typeof window === "undefined") return false;
     return (
-        ("standalone" in window.navigator && (window.navigator as any).standalone) ||
+        Boolean(window.navigator.standalone) ||
         window.matchMedia("(display-mode: standalone)").matches
     );
 }
 
 export function InstallPrompt() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+    const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const [showBanner, setShowBanner] = useState(false);
     const [showIOSInstructions, setShowIOSInstructions] = useState(false);
 
@@ -46,7 +45,7 @@ export function InstallPrompt() {
         }
 
         // Android/Desktop: use beforeinstallprompt
-        const handler = (e: Event) => {
+        const handler = (e: BeforeInstallPromptEvent) => {
             e.preventDefault();
             setDeferredPrompt(e);
             setShowBanner(true);
@@ -98,7 +97,7 @@ export function InstallPrompt() {
                         <Icon as={LuDownload} boxSize="28px" />
                         <Box flex="1">
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Casa da União
+                                Instalar Mercado LPA
                             </Text>
                             <Text fontSize="xs" opacity={0.85}>
                                 Acesse mais rapido direto da sua tela inicial
@@ -162,7 +161,7 @@ export function InstallPrompt() {
                         <Flex align="center" gap="8px">
                             <Icon as={LuDownload} boxSize="24px" />
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Casa da União
+                                Instalar Mercado LPA
                             </Text>
                         </Flex>
                         <Box

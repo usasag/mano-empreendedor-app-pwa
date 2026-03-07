@@ -22,10 +22,8 @@ import {
     LuTrash2,
     LuEye,
     LuBookOpen,
-    LuClock,
     LuSend,
     LuCircleAlert,
-    LuCircleCheck,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -48,7 +46,7 @@ import type { Course, CourseLevel, CourseStatus } from "@/types/course";
 import Link from "next/link";
 import { ImageUpload } from "@/features/marketplace/components/ImageUpload";
 import { createLogger } from "@/lib/logger";
-import { useColorMode } from "@/components/ui/color-mode";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
 const log = createLogger("my-courses");
 
@@ -74,26 +72,20 @@ const statusColors: Record<CourseStatus, string> = {
 
 export default function MyCoursesPage() {
     const { user, profile, loading: authLoading } = useAuthStore();
-    const { colorMode } = useColorMode();
     const router = useRouter();
     const [courses, setCourses] = useState<Course[]>([]);
     const [loadingCourses, setLoadingCourses] = useState(false);
-
-    const selectStyle = {
-        width: "100%",
-        padding: "8px",
-        borderRadius: "8px",
-        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
-        fontSize: "14px",
-        background: "var(--chakra-colors-bg-surface, white)",
-        colorScheme: colorMode as "light" | "dark",
-    };
 
     // Registration form state
     const [showRegForm, setShowRegForm] = useState(false);
     const [regName, setRegName] = useState("");
     const [regGoal, setRegGoal] = useState("");
     const [regCategories, setRegCategories] = useState<string[]>([]);
+    const [regIsFree, setRegIsFree] = useState(true);
+    const [regPrice, setRegPrice] = useState(0);
+    const [regModality, setRegModality] = useState<"online" | "presencial">("online");
+    const [regMeetingUrl, setRegMeetingUrl] = useState("");
+    const [regAddress, setRegAddress] = useState("");
     const [submittingReg, setSubmittingReg] = useState(false);
 
     // Edit info form state
@@ -103,6 +95,11 @@ export default function MyCoursesPage() {
     const [editLevel, setEditLevel] = useState<CourseLevel>("Iniciante");
     const [editTags, setEditTags] = useState("");
     const [editCoverImage, setEditCoverImage] = useState("");
+    const [editIsFree, setEditIsFree] = useState(true);
+    const [editPrice, setEditPrice] = useState(0);
+    const [editModality, setEditModality] = useState<"online" | "presencial">("online");
+    const [editMeetingUrl, setEditMeetingUrl] = useState("");
+    const [editAddress, setEditAddress] = useState("");
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -115,7 +112,7 @@ export default function MyCoursesPage() {
         if (user) {
             loadCourses();
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
 
     const loadCourses = async () => {
@@ -164,6 +161,11 @@ export default function MyCoursesPage() {
                 title: regName.trim(),
                 goal: regGoal.trim(),
                 categories: regCategories,
+                isFree: regIsFree,
+                price: regIsFree ? 0 : regPrice,
+                modality: regModality,
+                meetingUrl: regModality === "online" ? regMeetingUrl : undefined,
+                address: regModality === "presencial" ? regAddress : undefined,
                 owner: {
                     uid: user.uid,
                     displayName: profile.displayName || user.displayName || "",
@@ -172,11 +174,16 @@ export default function MyCoursesPage() {
                     photoURL: profile.photoURL || user.photoURL || "",
                 },
             });
-            toaster.success({ title: "Solicitacao de curso enviada!" });
+            toaster.success({ title: "Curso criado e enviado para revisão!" });
             setShowRegForm(false);
             setRegName("");
             setRegGoal("");
             setRegCategories([]);
+            setRegIsFree(true);
+            setRegPrice(0);
+            setRegModality("online");
+            setRegMeetingUrl("");
+            setRegAddress("");
             await loadCourses();
         } catch (err) {
             log.error("Failed to register course:", err);
@@ -194,6 +201,11 @@ export default function MyCoursesPage() {
         setEditLevel(course.level);
         setEditTags(course.tags?.join(", ") || "");
         setEditCoverImage(course.coverImage || "");
+        setEditIsFree(course.isFree ?? true);
+        setEditPrice(course.price || 0);
+        setEditModality(course.modality || "online");
+        setEditMeetingUrl(course.meetingUrl || "");
+        setEditAddress(course.address || "");
     };
 
     const handleSaveEdit = async () => {
@@ -217,6 +229,11 @@ export default function MyCoursesPage() {
                 level: editLevel,
                 tags: tagsArray,
                 coverImage: editCoverImage,
+                isFree: editIsFree,
+                price: editIsFree ? 0 : editPrice,
+                modality: editModality,
+                meetingUrl: editModality === "online" ? editMeetingUrl : "",
+                address: editModality === "presencial" ? editAddress : "",
                 updatedAt: serverTimestamp(),
             });
             toaster.success({ title: "Curso atualizado!" });
@@ -367,6 +384,81 @@ export default function MyCoursesPage() {
                                 </Flex>
                             </Box>
 
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    O curso é gratuito?
+                                </Text>
+                                <NativeSelectRoot size="sm">
+                                <NativeSelectField
+                                    value={regIsFree ? "true" : "false"}
+                                    onChange={(e) => setRegIsFree(e.currentTarget.value === "true")}
+                                >
+                                    <option value="true">Sim, gratuito</option>
+                                    <option value="false">Não, pago</option>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
+                            </Box>
+
+                            {!regIsFree && (
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                        Preço (R$) *
+                                    </Text>
+                                    <Input
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        value={regPrice || ""}
+                                        onChange={(e) => setRegPrice(parseFloat(e.target.value))}
+                                        placeholder="0.00"
+                                        borderRadius="lg"
+                                    />
+                                </Box>
+                            )}
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Modalidade *
+                                </Text>
+                                <NativeSelectRoot size="sm">
+                                <NativeSelectField
+                                    value={regModality}
+                                    onChange={(e) => setRegModality(e.currentTarget.value as "online" | "presencial")}
+                                >
+                                    <option value="online">Online</option>
+                                    <option value="presencial">Presencial</option>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
+                            </Box>
+
+                            {regModality === "online" && (
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                        Link da Sala (Google Meet, Zoom, etc)
+                                    </Text>
+                                    <Input
+                                        value={regMeetingUrl}
+                                        onChange={(e) => setRegMeetingUrl(e.target.value)}
+                                        placeholder="https://..."
+                                        borderRadius="lg"
+                                    />
+                                </Box>
+                            )}
+
+                            {regModality === "presencial" && (
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                        Endereço Completo *
+                                    </Text>
+                                    <Input
+                                        value={regAddress}
+                                        onChange={(e) => setRegAddress(e.target.value)}
+                                        placeholder="Rua, Número, Bairro, Cidade - UF"
+                                        borderRadius="lg"
+                                    />
+                                </Box>
+                            )}
+
                             <Flex gap={3} mt={2}>
                                 <Button
                                     flex="1"
@@ -376,6 +468,11 @@ export default function MyCoursesPage() {
                                         setRegName("");
                                         setRegGoal("");
                                         setRegCategories([]);
+                                        setRegIsFree(true);
+                                        setRegPrice(0);
+                                        setRegModality("online");
+                                        setRegMeetingUrl("");
+                                        setRegAddress("");
                                     }}
                                 >
                                     Cancelar
@@ -442,20 +539,21 @@ export default function MyCoursesPage() {
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
                                     Nível
                                 </Text>
-                                <select
+                                <NativeSelectRoot size="sm">
+                                <NativeSelectField
                                     value={editLevel}
-                                    onChange={(e) => setEditLevel(e.target.value as CourseLevel)}
-                                    style={selectStyle}
+                                    onChange={(e) => setEditLevel(e.currentTarget.value as CourseLevel)}
                                 >
                                     <option value="Iniciante">Iniciante</option>
                                     <option value="Intermediário">Intermediário</option>
                                     <option value="Avançado">Avançado</option>
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Box>
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Tags (separa    das por vírgula)
+                                    Tags (separadas por vírgula)
                                 </Text>
                                 <Input
                                     value={editTags}
@@ -464,6 +562,82 @@ export default function MyCoursesPage() {
                                     borderRadius="lg"
                                 />
                             </Box>
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Curso Gratuito?
+                                </Text>
+                                <NativeSelectRoot size="sm">
+                                <NativeSelectField
+                                    value={editIsFree ? "true" : "false"}
+                                    onChange={(e) => setEditIsFree(e.currentTarget.value === "true")}
+                                >
+                                    <option value="true">Sim, é gratuito</option>
+                                    <option value="false">Não, é pago</option>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
+                            </Box>
+
+                            {!editIsFree && (
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                        Preço (R$) *
+                                    </Text>
+                                    <Input
+                                        type="number"
+                                        value={editPrice}
+                                        onChange={(e) => setEditPrice(Number(e.target.value))}
+                                        placeholder="0.00"
+                                        borderRadius="lg"
+                                        min={0}
+                                        step="0.01"
+                                    />
+                                </Box>
+                            )}
+
+                            <Box>
+                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                    Modalidade
+                                </Text>
+                                <NativeSelectRoot size="sm">
+                                <NativeSelectField
+                                    value={editModality}
+                                    onChange={(e) => setEditModality(e.currentTarget.value as "online" | "presencial")}
+                                >
+                                    <option value="online">Online</option>
+                                    <option value="presencial">Presencial</option>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
+                            </Box>
+
+                            {editModality === "online" && (
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                        Link da Reunião (Zoom, Meet, etc.)
+                                    </Text>
+                                    <Input
+                                        value={editMeetingUrl}
+                                        onChange={(e) => setEditMeetingUrl(e.target.value)}
+                                        placeholder="https://..."
+                                        borderRadius="lg"
+                                    />
+                                </Box>
+                            )}
+
+                            {editModality === "presencial" && (
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
+                                        Endereço Completo
+                                    </Text>
+                                    <Textarea
+                                        value={editAddress}
+                                        onChange={(e) => setEditAddress(e.target.value)}
+                                        placeholder="Rua, Número, Bairro, Cidade - Estado"
+                                        borderRadius="lg"
+                                        rows={2}
+                                    />
+                                </Box>
+                            )}
 
                             <Box>
                                 <ImageUpload

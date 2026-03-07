@@ -31,7 +31,6 @@ import {
     LuPhone,
     LuMail,
     LuUser,
-    LuCircleAlert,
 } from "react-icons/lu";
 import { useRequireRole } from "@/features/auth/hooks";
 import {
@@ -51,19 +50,12 @@ import type { UserProfile } from "@/types/user";
 import Link from "next/link";
 import { createLogger } from "@/lib/logger";
 import { useColorMode } from "@/components/ui/color-mode";
+import { IconType } from "react-icons/lib";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
 const log = createLogger("admin");
 
 const MotionBox = motion.create(Box);
-
-const storeStatusColors: Record<StoreStatus, string> = {
-    pending_registration: "blue",
-    draft: "gray",
-    pending_review: "yellow",
-    approved: "green",
-    revision: "orange",
-    rejected: "red",
-};
 
 const storeStatusLabels: Record<StoreStatus, string> = {
     pending_registration: "Aguardando Aprovacao",
@@ -72,15 +64,6 @@ const storeStatusLabels: Record<StoreStatus, string> = {
     approved: "Aprovado",
     revision: "Revisao Solicitada",
     rejected: "Rejeitado",
-};
-
-const courseStatusColors: Record<CourseStatus, string> = {
-    pending_registration: "blue",
-    draft: "gray",
-    pending_review: "yellow",
-    approved: "green",
-    revision: "orange",
-    rejected: "red",
 };
 
 const courseStatusLabels: Record<CourseStatus, string> = {
@@ -108,7 +91,7 @@ type AdminTab = "registrations" | "reviews" | "products" | "users";
 
 export default function AdminPage() {
     const { loading, initialized, profile } = useRequireRole(["administrador"]);
-    const { colorMode } = useColorMode();
+    useColorMode();
     const [activeTab, setActiveTab] = useState<AdminTab>("registrations");
     const [stores, setStores] = useState<Store[]>([]);
     const [courses, setCourses] = useState<Course[]>([]);
@@ -116,15 +99,6 @@ export default function AdminPage() {
     const [users, setUsers] = useState<UserProfile[]>([]);
     const [loadingData, setLoadingData] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
-
-    const selectStyle = {
-        padding: "4px 8px",
-        borderRadius: "6px",
-        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
-        fontSize: "12px",
-        background: "var(--chakra-colors-bg-surface, white)",
-        colorScheme: colorMode as "light" | "dark",
-    };
 
     // Admin comment state for revision requests
     const [commentTarget, setCommentTarget] = useState<{ id: string; type: "store" | "course" } | null>(null);
@@ -140,7 +114,7 @@ export default function AdminPage() {
         if (initialized && !loading && profile?.role === "administrador") {
             loadData();
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [initialized, loading, profile]);
 
     const loadData = async () => {
@@ -307,7 +281,7 @@ export default function AdminPage() {
             u.email?.toLowerCase().includes(search)
     );
 
-    const tabs: { key: AdminTab; label: string; icon: any; count: number; pending: number }[] = [
+    const tabs: { key: AdminTab; label: string; icon: IconType; count: number; pending: number }[] = [
         { key: "registrations", label: "Solicitacoes", icon: LuClock, count: registrations.length, pending: registrations.length },
         { key: "reviews", label: "Revisoes", icon: LuEye, count: reviews.length, pending: reviews.length },
         { key: "products", label: "Produtos", icon: LuStore, count: products.length, pending: 0 },
@@ -807,17 +781,18 @@ export default function AdminPage() {
                                                     <Badge p={1} colorPalette="blue" fontSize="xs" textTransform="capitalize">
                                                         {u.role}
                                                     </Badge>
-                                                    <select
+                                                    <NativeSelectRoot size="sm" minW="160px">
+                                                    <NativeSelectField
                                                         value={u.role}
-                                                        onChange={(e) => handleUserRole(u.uid, e.target.value)}
-                                                        style={selectStyle}
+                                                        onChange={(e) => handleUserRole(u.uid, e.currentTarget.value)}
                                                     >
                                                         <option value="membro">Membro</option>
                                                         <option value="vendedor">Vendedor</option>
                                                         <option value="instrutor">Instrutor</option>
                                                         <option value="moderador">Moderador</option>
                                                         <option value="administrador">Administrador</option>
-                                                    </select>
+                                                    </NativeSelectField>
+                                                    </NativeSelectRoot>
                                                 </Flex>
                                             </Flex>
                                             {idx < filteredUsers.length - 1 && <Separator />}

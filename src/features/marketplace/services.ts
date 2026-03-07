@@ -13,6 +13,8 @@ import {
     orderBy,
     limit,
     serverTimestamp,
+    increment,
+    QueryConstraint,
 } from "firebase/firestore";
 import {
     ref,
@@ -125,7 +127,7 @@ export const listStores = async (
     filters?: { region?: string; category?: string },
     limitCount: number = 20
 ): Promise<Store[]> => {
-    const constraints: any[] = [
+    const constraints: QueryConstraint[] = [
         where("status", "==", "approved"),
     ];
 
@@ -208,7 +210,7 @@ export const updateProduct = async (
     data: Partial<Product>
 ): Promise<void> => {
     const docRef = productDoc(storeId, productId);
-    const updateData: Record<string, any> = removeUndefined({
+    const updateData: Record<string, unknown> = removeUndefined({
         ...data,
         updatedAt: serverTimestamp(),
     });
@@ -236,6 +238,13 @@ export const getProduct = async (storeId: string, productId: string): Promise<Pr
     return null;
 };
 
+export const incrementProductView = async (storeId: string, productId: string): Promise<void> => {
+    const docRef = productDoc(storeId, productId);
+    await updateDoc(docRef, {
+        viewCount: increment(1)
+    });
+};
+
 /** List products for a specific store (direct subcollection query). */
 export const listStoreProducts = async (storeId: string): Promise<Product[]> => {
     const q = query(
@@ -254,7 +263,7 @@ export const listAllProducts = async (
     filters?: { region?: string; search?: string },
     limitCount: number = 40
 ): Promise<Product[]> => {
-    const constraints: any[] = [
+    const constraints: QueryConstraint[] = [
         where("status", "==", "approved"),
     ];
 
@@ -275,7 +284,7 @@ export const listAllProducts = async (
 
     const q = query(collectionGroup(db, PRODUCTS_SUBCOLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
-    let products = querySnapshot.docs.map((doc) => ({
+    const products = querySnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
     })) as Product[];
@@ -307,7 +316,7 @@ export const updateStoreStatus = async (
     adminComment?: string
 ): Promise<void> => {
     const docRef = doc(db, STORES_COLLECTION, storeId);
-    const updateData: Record<string, any> = {
+    const updateData: Record<string, unknown> = {
         status,
         updatedAt: serverTimestamp(),
     };

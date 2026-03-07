@@ -40,6 +40,11 @@ export interface Course {
     modules: CourseModule[];
     status: CourseStatus;
     level: CourseLevel;
+    isFree?: boolean;
+    price?: number;
+    modality?: "online" | "presencial";
+    meetingUrl?: string;
+    address?: string;
     tags: string[];
     categories?: string[];
     enrollmentCount: number;

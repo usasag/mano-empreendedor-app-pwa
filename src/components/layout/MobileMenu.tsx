@@ -29,7 +29,7 @@ import {
 
 const mainNavItems = [
     { label: "Inicio", href: "/", icon: LuHouse },
-    { label: "Mano Empreendedor", href: "/marketplace", icon: LuStore },
+    { label: "Mercado", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Recursos", href: "/resources", icon: LuFileText },
@@ -89,14 +89,14 @@ export function MobileMenu() {
                         <Flex direction="column" align="center" px="16px" py="24px" borderBottom="1px solid" borderColor="border.default">
                             <Image
                                 src="/casa_da_uniao_logo.png"
-                                alt="Casa da União"
+                                alt="Mercado LPA"
                                 w="80px"
                                 h="auto"
                                 objectFit="contain"
                                 mb="8px"
                             />
                             <Text fontSize="md" fontWeight="800" color="brand.primary">
-                                Casa da União
+                                Mercado LPA
                             </Text>
                             <Text fontSize="xs" color="fg.muted" mt="2px">
                                 Empreendedorismo & Educação

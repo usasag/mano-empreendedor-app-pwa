@@ -53,7 +53,7 @@ export default function EventsPage() {
                 title: "Inscrição realizada!",
                 description: `Você se inscreveu em "${eventName}" com sucesso.`,
             });
-        } catch (error) {
+        } catch {
             toaster.error({
                 title: "Erro na inscrição",
                 description: "Não foi possível completar sua inscrição. Tente novamente.",

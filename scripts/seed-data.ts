@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-assign-module-variable */
 /**
  * Seed script to populate Firestore with mock data and Firebase Storage with images
  * 
@@ -49,7 +50,7 @@ function initAdmin() {
 
     try {
         const parsed = JSON.parse(serviceAccount);
-        
+
         // Fix newline characters in private key if needed
         if (parsed.private_key) {
             parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
@@ -169,9 +170,9 @@ async function wipeStorage() {
             } else {
                 console.log(`   - No files to delete in ${prefix}/`);
             }
-        } catch (error) {
+        } catch (e) {
             // If the prefix doesn't exist, that's fine
-            console.log(`   - Skipping ${prefix}/ (not found or empty)`);
+            console.log(` ${e} - Skipping ${prefix}/ (not found or empty)`);
         }
     }
 
@@ -182,15 +183,15 @@ async function wipeStorage() {
 
 async function wipeDatabase() {
     console.log('⚠️  Wiping database...');
-    
+
     // Include legacy top-level 'products' collection to prevent orphaned docs
     // from breaking collectionGroup queries (which match both subcollections and top-level)
     // Note: 'users' is NOT included to preserve existing user accounts and roles
     const collections = ['stores', 'courses', 'products', 'resources', 'events', 'desapega_items', 'desapega_chat_groups', 'desapega_chat_messages', 'desapega_chat_memberships'];
-    
+
     for (const col of collections) {
         const snapshot = await adminDb.collection(col).get();
-        
+
         if (snapshot.empty) {
             console.log(`   - No documents to delete in ${col}`);
             continue;
@@ -199,11 +200,11 @@ async function wipeDatabase() {
         // Firestore batches support max 500 operations
         const batchSize = 500;
         const docs = snapshot.docs;
-        
+
         for (let i = 0; i < docs.length; i += batchSize) {
             const batch = adminDb.batch();
             const chunk = docs.slice(i, i + batchSize);
-            
+
             for (const doc of chunk) {
                 // Delete subcollections first (products, modules, enrollments)
                 const subcollections = await doc.ref.listCollections();
@@ -215,13 +216,13 @@ async function wipeDatabase() {
                 }
                 batch.delete(doc.ref);
             }
-            
+
             await batch.commit();
         }
-        
+
         console.log(`   - Deleted all documents from ${col}`);
     }
-    
+
     console.log('✅ Database wiped\n');
 }
 
@@ -238,7 +239,7 @@ const ownerRefs: Record<string, OwnerRef> = {};
 
 async function seedUsers() {
     console.log('📝 Seeding users (merging with existing)...');
-    
+
     const users = [
         {
             uid: 'user_1',
@@ -439,7 +440,7 @@ async function seedUsers() {
     ];
 
     console.log('   📸 Uploading user profile photos...');
-    
+
     for (const user of users) {
         // Upload a profile photo for each user (200x200 square avatar)
         const photoURL = await seedImage(
@@ -464,13 +465,13 @@ async function seedUsers() {
             updatedAt: new Date(),
         }, { merge: true });
     }
-    
+
     console.log(`✅ Upserted ${users.length} users with profile photos`);
 }
 
 async function seedStores() {
     console.log('📝 Seeding stores...');
-    
+
     const stores = [
         {
             id: 'store_1',
@@ -478,21 +479,25 @@ async function seedStores() {
             description: 'Peças artesanais em crochê feitas com carinho. Bolsas, toalhas, tapetes e muito mais!',
             ownerId: 'user_1',
             region: '1ª Região',
+            whatsappPhone: '11999990001',
             status: 'approved' as StoreStatus,
             rating_avg: 4.8,
             rating_count: 24,
-            categories: ['Artesanato', 'Moda'],
+            categories: ['Artesanato', 'Moda & Vestuário'],
+            subscriptionPlan: 'premium',
         },
         {
             id: 'store_2',
             name: 'Sabores da Terra',
-            description: 'Produtos orgânicos direto do produtor. Hortaliças, frutas, mel e muito mais!',
+            description: 'Produtos orgânicos direto do produtor. Hortaliças, frutas, mel e muito mais!',
             ownerId: 'user_2',
             region: '2ª Região',
+            whatsappPhone: '21999990002',
             status: 'approved' as StoreStatus,
             rating_avg: 4.9,
             rating_count: 38,
-            categories: ['Alimentos', 'Orgânicos'],
+            categories: ['Alimentos & Gastronomia', 'Produtos Orgânicos'],
+            subscriptionPlan: 'premium',
         },
         {
             id: 'store_3',
@@ -500,10 +505,11 @@ async function seedStores() {
             description: 'Arte e cultura da Amazônia em cada peça. Produtos sustentáveis e únicos.',
             ownerId: 'user_4',
             region: '4ª Região',
+            whatsappPhone: '91999990004',
             status: 'approved' as StoreStatus,
             rating_avg: 4.7,
             rating_count: 15,
-            categories: ['Artesanato', 'Decoração'],
+            categories: ['Artesanato', 'Casa & Decoração'],
         },
         {
             id: 'store_4',
@@ -511,10 +517,11 @@ async function seedStores() {
             description: 'Alimentos típicos do Cerrado brasileiro. Baru, pequi, mel selvagem e mais.',
             ownerId: 'user_5',
             region: '5ª Região',
+            whatsappPhone: '81999990005',
             status: 'approved' as StoreStatus,
             rating_avg: 4.6,
             rating_count: 12,
-            categories: ['Alimentos', 'Regional'],
+            categories: ['Alimentos & Gastronomia'],
         },
         {
             id: 'store_5',
@@ -522,21 +529,24 @@ async function seedStores() {
             description: 'Roupas e acessórios com o estilo e cores do Nordeste',
             ownerId: 'user_8',
             region: '3ª Região',
+            whatsappPhone: '85999990008',
             status: 'approved' as StoreStatus,
             rating_avg: 4.5,
             rating_count: 19,
-            categories: ['Vestuário', 'Moda'],
+            categories: ['Moda & Vestuário'],
         },
         {
             id: 'store_6',
-            name: 'Loja em Aprovação',
-            description: 'Esta loja está aguardando aprovação',
+            name: 'Oficina do Roberto – Consultoria Empresarial',
+            description: 'Consultoria em gestão e planejamento estratégico para micro e pequenos empreendedores da comunidade.',
             ownerId: 'user_6',
             region: '1ª Região',
-            status: 'pending' as StoreStatus,
+            whatsappPhone: '19999990006',
+            status: 'pending_registration' as StoreStatus,
             rating_avg: 0,
             rating_count: 0,
-            categories: ['Serviços'],
+            categories: ['Serviços Profissionais'],
+            goal: 'Oferecer consultoria acessível para irmãos empreendedores que estão começando seus negócios.',
         },
         {
             id: 'store_7',
@@ -544,10 +554,11 @@ async function seedStores() {
             description: 'Produtos de beleza artesanais feitos com ingredientes naturais e orgânicos. Sabonetes, óleos essenciais, cremes e mais.',
             ownerId: 'user_9',
             region: '6ª Região',
+            whatsappPhone: '31999990009',
             status: 'approved' as StoreStatus,
             rating_avg: 4.9,
             rating_count: 31,
-            categories: ['Saúde', 'Artesanato', 'Alimentos'],
+            categories: ['Beleza & Cosméticos', 'Saúde & Bem-Estar'],
         },
         {
             id: 'store_8',
@@ -555,10 +566,11 @@ async function seedStores() {
             description: 'Móveis rústicos e peças decorativas em madeira de reflorestamento. Trabalho artesanal com acabamento premium.',
             ownerId: 'user_10',
             region: '7ª Região',
+            whatsappPhone: '62999990010',
             status: 'approved' as StoreStatus,
             rating_avg: 4.7,
             rating_count: 22,
-            categories: ['Artesanato', 'Serviços'],
+            categories: ['Artesanato', 'Casa & Decoração'],
         },
         {
             id: 'store_9',
@@ -566,10 +578,11 @@ async function seedStores() {
             description: 'Roupas sob medida, bordados à mão e tecidos exclusivos. Moda autoral com identidade brasileira.',
             ownerId: 'user_11',
             region: '8ª Região',
+            whatsappPhone: '61999990011',
             status: 'approved' as StoreStatus,
             rating_avg: 4.8,
             rating_count: 17,
-            categories: ['Vestuário', 'Artesanato', 'Educação'],
+            categories: ['Moda & Vestuário', 'Artesanato'],
         },
         {
             id: 'store_10',
@@ -577,10 +590,11 @@ async function seedStores() {
             description: 'Serviços de tecnologia acessíveis para pequenos empreendedores. Sites, lojas virtuais e suporte técnico.',
             ownerId: 'user_12',
             region: '9ª Região',
+            whatsappPhone: '51999990012',
             status: 'approved' as StoreStatus,
             rating_avg: 4.4,
             rating_count: 9,
-            categories: ['Tecnologia', 'Serviços', 'Educação'],
+            categories: ['Tecnologia', 'Serviços Profissionais'],
         },
         {
             id: 'store_11',
@@ -588,10 +602,11 @@ async function seedStores() {
             description: 'Temperos frescos e ervas medicinais cultivados de forma sustentável. Chás, especiarias e kits de cultivo.',
             ownerId: 'user_13',
             region: '10ª Região',
+            whatsappPhone: '92999990013',
             status: 'approved' as StoreStatus,
             rating_avg: 4.6,
             rating_count: 14,
-            categories: ['Alimentos', 'Saúde'],
+            categories: ['Alimentos & Gastronomia', 'Saúde & Bem-Estar'],
         },
     ];
 
@@ -613,13 +628,13 @@ async function seedStores() {
             updatedAt: new Date(),
         });
     }
-    
+
     console.log(`✅ Created ${stores.length} stores with logos and covers`);
 }
 
 async function seedProducts() {
     console.log('📝 Seeding products...');
-    
+
     const products = [
         // Store 1 - Arte em Crochê
         {
@@ -632,6 +647,8 @@ async function seedProducts() {
             price: 89.90,
             tags: ['artesanato', 'bolsa', 'crochê', 'moda'],
             is_featured: true,
+            featuredUntil: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            viewCount: 154,
             status: 'approved' as StoreStatus,
             imageCount: 2,
         },
@@ -645,6 +662,7 @@ async function seedProducts() {
             price: 150.00,
             tags: ['artesanato', 'crochê', 'decoração', 'casa'],
             is_featured: false,
+            viewCount: 42,
             status: 'approved' as StoreStatus,
             imageCount: 1,
         },
@@ -672,6 +690,8 @@ async function seedProducts() {
             price: 45.00,
             tags: ['alimentos', 'orgânico', 'hortaliças', 'saudável'],
             is_featured: true,
+            featuredUntil: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // Vencida
+            viewCount: 300,
             status: 'approved' as StoreStatus,
             imageCount: 2,
         },
@@ -685,6 +705,8 @@ async function seedProducts() {
             price: 35.00,
             tags: ['alimentos', 'mel', 'orgânico', 'natural'],
             is_featured: true,
+            featuredUntil: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), // Ativa
+            viewCount: 89,
             status: 'approved' as StoreStatus,
             imageCount: 1,
         },
@@ -712,6 +734,8 @@ async function seedProducts() {
             price: 45.00,
             tags: ['artesanato', 'acessório', 'amazônia', 'sustentável'],
             is_featured: true,
+            featuredUntil: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000), // Ativa
+            viewCount: 220,
             status: 'approved' as StoreStatus,
             imageCount: 2,
         },
@@ -972,13 +996,13 @@ async function seedProducts() {
             updatedAt: new Date(),
         });
     }
-    
+
     console.log(`✅ Created ${products.length} products with images`);
 }
 
 async function seedCourses() {
     console.log('📝 Seeding courses...');
-    
+
     const courses = [
         {
             id: 'course_1',
@@ -991,6 +1015,10 @@ async function seedCourses() {
             tags: ['gestão', 'finanças', 'negócios'],
             enrollmentCount: 142,
             rating_avg: 4.8,
+            isFree: false,
+            price: 99.90,
+            modality: 'online',
+            meetingUrl: 'https://meet.google.com/abc-defg-hij',
         },
         {
             id: 'course_2',
@@ -1003,6 +1031,10 @@ async function seedCourses() {
             tags: ['marketing', 'digital', 'redes sociais'],
             enrollmentCount: 238,
             rating_avg: 4.9,
+            isFree: true,
+            price: 0,
+            modality: 'online',
+            meetingUrl: 'https://zoom.us/j/123456789',
         },
         {
             id: 'course_3',
@@ -1015,6 +1047,10 @@ async function seedCourses() {
             tags: ['fotografia', 'marketing', 'produtos'],
             enrollmentCount: 187,
             rating_avg: 4.7,
+            isFree: false,
+            price: 49.90,
+            modality: 'presencial',
+            address: 'Rua das Flores, 123, Centro - SP',
         },
         {
             id: 'course_4',
@@ -1027,6 +1063,10 @@ async function seedCourses() {
             tags: ['gestão', 'finanças', 'vendas'],
             enrollmentCount: 95,
             rating_avg: 4.6,
+            isFree: false,
+            price: 149.90,
+            modality: 'online',
+            meetingUrl: 'https://meet.google.com/xyz-cvbn-mkl',
         },
         {
             id: 'course_5',
@@ -1039,6 +1079,10 @@ async function seedCourses() {
             tags: ['vendas', 'online', 'estratégia'],
             enrollmentCount: 156,
             rating_avg: 4.8,
+            isFree: true,
+            price: 0,
+            modality: 'online',
+            meetingUrl: 'https://zoom.us/j/987654321',
         },
         {
             id: 'course_6',
@@ -1051,6 +1095,10 @@ async function seedCourses() {
             tags: ['atendimento', 'cliente', 'vendas'],
             enrollmentCount: 203,
             rating_avg: 4.9,
+            isFree: false,
+            price: 79.90,
+            modality: 'presencial',
+            address: 'Av. Paulista, 1000 - Bela Vista, SP',
         },
         {
             id: 'course_7',
@@ -1058,11 +1106,15 @@ async function seedCourses() {
             title: 'Embalagens Criativas para Seus Produtos',
             description: 'Aprenda a criar embalagens atrativas que valorizam seus produtos',
             modules: [],
-            status: 'pending' as CourseStatus,
+            status: 'pending_review' as CourseStatus,
             level: 'Iniciante' as CourseLevel,
             tags: ['design', 'embalagem', 'produtos'],
             enrollmentCount: 0,
             rating_avg: 0,
+            isFree: false,
+            price: 89.90,
+            modality: 'online',
+            meetingUrl: 'https://meet.google.com/qwe-rtyu-iop',
         },
     ];
 
@@ -1085,13 +1137,13 @@ async function seedCourses() {
             updatedAt: new Date(),
         });
     }
-    
+
     console.log(`✅ Created ${courses.length} courses with cover images`);
 }
 
 async function seedCourseModules() {
     console.log('📝 Seeding course modules and lessons...');
-    
+
     const modules = [
         // Course 1 - Gestão Financeira
         {
@@ -1220,13 +1272,13 @@ async function seedCourseModules() {
             await adminDb.collection('courses').doc(courseId).collection('modules').doc(module.id).set(module);
         }
     }
-    
+
     console.log(`✅ Created ${modules.length} course modules as subcollection of courses`);
 }
 
 async function seedEnrollments() {
     console.log('📝 Seeding enrollments...');
-    
+
     const enrollments = [
         {
             id: 'enrollment_1',
@@ -1297,13 +1349,13 @@ async function seedEnrollments() {
         const courseId = enrollment.courseId;
         await adminDb.collection('courses').doc(courseId).collection('enrollments').doc(enrollment.id).set(enrollment);
     }
-    
+
     console.log(`✅ Created ${enrollments.length} enrollments as subcollection of courses`);
 }
 
 async function seedResources() {
     console.log('📝 Seeding resources...');
-    
+
     const resources = [
         {
             id: 'resource_1',
@@ -1419,13 +1471,13 @@ async function seedResources() {
             updatedAt: new Date(),
         });
     }
-    
+
     console.log(`✅ Created ${resources.length} resources`);
 }
 
 async function seedEvents() {
     console.log('📝 Seeding events...');
-    
+
     const today = new Date();
     const getDate = (daysOffset: number) => {
         const date = new Date(today);
@@ -1563,19 +1615,20 @@ async function seedEvents() {
             updatedAt: new Date(),
         });
     }
-    
+
     console.log(`✅ Created ${events.length} events`);
 }
 
 async function seedDesapegaItems() {
     console.log('📝 Seeding desapega items...');
-    
+
     const desapegaItems = [
         {
             id: 'desapega_1',
             title: 'iPhone 13 128GB Azul',
             description: 'iPhone 13 em ótimo estado, sem riscos na tela. Bateria com 87% de saúde. Vem com carregador e capa original. Usado por 1 ano.',
             price: 2800.00,
+            originalPrice: 5600.00,
             condition: 'semi-novo' as const,
             category: 'Eletrônicos',
             status: 'available' as const,
@@ -1593,6 +1646,7 @@ async function seedDesapegaItems() {
             title: 'Sofá 3 lugares cinza',
             description: 'Sofá retrátil e reclinável, cor cinza chumbo. 2,20m de largura. Excelente estado, sem manchas. Compra de 2 anos atrás.',
             price: 1200.00,
+            originalPrice: 2400.00,
             condition: 'usado' as const,
             category: 'Móveis',
             status: 'available' as const,
@@ -1610,9 +1664,11 @@ async function seedDesapegaItems() {
             title: 'Bicicleta Mountain Bike Aro 29',
             description: 'Bike com quadro de alumínio, suspensão dianteira, 21 marchas. Pneus novos, freios a disco. Ideal para trilhas.',
             price: 950.00,
+            originalPrice: 1900.00,
             condition: 'usado' as const,
             category: 'Esportes',
-            status: 'available' as const,
+            status: 'sold' as const,
+            donationType: 'receive' as const,
             sellerId: 'user_4',
             sellerName: 'Carlos Oliveira',
             sellerPhone: '91999990004',
@@ -1627,6 +1683,7 @@ async function seedDesapegaItems() {
             title: 'PlayStation 5 Digital',
             description: 'PS5 Edição Digital, 825GB de armazenamento. Com 2 controles originais. Comprado há 6 meses, pouco uso.',
             price: 3200.00,
+            originalPrice: 6400.00,
             condition: 'semi-novo' as const,
             category: 'Eletrônicos',
             status: 'available' as const,
@@ -1644,9 +1701,12 @@ async function seedDesapegaItems() {
             title: 'Geladeira Frost Free 400L',
             description: 'Geladeira Brastemp 400 litros, frost free. Cor branca, em perfeito funcionamento. 4 anos de uso.',
             price: 800.00,
+            originalPrice: 1600.00,
             condition: 'usado' as const,
             category: 'Eletrodomésticos',
-            status: 'available' as const,
+            status: 'sold' as const,
+            donationType: 'donate' as const,
+            donationNucleo: 'Núcleo Estrela da Manhã',
             sellerId: 'user_8',
             sellerName: 'Pedro Souza',
             sellerPhone: '85999990008',
@@ -1858,13 +1918,13 @@ async function seedDesapegaItems() {
             updatedAt: new Date(),
         });
     }
-    
+
     console.log(`✅ Created ${desapegaItems.length} desapega items with images`);
 }
 
 async function seedDesapegaChatGroups() {
     console.log('📝 Seeding desapega chat groups...');
-    
+
     const chatGroups = [
         // Region groups
         {
@@ -1965,7 +2025,7 @@ async function seedDesapegaChatGroups() {
             updatedAt: new Date(),
         });
     }
-    
+
     console.log(`✅ Created ${chatGroups.length} desapega chat groups`);
 }
 
@@ -1973,12 +2033,12 @@ async function seedDesapegaChatGroups() {
 
 async function main() {
     console.log('🚀 Starting seed process...\n');
-    
+
     try {
         // Wipe existing data
         await wipeStorage();
         await wipeDatabase();
-        
+
         // Seed all data with images
         await seedUsers();
         await seedStores();
@@ -1990,7 +2050,7 @@ async function main() {
         await seedEvents();
         await seedDesapegaItems();
         await seedDesapegaChatGroups();
-        
+
         console.log('\n✨ Seed completed successfully!');
         console.log('\n📊 Summary:');
         console.log('   - Users merged (existing roles preserved)');
@@ -2004,7 +2064,7 @@ async function main() {
         console.log('   - 15 desapega items (with images)');
         console.log('   - 8 desapega chat groups');
         console.log(`   - ${imageSeedCounter - 1000} images uploaded to Storage`);
-        
+
         process.exit(0);
     } catch (error) {
         console.error('❌ Error seeding data:', error);

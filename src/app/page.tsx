@@ -13,6 +13,8 @@ import {
   LuGraduationCap,
   LuCalendar,
   LuFileText,
+  LuHeart,
+  LuHandshake,
 } from "react-icons/lu";
 import Link from "next/link";
 import { REGIONS } from "@/lib/constants";
@@ -23,6 +25,7 @@ import { listCourses, getApprovedCourseCount } from "@/features/learn/services";
 import { Store, Product } from "@/types/store";
 import { Course } from "@/types/course";
 import { createLogger } from "@/lib/logger";
+import { LandingPage } from "@/components/LandingPage";
 
 const log = createLogger("home");
 
@@ -36,7 +39,7 @@ const fadeInUp = {
 
 const quickActions = [
   {
-    label: "Mano Empreendedor",
+    label: "Mercado LPA",
     desc: "Explore lojas e produtos da sua região",
     icon: LuStore,
     href: "/marketplace",
@@ -48,6 +51,20 @@ const quickActions = [
     icon: LuBookOpen,
     href: "/learn",
     gradient: "linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)",
+  },
+  {
+    label: "Desapego",
+    desc: "Bazar solidário entre sócios da comunidade",
+    icon: LuHeart,
+    href: "/desapega",
+    gradient: "linear-gradient(135deg, #EC4899 0%, #DB2777 100%)",
+  },
+  {
+    label: "Mentoria",
+    desc: "Conecte-se com mentores experientes",
+    icon: LuHandshake,
+    href: "/mentorship",
+    gradient: "linear-gradient(135deg, #F97316 0%, #EA580C 100%)",
   },
   {
     label: "Eventos",
@@ -66,7 +83,7 @@ const quickActions = [
 ];
 
 export default function HomePage() {
-  const { user, profile } = useAuthStore();
+  const { user, profile, initialized } = useAuthStore();
   const [stores, setStores] = useState<Store[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -74,9 +91,9 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!user) return;
     const loadData = async () => {
       try {
-        // Load featured stores/products filtered by user's region
         const [storesData, coursesData, productsData] = await Promise.all([
           listStores(
             profile?.region ? { region: profile.region } : undefined,
@@ -92,7 +109,6 @@ export default function HomePage() {
         setCourses(coursesData.slice(0, 4));
         setProducts(productsData);
 
-        // Load global counts for "Nossa Comunidade" stats
         const [storeCount, courseCount, productCount] = await Promise.all([
           getApprovedStoreCount(),
           getApprovedCourseCount(),
@@ -106,7 +122,19 @@ export default function HomePage() {
       }
     };
     loadData();
-  }, [profile?.region]);
+  }, [profile?.region, user]);
+
+  if (!initialized) {
+    return (
+      <Flex minH="100dvh" align="center" justify="center">
+        <Spinner size="lg" color="brand.primary" />
+      </Flex>
+    );
+  }
+
+  if (!user) {
+    return <LandingPage />;
+  }
 
   const stats = [
     { label: "Lojas", value: String(globalStats.stores || "..."), icon: LuStore },
@@ -167,7 +195,7 @@ export default function HomePage() {
             lineHeight="1.1"
             mb="12px"
           >
-            Casa da União
+            Mercado LPA
           </Text>
           <Text
             fontSize={{ base: "md", md: "lg" }}

@@ -4,7 +4,16 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/features/auth/store";
 
-const AUTH_PAGES = ["/login", "/register", "/recovery", "/complete-profile"];
+const PUBLIC_PAGES = [
+    "/",
+    "/login",
+    "/register",
+    "/recovery",
+    "/complete-profile",
+    "/termos",
+    "/privacidade",
+    "/faq",
+];
 
 export function AuthInitializer({ children }: { children: React.ReactNode }) {
     const initialize = useAuthStore((s) => s.initialize);
@@ -24,14 +33,18 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
         }
     }, [initialize]);
 
-    // Redirect logged-in users with incomplete profiles to /complete-profile
     useEffect(() => {
         if (!initialized || loading) return;
 
-        const isAuthPage = AUTH_PAGES.some((p) => pathname.startsWith(p));
+        const isPublicPage = PUBLIC_PAGES.some((p) => pathname === p || (p !== "/" && pathname.startsWith(p)));
 
-        if (user && profile && !profile.profileComplete && !isAuthPage) {
+        if (user && profile && !profile.profileComplete && !pathname.startsWith("/complete-profile")) {
             router.replace("/complete-profile");
+            return;
+        }
+
+        if (!user && !isPublicPage) {
+            router.replace("/");
         }
     }, [initialized, loading, user, profile, pathname, router]);
 

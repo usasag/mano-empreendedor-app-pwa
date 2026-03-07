@@ -2,6 +2,7 @@
 
 import { Box } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
+import { useAuthStore } from "@/features/auth/store";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
@@ -9,15 +10,18 @@ import { FloatingCart } from "./FloatingCart";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
+    const user = useAuthStore((s) => s.user);
+    const initialized = useAuthStore((s) => s.initialized);
 
-    // Don't show shell on auth pages
     const isAuthPage =
         pathname.startsWith("/login") ||
         pathname.startsWith("/register") ||
         pathname.startsWith("/recovery") ||
         pathname.startsWith("/complete-profile");
 
-    if (isAuthPage) {
+    const isLandingPage = pathname === "/" && !user;
+
+    if (isAuthPage || isLandingPage) {
         return <>{children}</>;
     }
 

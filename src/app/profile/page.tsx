@@ -15,6 +15,8 @@ import {
     LuX,
     LuShieldCheck,
     LuShoppingCart,
+    LuCircleHelp,
+    LuFileText,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -28,7 +30,8 @@ import type { UDVRegion, UserInterest } from "@/types";
 import { getUserEnrollments } from "@/features/learn/services";
 import Link from "next/link";
 import { createLogger } from "@/lib/logger";
-import { useColorMode } from "@/components/ui/color-mode";
+import Image from "next/image";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
 const log = createLogger("profile");
 
@@ -98,22 +101,10 @@ function MenuItem({ icon, label, desc, color, onClick, href }: MenuItemProps) {
 
 export default function ProfilePage() {
     const { user, profile, signOut } = useAuthStore();
-    const { colorMode } = useColorMode();
     const router = useRouter();
     const [mounted, setMounted] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [saving, setSaving] = useState(false);
-
-    const selectStyle = {
-        width: "100%",
-        padding: "8px",
-        borderRadius: "8px",
-        border: "1px solid var(--chakra-colors-border-default, #e2e8f0)",
-        fontSize: "14px",
-        backgroundColor: "var(--chakra-colors-bg-surface, fg-muted)",
-        color: "var(--chakra-colors-fg-default, white)",
-        colorScheme: colorMode as "light" | "dark",
-    };
 
     // Edit form state
     const [editName, setEditName] = useState("");
@@ -313,7 +304,7 @@ export default function ProfilePage() {
                         overflow="hidden"
                     >
                         {photoURL ? (
-                            <img
+                            <Image
                                 src={photoURL}
                                 alt={`Foto de ${displayName}`}
                                 style={{
@@ -404,29 +395,30 @@ export default function ProfilePage() {
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
                                     Regiao
                                 </Text>
-                                <select
+                                <NativeSelectRoot size="sm">
+                                <NativeSelectField
                                     value={editRegion}
                                     onChange={(e) =>
-                                        setEditRegion(e.target.value as UDVRegion)
+                                        setEditRegion(e.currentTarget.value as UDVRegion)
                                     }
-                                    style={selectStyle}
                                 >
                                     {REGIONS.map((r) => (
                                         <option key={r} value={r}>
                                             {r}
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Box>
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
                                     Núcleo Local
                                 </Text>
-                                <select
+                                <NativeSelectRoot size="sm">
+                                <NativeSelectField
                                     value={editNucleo}
-                                    onChange={(e) => setEditNucleo(e.target.value)}
-                                    style={selectStyle}
+                                    onChange={(e) => setEditNucleo(e.currentTarget.value)}
                                 >
                                     <option value="">Selecione seu núcleo</option>
                                     {NUCLEOS.map((n) => (
@@ -434,7 +426,8 @@ export default function ProfilePage() {
                                             {n}
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Box>
 
                             <Box>
@@ -615,6 +608,41 @@ export default function ProfilePage() {
                                 desc="Encerrar sessao"
                                 color="#EF4444"
                                 onClick={handleSignOut}
+                            />
+                        </Box>
+                    </Flex>
+                </MotionBox>
+
+                <MotionBox {...fadeInUp} transition={{ delay: 0.35 }} mt="20px">
+                    <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
+                        Suporte
+                    </Text>
+                    <Flex direction="column" gap="6px" role="list">
+                        <Box role="listitem">
+                            <MenuItem
+                                icon={LuCircleHelp}
+                                label="Perguntas Frequentes"
+                                desc="Tire suas duvidas"
+                                color="#8B5CF6"
+                                href="/faq"
+                            />
+                        </Box>
+                        <Box role="listitem">
+                            <MenuItem
+                                icon={LuFileText}
+                                label="Termos de Uso"
+                                desc="Regras da plataforma"
+                                color="#3B82F6"
+                                href="/termos"
+                            />
+                        </Box>
+                        <Box role="listitem">
+                            <MenuItem
+                                icon={LuShieldCheck}
+                                label="Politica de Privacidade"
+                                desc="Como usamos seus dados"
+                                color="#14B8A6"
+                                href="/privacidade"
                             />
                         </Box>
                     </Flex>

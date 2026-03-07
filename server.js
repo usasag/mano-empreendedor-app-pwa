@@ -1,5 +1,5 @@
-const { parse } = require('url');
-const next = require('next');
+import { parse } from 'url';
+import next from 'next';
 
 const dev = process.env.NODE_ENV !== 'production';
 const app = next({ dev, conf: { distDir: '.next' } });

@@ -13,10 +13,13 @@ import {
     LuCalendar,
     LuChevronLeft,
     LuChevronRight,
+    LuHeart,
+    LuBanknote,
+    LuX,
 } from "react-icons/lu";
 import { FaWhatsapp } from "react-icons/fa";
 import { getDesapegaItem, updateDesapegaItemStatus } from "@/features/desapega/services";
-import type { DesapegaItem } from "@/types";
+import type { DesapegaItem, DesapegaDonationType } from "@/types";
 import { toaster } from "@/components/ui/toaster";
 import { useAuthStore } from "@/features/auth/store";
 
@@ -29,10 +32,12 @@ export default function DesapegaItemPage() {
     const [item, setItem] = useState<DesapegaItem | null>(null);
     const [loading, setLoading] = useState(true);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
+    const [showSoldModal, setShowSoldModal] = useState(false);
+    const [soldLoading, setSoldLoading] = useState(false);
 
     useEffect(() => {
         loadItem();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.id]);
 
     const loadItem = async () => {
@@ -46,14 +51,28 @@ export default function DesapegaItemPage() {
         }
     };
 
-    const handleMarkAsSold = async () => {
+    const handleMarkAsSold = async (donationType: DesapegaDonationType) => {
         if (!item) return;
+        setSoldLoading(true);
         try {
+            const donationNucleo = donationType === "donate" ? (profile?.nucleo_local || "Núcleo não informado") : undefined;
             await updateDesapegaItemStatus(item.id, "sold");
-            setItem({ ...item, status: "sold" });
-            toaster.success({ title: "Item marcado como vendido!" });
+            setItem({
+                ...item,
+                status: "sold",
+                donationType,
+                donationNucleo,
+            });
+            setShowSoldModal(false);
+            toaster.success({
+                title: donationType === "donate"
+                    ? `Valor doado ao ${donationNucleo}! Muito obrigado 🙏`
+                    : "Item marcado como vendido!",
+            });
         } catch {
             toaster.error({ title: "Erro ao atualizar status" });
+        } finally {
+            setSoldLoading(false);
         }
     };
 
@@ -137,7 +156,7 @@ export default function DesapegaItemPage() {
                                 pointerEvents="none"
                             />
                         ))}
-                        
+
                         {/* Navigation Arrows */}
                         {item.images.length > 1 && (
                             <>
@@ -185,7 +204,7 @@ export default function DesapegaItemPage() {
                                 </Box>
                             </>
                         )}
-                        
+
                         {/* Image Counter */}
                         {item.images.length > 1 && (
                             <Box
@@ -204,7 +223,7 @@ export default function DesapegaItemPage() {
                                 {currentImageIndex + 1} / {item.images.length}
                             </Box>
                         )}
-                        
+
                         {/* Dots Indicator */}
                         {item.images.length > 1 && (
                             <Flex
@@ -235,7 +254,7 @@ export default function DesapegaItemPage() {
                         <Icon as={LuTag} boxSize="64px" color="fg.muted" />
                     </Flex>
                 )}
-                
+
                 {/* Status Badge */}
                 {item.status !== "available" && (
                     <Box
@@ -259,9 +278,47 @@ export default function DesapegaItemPage() {
             {/* Content */}
             <Box p="24px">
                 {/* Price */}
-                <Text fontSize="2xl" fontWeight="800" color="brand.secondary" mb="8px">
-                    {formatPrice(item.price)}
-                </Text>
+                <Flex align="center" gap="12px" mb="8px">
+                    <Text fontSize="2xl" fontWeight="800" color="brand.secondary">
+                        {formatPrice(item.price)}
+                    </Text>
+                    {item.originalPrice && item.originalPrice > item.price && (
+                        <Text fontSize="md" color="fg.muted" textDecoration="line-through">
+                            {formatPrice(item.originalPrice)}
+                        </Text>
+                    )}
+                    {item.originalPrice && item.originalPrice > item.price && (
+                        <Box
+                            bg="green.100"
+                            color="green.700"
+                            px="8px"
+                            py="2px"
+                            borderRadius="full"
+                            fontSize="xs"
+                            fontWeight="700"
+                        >
+                            -{Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)}%
+                        </Box>
+                    )}
+                </Flex>
+
+                {/* Donation badge (shown after sale) */}
+                {item.status === "sold" && item.donationType && (
+                    <Box
+                        bg={item.donationType === "donate" ? "pink.50" : "blue.50"}
+                        border="1px solid"
+                        borderColor={item.donationType === "donate" ? "pink.200" : "blue.200"}
+                        borderRadius="12px"
+                        p="12px"
+                        mb="16px"
+                    >
+                        <Text fontSize="sm" fontWeight="600" color={item.donationType === "donate" ? "pink.700" : "blue.700"}>
+                            {item.donationType === "donate"
+                                ? `🎁 Valor doado ao ${item.donationNucleo || "núcleo"}`
+                                : "💰 Valor recebido pelo vendedor"}
+                        </Text>
+                    </Box>
+                )}
 
                 {/* Condition & Category */}
                 <Flex gap="10px" mb="16px">
@@ -388,7 +445,7 @@ export default function DesapegaItemPage() {
                             py="16px"
                             borderRadius="14px"
                             fontWeight="600"
-                            onClick={handleMarkAsSold}
+                            onClick={() => setShowSoldModal(true)}
                             _hover={{ bg: "bg.subtle" }}
                         >
                             Marcar como Vendido
@@ -408,6 +465,144 @@ export default function DesapegaItemPage() {
                     </Flex>
                 )}
             </Box>
+
+            {/* Sold Modal - Donate or Receive */}
+            {showSoldModal && (
+                <Box
+                    position="fixed"
+                    top="0"
+                    left="0"
+                    w="100vw"
+                    h="100dvh"
+                    bg="black/60"
+                    zIndex={1000}
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    p="24px"
+                    onClick={() => setShowSoldModal(false)}
+                >
+                    <MotionBox
+                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        bg="bg.surface"
+                        borderRadius="24px"
+                        p="28px"
+                        maxW="400px"
+                        w="100%"
+                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                        boxShadow="xl"
+                    >
+                        <Flex justify="space-between" align="center" mb="20px">
+                            <Text fontSize="lg" fontWeight="800" color="fg.default">
+                                Como deseja receber?
+                            </Text>
+                            <Box
+                                cursor="pointer"
+                                onClick={() => setShowSoldModal(false)}
+                                p="4px"
+                                borderRadius="full"
+                                _hover={{ bg: "bg.panel" }}
+                            >
+                                <Icon as={LuX} boxSize="20px" color="fg.muted" />
+                            </Box>
+                        </Flex>
+
+                        <Text fontSize="sm" color="fg.muted" mb="24px" lineHeight="1.5">
+                            Ao marcar como vendido, escolha o destino do valor de{" "}
+                            <Text as="span" fontWeight="700" color="brand.secondary">
+                                {formatPrice(item.price)}
+                            </Text>
+                        </Text>
+
+                        <Flex direction="column" gap="14px">
+                            {/* Receive option */}
+                            <Box
+                                as="button"
+                                bg="blue.50"
+                                border="2px solid"
+                                borderColor="blue.200"
+                                borderRadius="16px"
+                                p="20px"
+                                cursor="pointer"
+                                transition="all 0.2s"
+                                _hover={{ borderColor: "blue.400", transform: "translateY(-2px)", boxShadow: "md" }}
+                                onClick={() => handleMarkAsSold("receive")}
+                                opacity={soldLoading ? 0.5 : 1}
+                                pointerEvents={soldLoading ? "none" : "auto"}
+                            >
+                                <Flex align="center" gap="14px">
+                                    <Flex
+                                        w="48px"
+                                        h="48px"
+                                        borderRadius="14px"
+                                        bg="blue.100"
+                                        align="center"
+                                        justify="center"
+                                        flexShrink={0}
+                                    >
+                                        <Icon as={LuBanknote} boxSize="24px" color="blue.600" />
+                                    </Flex>
+                                    <Box textAlign="left">
+                                        <Text fontWeight="700" fontSize="md" color="blue.800">
+                                            Receber o valor
+                                        </Text>
+                                        <Text fontSize="xs" color="blue.600" lineHeight="1.4">
+                                            O valor da venda será seu
+                                        </Text>
+                                    </Box>
+                                </Flex>
+                            </Box>
+
+                            {/* Donate option */}
+                            <Box
+                                as="button"
+                                bg="pink.50"
+                                border="2px solid"
+                                borderColor="pink.200"
+                                borderRadius="16px"
+                                p="20px"
+                                cursor="pointer"
+                                transition="all 0.2s"
+                                _hover={{ borderColor: "pink.400", transform: "translateY(-2px)", boxShadow: "md" }}
+                                onClick={() => handleMarkAsSold("donate")}
+                                opacity={soldLoading ? 0.5 : 1}
+                                pointerEvents={soldLoading ? "none" : "auto"}
+                            >
+                                <Flex align="center" gap="14px">
+                                    <Flex
+                                        w="48px"
+                                        h="48px"
+                                        borderRadius="14px"
+                                        bg="pink.100"
+                                        align="center"
+                                        justify="center"
+                                        flexShrink={0}
+                                    >
+                                        <Icon as={LuHeart} boxSize="24px" color="pink.600" />
+                                    </Flex>
+                                    <Box textAlign="left">
+                                        <Text fontWeight="700" fontSize="md" color="pink.800">
+                                            Doar ao meu núcleo
+                                        </Text>
+                                        <Text fontSize="xs" color="pink.600" lineHeight="1.4">
+                                            {profile?.nucleo_local
+                                                ? `Doar para ${profile.nucleo_local}`
+                                                : "O valor será destinado ao seu núcleo"}
+                                        </Text>
+                                    </Box>
+                                </Flex>
+                            </Box>
+                        </Flex>
+
+                        {soldLoading && (
+                            <Text fontSize="sm" color="fg.muted" textAlign="center" mt="16px">
+                                Processando...
+                            </Text>
+                        )}
+                    </MotionBox>
+                </Box>
+            )}
         </Box>
     );
 }

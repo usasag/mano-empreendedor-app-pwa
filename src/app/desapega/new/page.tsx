@@ -17,7 +17,8 @@ import { useAuthStore } from "@/features/auth/store";
 import { createDesapegaItem } from "@/features/desapega/services";
 import { DESAPEGA_CATEGORIES } from "@/types";
 import { toaster } from "@/components/ui/toaster";
-import { useColorMode } from "@/components/ui/color-mode";
+import { validateProhibitedContent } from "@/lib/constants";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
 const MotionBox = motion.create(Box);
 
@@ -30,7 +31,6 @@ const CONDITIONS = [
 export default function NewDesapegaItemPage() {
     const router = useRouter();
     const { profile } = useAuthStore();
-    const { colorMode } = useColorMode();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [loading, setLoading] = useState(false);
     const [title, setTitle] = useState("");
@@ -40,17 +40,7 @@ export default function NewDesapegaItemPage() {
     const [condition, setCondition] = useState<"novo" | "semi-novo" | "usado">("novo");
     const [images, setImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-
-    const selectStyle = {
-        width: "100%",
-        padding: "14px 0",
-        border: "none",
-        outline: "none",
-        background: "transparent",
-        fontSize: "14px",
-        color: "inherit",
-        colorScheme: colorMode as "light" | "dark",
-    };
+    const [originalPrice, setOriginalPrice] = useState("");
 
     const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
@@ -60,7 +50,7 @@ export default function NewDesapegaItemPage() {
         }
         const newImages = [...images, ...files];
         setImages(newImages);
-        
+
         const previews = newImages.map((file) => URL.createObjectURL(file));
         setImagePreviews(previews);
     };
@@ -99,13 +89,31 @@ export default function NewDesapegaItemPage() {
 
         setLoading(true);
         try {
+            // Validate prohibited content
+            const titleViolations = validateProhibitedContent(title);
+            if (titleViolations.length > 0) {
+                toaster.error({ title: `Título contém termos proibidos: ${titleViolations.join(", ")}` });
+                setLoading(false);
+                return;
+            }
+            const descViolations = validateProhibitedContent(description);
+            if (descViolations.length > 0) {
+                toaster.error({ title: `Descrição contém termos proibidos: ${descViolations.join(", ")}` });
+                setLoading(false);
+                return;
+            }
+
             const priceNumber = parseFloat(price.replace(/[R$\s.,]/g, "").replace(",", ".")) / 100;
-            
+            const originalPriceNumber = originalPrice
+                ? parseFloat(originalPrice.replace(/[R$\s.,]/g, "").replace(",", ".")) / 100
+                : undefined;
+
             await createDesapegaItem(
                 {
                     title,
                     description,
                     price: priceNumber,
+                    originalPrice: originalPriceNumber,
                     condition,
                     images: [],
                     status: "available",
@@ -265,6 +273,46 @@ export default function NewDesapegaItemPage() {
                         />
                     </Box>
 
+                    {/* Original Price (New Value) */}
+                    <Box>
+                        <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
+                            Valor quando novo (opcional)
+                        </Text>
+                        <Flex
+                            align="center"
+                            bg="bg.panel"
+                            borderRadius="12px"
+                            border="1.5px solid"
+                            borderColor="border.default"
+                            px="16px"
+                            _focusWithin={{ borderColor: "brand.secondary" }}
+                        >
+                            <Icon as={LuDollarSign} boxSize="20px" color="fg.muted" mr="8px" />
+                            <Input
+                                value={originalPrice}
+                                onChange={(e) => {
+                                    const formatted = formatPriceInput(e.target.value);
+                                    setOriginalPrice(formatted);
+                                    // Auto-calculate 50% suggested price
+                                    const numeric = e.target.value.replace(/\D/g, "");
+                                    if (numeric && Number(numeric) > 0) {
+                                        const halfValue = Math.floor(Number(numeric) / 2);
+                                        setPrice((halfValue / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+                                    }
+                                }}
+                                placeholder="R$ 0,00"
+                                border="none"
+                                bg="transparent"
+                                py="14px"
+                                px="0"
+                                _focus={{ outline: "none", boxShadow: "none" }}
+                            />
+                        </Flex>
+                        <Text fontSize="xs" color="fg.muted" mt="4px">
+                            💡 O preço sugerido será 50% deste valor
+                        </Text>
+                    </Box>
+
                     {/* Price */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
@@ -307,16 +355,20 @@ export default function NewDesapegaItemPage() {
                             px="16px"
                         >
                             <Icon as={LuTag} boxSize="20px" color="fg.muted" mr="8px" />
-                            <select
+                            <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                            <NativeSelectField
                                 value={category}
-                                onChange={(e) => setCategory(e.target.value)}
-                                style={selectStyle}
+                                onChange={(e) => setCategory(e.currentTarget.value)}
+                                fontSize="sm"
+                                bg="transparent"
+                                border="none"
                             >
                                 <option value="">Selecione uma categoria</option>
                                 {DESAPEGA_CATEGORIES.map((cat: string) => (
                                     <option key={cat} value={cat}>{cat}</option>
                                 ))}
-                            </select>
+                            </NativeSelectField>
+                            </NativeSelectRoot>
                         </Flex>
                     </Box>
 

@@ -13,7 +13,7 @@ import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
 import { REGIONS, NUCLEOS, INTEREST_OPTIONS } from "@/lib/constants";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
-import { useColorMode } from "@/components/ui/color-mode";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
 const MotionBox = motion.create(Box);
 
@@ -27,7 +27,6 @@ type ProfileForm = z.infer<typeof profileSchema>;
 export default function CompleteProfilePage() {
     const router = useRouter();
     const { user, profile, completeProfile, loading } = useAuthStore();
-    const { colorMode } = useColorMode();
     const [selectedRegion, setSelectedRegion] = useState<UDVRegion | "">("");
     const [nucleo, setNucleo] = useState("");
     const [selectedInterests, setSelectedInterests] = useState<UserInterest[]>([]);
@@ -37,17 +36,6 @@ export default function CompleteProfilePage() {
     const [selectedCity, setSelectedCity] = useState("");
     const [loadingStates, setLoadingStates] = useState(false);
     const [loadingCities, setLoadingCities] = useState(false);
-
-    const selectStyle = {
-        width: "100%",
-        padding: "13px 0",
-        border: "none",
-        outline: "none",
-        background: "transparent",
-        fontSize: "14px",
-        color: "inherit",
-        colorScheme: colorMode as "light" | "dark",
-    };
 
     useEffect(() => {
         setLoadingStates(true);
@@ -242,16 +230,20 @@ export default function CompleteProfilePage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                                <NativeSelectField
                                     value={selectedRegion}
-                                    onChange={(e) => setSelectedRegion(e.target.value as UDVRegion)}
-                                    style={selectStyle}
+                                    onChange={(e) => setSelectedRegion(e.currentTarget.value as UDVRegion)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">Selecione sua região</option>
                                     {REGIONS.map((r) => (
                                         <option key={r} value={r}>{r}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -269,16 +261,20 @@ export default function CompleteProfilePage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                                <NativeSelectField
                                     value={nucleo}
-                                    onChange={(e) => setNucleo(e.target.value)}
-                                    style={selectStyle}
+                                    onChange={(e) => setNucleo(e.currentTarget.value)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">Selecione seu núcleo</option>
                                     {NUCLEOS.map((n) => (
                                         <option key={n} value={n}>{n}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -296,20 +292,23 @@ export default function CompleteProfilePage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
-                                    value={selectedState?.id || ""}
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={loadingStates}>
+                                <NativeSelectField
+                                    value={selectedState?.id?.toString() || ""}
                                     onChange={(e) => {
-                                        const state = states.find(s => s.id === Number(e.target.value));
+                                        const state = states.find(s => s.id === Number(e.currentTarget.value));
                                         setSelectedState(state || null);
                                     }}
-                                    disabled={loadingStates}
-                                    style={selectStyle}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">{loadingStates ? "Carregando..." : "Selecione seu estado"}</option>
                                     {states.map((s) => (
                                         <option key={s.id} value={s.id}>{s.nome}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -327,11 +326,13 @@ export default function CompleteProfilePage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={!selectedState || loadingCities}>
+                                <NativeSelectField
                                     value={selectedCity}
-                                    onChange={(e) => setSelectedCity(e.target.value)}
-                                    disabled={!selectedState || loadingCities}
-                                    style={selectStyle}
+                                    onChange={(e) => setSelectedCity(e.currentTarget.value)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">
                                         {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Selecione sua cidade"}
@@ -339,7 +340,8 @@ export default function CompleteProfilePage() {
                                     {cities.map((c) => (
                                         <option key={c.id} value={c.nome}>{c.nome}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 

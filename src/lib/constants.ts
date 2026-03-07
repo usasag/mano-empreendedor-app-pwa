@@ -57,14 +57,52 @@ export const INTEREST_OPTIONS: { value: UserInterest; label: string }[] = [
 ];
 
 export const CATEGORIES = [
-    "Alimentos",
+    "Agropecuária",
+    "Alimentos & Gastronomia",
     "Artesanato",
-    "Vestuário",
-    "Serviços",
-    "Saúde",
-    "Educação",
+    "Beleza & Cosméticos",
+    "Casa & Decoração",
+    "Educação & Capacitação",
+    "Espiritualidade & Cultura",
+    "Moda & Vestuário",
+    "Produtos Orgânicos",
+    "Saúde & Bem-Estar",
+    "Serviços Gerais",
+    "Serviços Profissionais",
     "Tecnologia",
+    "Outros",
 ];
+
+/**
+ * Prohibited terms aligned with UDV business rules.
+ * Anything related to alcohol, adult content, or items outside community values.
+ */
+export const PROHIBITED_TERMS = [
+    // Alcohol
+    "cerveja", "vinho", "cachaça", "destilado", "bebida alcoólica",
+    "whisky", "whiskey", "vodka", "rum", "licor", "chopp", "choppe",
+    "champagne", "espumante", "aguardente", "tequila", "gin",
+    "drink", "coquetel alcoólico", "bar de drinks", "adega",
+    // Adult content
+    "sex shop", "erótico", "erótica", "sensual", "produto adulto",
+    "produto sexual", "lingerie sensual", "fetiche", "consolo", "vibrador", "sexual", "sexo", "pornô", "pornografia",
+    // Tobacco / drugs
+    "cigarro", "tabaco", "fumo", "narguilé", "vape", "vaporizador",
+    "maconha", "cannabis", "thc", "droga",
+    // Weapons
+    "arma de fogo", "munição", "explosivo",
+];
+
+/**
+ * Validates text against prohibited terms.
+ * Returns an array of matched prohibited terms found in the text.
+ * An empty array means the text is clean.
+ */
+export function validateProhibitedContent(text: string): string[] {
+    if (!text) return [];
+    const lower = text.toLowerCase();
+    return PROHIBITED_TERMS.filter((term) => lower.includes(term));
+};
 
 export const COURSE_CATEGORIES = [
     "Empreendedorismo",

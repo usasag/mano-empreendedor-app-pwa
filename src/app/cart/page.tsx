@@ -166,7 +166,7 @@ export default function CartPage() {
                             Carrinho vazio
                         </Text>
                         <Text color="fg.muted" mb={6}>
-                            Explore o Mano Empreendedor e adicione produtos ao seu carrinho.
+                            Explore o Mercado LPA e adicione produtos ao seu carrinho.
                         </Text>
                         <Link href="/marketplace">
                             <Button
@@ -178,7 +178,7 @@ export default function CartPage() {
                                 size="lg"
                             >
                                 <Icon as={LuStore} mr={2} />
-                                Explorar Mano Empreendedor
+                                Explorar Mercado LPA
                             </Button>
                         </Link>
                     </MotionBox>

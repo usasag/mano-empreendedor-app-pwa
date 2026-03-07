@@ -109,7 +109,15 @@ export default function CourseDetailsPage() {
                 />
                 <Container maxW="container.lg" position="relative" zIndex={1}>
                     <Link href="/learn">
-                        <Button variant="ghost" color="whiteAlpha.800" _hover={{ bg: "whiteAlpha.200" }} mb={6} pl={0}>
+                        <Button
+                            variant="ghost"
+                            color="whiteAlpha.800"
+                            _hover={{ bg: "whiteAlpha.200" }}
+                            mb={6}
+                            px={4}
+                            py={2}
+                            minH="44px"
+                        >
                             <Icon as={MdArrowBack} mr={2} />
                             Voltar para Cursos
                         </Button>
@@ -149,6 +157,9 @@ export default function CourseDetailsPage() {
                                 onClick={isEnrolled ? handleContinue : handleEnroll}
                                 loading={enrolling}
                                 loadingText="Matriculando..."
+                                px={8}
+                                py={3}
+                                minH="44px"
                             >
                                 {isEnrolled ? "Continuar Curso" : "Matricule-se Agora (Grátis)"}
                             </Button>
@@ -182,7 +193,7 @@ export default function CourseDetailsPage() {
                         <Accordion.Root multiple defaultValue={activeCourse.modules.map(m => m.id)}>
                             {activeCourse.modules.sort((a, b) => a.order - b.order).map((module) => (
                                 <Accordion.Item key={module.id} value={module.id} bg="bg.surface" mb={4} borderRadius="lg" border="1px solid" borderColor="border.default" overflow="hidden">
-                                    <Accordion.ItemTrigger _expanded={{ bg: "bg.panel" }} py={4} px={6}>
+                                    <Accordion.ItemTrigger _expanded={{ bg: "bg.panel" }} py={4} px={6} minH="44px">
                                         <Box flex="1" textAlign="left">
                                             <Text fontWeight="bold" fontSize="lg">{module.title}</Text>
                                             <Text fontSize="sm" color="fg.muted">{module.lessons.length} aulas</Text>
@@ -198,6 +209,7 @@ export default function CourseDetailsPage() {
                                                     key={lesson.id}
                                                     py={3}
                                                     px={6}
+                                                    minH="44px"
                                                     borderTop="1px solid"
                                                     borderColor="border.default"
                                                     align="center"

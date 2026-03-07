@@ -23,7 +23,7 @@ import { ColorModeButton } from "@/components/ui/color-mode";
 
 const mainNavItems = [
     { label: "Inicio", href: "/", icon: LuHouse },
-    { label: "Mano Empreendedor", href: "/marketplace", icon: LuStore },
+    { label: "Mercado", href: "/marketplace", icon: LuStore },
     { label: "Bazar do Desapego", href: "/desapega", icon: LuMessageCircle },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
@@ -82,14 +82,14 @@ export function Sidebar() {
             <Flex direction="column" align="center" px="12px" mb="32px">
                 <Image
                     src="/casa_da_uniao_logo.png"
-                    alt="Casa da União"
+                    alt="Mercado LPA"
                     w="120px"
                     h="auto"
                     objectFit="contain"
                     mb="8px"
                 />
                 <Text fontSize="lg" fontWeight="800" color="brand.primary">
-                    Casa da União
+                    Mercado LPA
                 </Text>
                 <Text fontSize="xs" color="fg.muted" mt="2px">
                     Empreendedorismo & Educação

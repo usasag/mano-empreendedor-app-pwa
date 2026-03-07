@@ -86,10 +86,10 @@ export default function LoginPage() {
                 textAlign="center"
             >
                 <Text fontSize="3xl" fontWeight="900" mb="4px">
-                    Casa da União
+                    Mercado LPA
                 </Text>
                 <Text fontSize="sm" opacity={0.8}>
-                    Mano Empreendedor & Educação para a comunidade
+                    Empreendedorismo & Educação para a comunidade
                 </Text>
             </MotionBox>
 
@@ -273,6 +273,27 @@ export default function LoginPage() {
                     <Link href="/register">
                         <Text fontSize="sm" fontWeight="700" color="brand.primary">
                             Criar conta
+                        </Text>
+                    </Link>
+                </Flex>
+
+                {/* Legal Links */}
+                <Flex justify="center" mt="16px" gap="4px" wrap="wrap">
+                    <Link href="/termos">
+                        <Text fontSize="xs" color="fg.muted" _hover={{ color: "brand.primary" }}>
+                            Termos de Uso
+                        </Text>
+                    </Link>
+                    <Text fontSize="xs" color="fg.muted">•</Text>
+                    <Link href="/privacidade">
+                        <Text fontSize="xs" color="fg.muted" _hover={{ color: "brand.primary" }}>
+                            Política de Privacidade
+                        </Text>
+                    </Link>
+                    <Text fontSize="xs" color="fg.muted">•</Text>
+                    <Link href="/faq">
+                        <Text fontSize="xs" color="fg.muted" _hover={{ color: "brand.primary" }}>
+                            FAQ
                         </Text>
                     </Link>
                 </Flex>
