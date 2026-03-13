@@ -54,8 +54,21 @@ vi.mock("@chakra-ui/react", async () => {
         Button: ({ children, onClick, ...props }: any) => <button onClick={onClick} {...props}>{children}</button>,
         Textarea: (props: any) => <textarea {...props} />,
         Image: (props: any) => <img {...props} />,
+        VStack: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+        HStack: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+        Container: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+        Heading: ({ children, ...props }: any) => <h2 {...props}>{children}</h2>,
     };
 });
+
+vi.mock("@/components/ui/native-select", () => ({
+  NativeSelectRoot: ({ children, ...props }: any) => <div data-testid="select-root" {...props}>{children}</div>,
+  NativeSelectField: ({ children, onChange, ...props }: any) => (
+    <select onChange={onChange} {...props}>
+      {children}
+    </select>
+  ),
+}));
 
 // Mock URL
 const originalCreateObjectURL = global.URL.createObjectURL;
