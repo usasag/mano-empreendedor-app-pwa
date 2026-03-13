@@ -29,3 +29,12 @@ export {
     type DesapegaChatMembership,
     DESAPEGA_CATEGORIES,
 } from "./desapega";
+export {
+    type SupportTicket,
+    type TicketMessage,
+    type TicketCategory,
+    type TicketPriority,
+    type TicketStatus,
+    type TicketContext,
+    type TicketMessageAuthorType,
+} from "./ticket";

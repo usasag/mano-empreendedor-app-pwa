@@ -15,10 +15,11 @@ import {
     LuCalendar,
     LuFileText,
     LuMenu,
+    LuLifeBuoy,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
 import {
     DrawerRoot,
@@ -34,6 +35,7 @@ const mainNavItems = [
     { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Recursos", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
+    { label: "Tickets", href: "/tickets", icon: LuLifeBuoy },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
@@ -53,16 +55,11 @@ export function MobileMenu() {
     const pathname = usePathname();
     const { profile } = useAuthStore();
     const getItemCount = useCartStore((s) => s.getItemCount);
-    const [mounted, setMounted] = useState(false);
     const [open, setOpen] = useState(false);
 
-    useEffect(() => {
-        setMounted(true);
-    }, []);
-
-    const cartCount = mounted ? getItemCount() : 0;
-    const role = mounted ? profile?.role : null;
-    const showSeller = role === "vendedor" || role === "administrador" || (mounted && profile?.interests?.includes("vendedor"));
+    const cartCount = getItemCount();
+    const role = profile?.role;
+    const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
     const showInstructor = role === "instrutor" || role === "administrador";
     const showAdmin = role === "administrador";
 
@@ -239,7 +236,7 @@ export function MobileMenu() {
                                 <>
                                     <Box h="1px" bg="border.default" my="8px" mx="8px" />
                                     <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
-                                        Administracao
+                                        Administração
                                     </Text>
                                     {adminNavItems.map((item) => {
                                         const isActive = pathname.startsWith(item.href);

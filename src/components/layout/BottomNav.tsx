@@ -7,12 +7,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
     LuHouse,
     LuStore,
-    LuBookOpen,
     LuUser,
     LuUsers,
     LuMessageCircle,
 } from "react-icons/lu";
-import { useEffect, useState } from "react";
 
 const MotionBox = motion.create(Box);
 
@@ -32,11 +30,6 @@ const navItems: NavItem[] = [
 
 export function BottomNav() {
     const pathname = usePathname();
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
 
     // Hide on auth pages and complete-profile
     if (
@@ -82,26 +75,24 @@ export function BottomNav() {
                                 role="listitem"
                                 aria-current={isActive ? "page" : undefined}
                             >
-                                {mounted && (
-                                    <AnimatePresence>
-                                        {isActive && (
-                                            <MotionBox
-                                                layoutId="nav-indicator"
-                                                position="absolute"
-                                                top="-1px"
-                                                left="25%"
-                                                right="25%"
-                                                h="3px"
-                                                bg="brand.primary"
-                                                borderRadius="full"
-                                                initial={{ opacity: 0 }}
-                                                animate={{ opacity: 1 }}
-                                                exit={{ opacity: 0 }}
-                                                transition={{ type: "spring", stiffness: 400, damping: 30 } as never}
-                                            />
-                                        )}
-                                    </AnimatePresence>
-                                )}
+                                <AnimatePresence>
+                                    {isActive && (
+                                        <MotionBox
+                                            layoutId="nav-indicator"
+                                            position="absolute"
+                                            top="-1px"
+                                            left="25%"
+                                            right="25%"
+                                            h="3px"
+                                            bg="brand.primary"
+                                            borderRadius="full"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            exit={{ opacity: 0 }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 30 } as never}
+                                        />
+                                    )}
+                                </AnimatePresence>
                                 <Box position="relative">
                                     <Icon
                                         as={item.icon}

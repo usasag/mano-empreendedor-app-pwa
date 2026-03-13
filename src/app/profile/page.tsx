@@ -17,6 +17,7 @@ import {
     LuShoppingCart,
     LuCircleHelp,
     LuFileText,
+    LuLifeBuoy,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -620,9 +621,18 @@ export default function ProfilePage() {
                     <Flex direction="column" gap="6px" role="list">
                         <Box role="listitem">
                             <MenuItem
+                                icon={LuLifeBuoy}
+                                label="Central de Tickets"
+                                desc="Falar com a administração"
+                                color="#0EA5E9"
+                                href="/tickets"
+                            />
+                        </Box>
+                        <Box role="listitem">
+                            <MenuItem
                                 icon={LuCircleHelp}
                                 label="Perguntas Frequentes"
-                                desc="Tire suas duvidas"
+                                desc="Tire suas dúvidas"
                                 color="#8B5CF6"
                                 href="/faq"
                             />
@@ -639,7 +649,7 @@ export default function ProfilePage() {
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuShieldCheck}
-                                label="Politica de Privacidade"
+                                label="Política de Privacidade"
                                 desc="Como usamos seus dados"
                                 color="#14B8A6"
                                 href="/privacidade"

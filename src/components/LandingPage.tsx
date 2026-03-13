@@ -9,7 +9,6 @@ import {
     LuBookOpen,
     LuUsers,
     LuHeart,
-    LuTrendingUp,
     LuCalendar,
     LuFileText,
     LuSparkles,

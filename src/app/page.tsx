@@ -8,7 +8,6 @@ import {
   LuTrendingUp,
   LuUsers,
   LuArrowRight,
-  LuStar,
   LuShoppingCart,
   LuGraduationCap,
   LuCalendar,
