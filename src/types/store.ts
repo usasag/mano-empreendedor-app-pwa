@@ -27,8 +27,8 @@ export interface Store {
     // 2-stage approval fields
     goal?: string;
     adminComment?: string;
-    createdAt: Date;
-    updatedAt: Date;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export interface Product {
@@ -49,8 +49,8 @@ export interface Product {
     status: "pending" | "approved" | "rejected";
     rating_avg: number;
     rating_count: number;
-    createdAt: Date;
-    updatedAt: Date;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export interface CartItem {

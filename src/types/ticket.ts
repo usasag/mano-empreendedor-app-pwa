@@ -32,10 +32,10 @@ export interface SupportTicket {
     requesterRole?: string;
     assignedAdminId?: string;
     assignedAdminName?: string;
-    resolvedAt?: unknown;
-    createdAt: unknown;
-    updatedAt: unknown;
-    lastMessageAt: unknown;
+    resolvedAt?: Date;
+    createdAt?: Date;
+    updatedAt?: Date;
+    lastMessageAt?: Date;
 }
 
 export interface TicketMessage {
@@ -45,5 +45,5 @@ export interface TicketMessage {
     authorName: string;
     authorType: TicketMessageAuthorType;
     message: string;
-    createdAt: unknown;
+    createdAt?: Date;
 }

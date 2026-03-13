@@ -21,7 +21,7 @@ import {
     TicketContext,
     TicketMessageAuthorType,
 } from "@/types/ticket";
-import { removeUndefined } from "@/lib/utils";
+import { removeUndefined, toJSDate } from "@/lib/utils";
 
 const TICKETS_COLLECTION = "support_tickets";
 const TICKET_MESSAGES_COLLECTION = "ticket_messages";
@@ -76,7 +76,17 @@ export const listTicketsByRequester = async (requesterId: string): Promise<Suppo
         orderBy("lastMessageAt", "desc")
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) as SupportTicket[];
+    return snapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+            lastMessageAt: toJSDate(data.lastMessageAt),
+            resolvedAt: toJSDate(data.resolvedAt),
+        } as SupportTicket;
+    });
 };
 
 export const listTicketsForAdmin = async (options?: {
@@ -97,7 +107,17 @@ export const listTicketsForAdmin = async (options?: {
 
     const q = query(collection(db, TICKETS_COLLECTION), ...constraints);
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) as SupportTicket[];
+    return snapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+            lastMessageAt: toJSDate(data.lastMessageAt),
+            resolvedAt: toJSDate(data.resolvedAt),
+        } as SupportTicket;
+    });
 };
 
 export const getTicketById = async (ticketId: string): Promise<SupportTicket | null> => {
@@ -106,7 +126,15 @@ export const getTicketById = async (ticketId: string): Promise<SupportTicket | n
     if (!snap.exists()) {
         return null;
     }
-    return { id: snap.id, ...snap.data() } as SupportTicket;
+    const data = snap.data();
+    return {
+        id: snap.id,
+        ...data,
+        createdAt: toJSDate(data.createdAt),
+        updatedAt: toJSDate(data.updatedAt),
+        lastMessageAt: toJSDate(data.lastMessageAt),
+        resolvedAt: toJSDate(data.resolvedAt),
+    } as SupportTicket;
 };
 
 export const listMessagesByTicket = async (ticketId: string): Promise<TicketMessage[]> => {
@@ -116,7 +144,14 @@ export const listMessagesByTicket = async (ticketId: string): Promise<TicketMess
         orderBy("createdAt", "asc")
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) as TicketMessage[];
+    return snapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+        } as TicketMessage;
+    });
 };
 
 export const addTicketMessage = async (input: CreateTicketMessageInput): Promise<string> => {

@@ -9,8 +9,8 @@ export interface Event {
     region: UDVRegion;
     location: string; // City, State
     category: string;
-    createdAt?: any; // Firestore Timestamp
-    updatedAt?: any; // Firestore Timestamp
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export type EventCategory = "Workshop" | "Networking" | "Palestra" | "Feira" | "Curso Presencial";

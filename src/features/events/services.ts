@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Event } from "@/types/event";
-import { removeUndefined } from "@/lib/utils";
+import { removeUndefined, toJSDate } from "@/lib/utils";
 
 const EVENTS_COLLECTION = "events";
 const REGISTRATIONS_SUBCOLLECTION = "registrations";
@@ -36,17 +36,28 @@ export const listEvents = async (filters?: {
 
     const q = query(collection(db, EVENTS_COLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Event[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Event;
+    });
 };
 
 export const getEvent = async (eventId: string): Promise<Event | null> => {
     const docRef = doc(db, EVENTS_COLLECTION, eventId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Event;
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Event;
     }
     return null;
 };
