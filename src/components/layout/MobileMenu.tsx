@@ -21,6 +21,7 @@ import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
 import { useState } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
+import { useColorModeValue } from "@/components/ui/color-mode";
 import {
     DrawerRoot,
     DrawerContent,
@@ -62,6 +63,7 @@ export function MobileMenu() {
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
     const showInstructor = role === "instrutor" || role === "administrador";
     const showAdmin = role === "administrador";
+    const logoSrc = useColorModeValue("/pro-familia-logo-light.png", "/pro-familia-logo-dark.png");
 
     const handleNavClick = () => {
         setOpen(false);
@@ -85,7 +87,7 @@ export function MobileMenu() {
                     <Flex direction="column" h="100%">
                         <Flex direction="column" align="center" px="16px" py="24px" borderBottom="1px solid" borderColor="border.default">
                             <Image
-                                src="/casa_da_uniao_logo.png"
+                                src={logoSrc}
                                 alt="Mercado LPA"
                                 w="80px"
                                 h="auto"

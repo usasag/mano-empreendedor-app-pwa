@@ -46,7 +46,7 @@ export const createReview = async (
 ): Promise<string> => {
     const existingReview = await getUserReviewForTarget(authorId, targetId, targetType);
     if (existingReview) {
-        throw new Error("Voce ja avaliou este item.");
+        throw new Error("Você já avaliou este item.");
     }
 
     const reviewData = {

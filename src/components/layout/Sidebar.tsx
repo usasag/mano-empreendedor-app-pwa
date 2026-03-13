@@ -20,6 +20,7 @@ import {
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
 import { ColorModeButton } from "@/components/ui/color-mode";
+import { useColorModeValue } from "@/components/ui/color-mode";
 
 const mainNavItems = [
     { label: "Inicio", href: "/", icon: LuHouse },
@@ -55,6 +56,7 @@ export function Sidebar() {
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
     const showInstructor = role === "instrutor" || role === "administrador";
     const showAdmin = role === "administrador";
+    const logoSrc = useColorModeValue("/pro-familia-logo-light.png", "/pro-familia-logo-dark.png");
 
     return (
         <Box
@@ -63,7 +65,7 @@ export function Sidebar() {
             display={{ base: "none", md: "flex" }}
             flexDirection="column"
             w="240px"
-            minH="100dvh"
+            h="100dvh"
             bg="bg.surface"
             borderRight="1px solid"
             borderColor="border.default"
@@ -73,11 +75,12 @@ export function Sidebar() {
             pt="24px"
             px="12px"
             zIndex="sticky"
+            overflow="hidden"
         >
             {/* Logo / Brand */}
             <Flex direction="column" align="center" px="12px" mb="32px">
                 <Image
-                    src="/casa_da_uniao_logo.png"
+                    src={logoSrc}
                     alt="Mercado LPA"
                     w="120px"
                     h="auto"
@@ -93,7 +96,7 @@ export function Sidebar() {
             </Flex>
 
             {/* Main Nav Items */}
-            <Flex direction="column" gap="4px" flex="1">
+            <Flex direction="column" gap="4px" flex="1" minH={0} overflowY="auto" pr="4px" pb="8px">
                 {mainNavItems.map((item) => {
                     const isActive =
                         item.href === "/"
@@ -264,6 +267,7 @@ export function Sidebar() {
 
             {/* Dark/Light Mode Toggle */}
             <Flex
+                flexShrink={0}
                 align="center"
                 justify="space-between"
                 px="12px"

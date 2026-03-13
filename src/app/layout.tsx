@@ -9,6 +9,15 @@ export const metadata: Metadata = {
   description:
     "Plataforma de empreendedorismo e educação para comunidade. Empreendedorismo regionalizado e cursos online.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon-light.png", media: "(prefers-color-scheme: light)" },
+      { url: "/favicon-dark.png", media: "(prefers-color-scheme: dark)" },
+      { url: "/icons/icon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    shortcut: ["/icons/icon-32.png"],
+    apple: [{ url: "/icons/icon-180.png", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

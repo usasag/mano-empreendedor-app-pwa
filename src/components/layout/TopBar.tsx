@@ -5,20 +5,15 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ColorModeButton } from "@/components/ui/color-mode";
 import { LuShoppingCart } from "react-icons/lu";
-import { useEffect, useState } from "react";
 import { useCartStore } from "@/features/cart/store";
 import { MobileMenu } from "./MobileMenu";
+import { useColorModeValue } from "@/components/ui/color-mode";
 
 export function TopBar() {
     const pathname = usePathname();
-    const [mounted, setMounted] = useState(false);
     const getItemCount = useCartStore((s) => s.getItemCount);
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
-
-    const cartCount = mounted ? getItemCount() : 0;
+    const cartCount = getItemCount();
+    const logoSrc = useColorModeValue("/pro-familia-logo-light.png", "/pro-familia-logo-dark.png");
 
     // Hide on auth pages
     if (
@@ -56,7 +51,7 @@ export function TopBar() {
                     <Link href="/">
                         <Flex align="center" gap="8px">
                             <Image
-                                src="/casa_da_uniao_logo.png"
+                                src={logoSrc}
                                 alt="Mercado LPA"
                                 w="32px"
                                 h="32px"

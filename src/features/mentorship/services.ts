@@ -104,7 +104,7 @@ export const createMentorshipRequest = async (
     // Prevent duplicate pending/accepted requests
     const duplicate = await hasExistingRequest(data.menteeId, data.mentorId);
     if (duplicate) {
-        throw new Error("Voce ja possui uma solicitacao pendente ou aceita com este mentor.");
+        throw new Error("Você já possui uma solicitação pendente ou aceita com este mentor.");
     }
 
     const requestData = removeUndefined({

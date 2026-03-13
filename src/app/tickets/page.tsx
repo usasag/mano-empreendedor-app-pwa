@@ -438,7 +438,7 @@ export default function TicketsPage() {
                             <Textarea
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Descreva o contexto, o problema e o que voce espera da administração"
+                                placeholder="Descreva o contexto, o problema e o que você espera da administração"
                                 borderRadius="14px"
                                 rows={5}
                                 size="sm"

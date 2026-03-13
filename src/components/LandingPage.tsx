@@ -17,6 +17,7 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster } from "@/components/ui/toaster";
+import { useColorModeValue } from "@/components/ui/color-mode";
 
 const MotionBox = motion.create(Box);
 const MotionFlex = motion.create(Flex);
@@ -70,6 +71,7 @@ const benefits = [
 export function LandingPage() {
     const router = useRouter();
     const { signInWithGoogle, loading } = useAuthStore();
+    const logoSrc = useColorModeValue("/pro-familia-logo-light.png", "/pro-familia-logo-dark.png");
 
     const handleGoogleSignIn = async () => {
         try {
@@ -128,7 +130,7 @@ export function LandingPage() {
                                 justify={{ base: "center", lg: "flex-start" }}
                             >
                                 <Image
-                                    src="/casa_da_uniao_logo.png"
+                                    src={logoSrc}
                                     alt="Mercado LPA"
                                     h="48px"
                                     objectFit="contain"
@@ -461,7 +463,7 @@ export function LandingPage() {
                     >
                         <Flex align="center" gap="12px">
                             <Image
-                                src="/casa_da_uniao_logo.png"
+                                src={logoSrc}
                                 alt="Mercado LPA"
                                 h="32px"
                                 objectFit="contain"
