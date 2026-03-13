@@ -286,7 +286,7 @@ export default function MyCoursesPage() {
         <Box pb="100px">
             {/* Header */}
             <Box
-                bg="linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)"
+                bg="linear-gradient(135deg, #F59E0B 0%, #EA580C 100%)"
                 color="white"
                 pt={8}
                 pb={14}
@@ -304,7 +304,9 @@ export default function MyCoursesPage() {
                         <Button
                             bg="whiteAlpha.200"
                             color="white"
-                            p={3}
+                            px={4}
+                            py={2}
+                            borderRadius="lg"
                             _hover={{ bg: "whiteAlpha.300" }}
                             size="sm"
                             onClick={() => setShowRegForm(true)}
@@ -348,6 +350,9 @@ export default function MyCoursesPage() {
                                     onChange={(e) => setRegName(e.target.value)}
                                     placeholder="Ex: Empreendedorismo para Iniciantes"
                                     borderRadius="lg"
+                                    size="sm"
+                                    px={3}
+                                    py={2}
                                 />
                             </Box>
 
@@ -361,6 +366,9 @@ export default function MyCoursesPage() {
                                     placeholder="Descreva o que os alunos vao aprender e como isso pode beneficiar a comunidade..."
                                     borderRadius="lg"
                                     rows={4}
+                                    size="sm"
+                                    px={3}
+                                    py={2}
                                 />
                             </Box>
 
@@ -374,9 +382,11 @@ export default function MyCoursesPage() {
                                             key={cat}
                                             size="sm"
                                             variant={regCategories.includes(cat) ? "solid" : "outline"}
-                                            colorPalette={regCategories.includes(cat) ? "purple" : "gray"}
+                                            colorPalette={regCategories.includes(cat) ? "orange" : "gray"}
                                             onClick={() => toggleCategory(cat)}
                                             borderRadius="full"
+                                            px={4}
+                                            py={2}
                                         >
                                             {cat}
                                         </Button>
@@ -392,6 +402,9 @@ export default function MyCoursesPage() {
                                 <NativeSelectField
                                     value={regIsFree ? "true" : "false"}
                                     onChange={(e) => setRegIsFree(e.currentTarget.value === "true")}
+                                    px={3}
+                                    py={2}
+                                    borderRadius="lg"
                                 >
                                     <option value="true">Sim, gratuito</option>
                                     <option value="false">Não, pago</option>
@@ -412,6 +425,9 @@ export default function MyCoursesPage() {
                                         onChange={(e) => setRegPrice(parseFloat(e.target.value))}
                                         placeholder="0.00"
                                         borderRadius="lg"
+                                        size="sm"
+                                        px={3}
+                                        py={2}
                                     />
                                 </Box>
                             )}
@@ -424,6 +440,9 @@ export default function MyCoursesPage() {
                                 <NativeSelectField
                                     value={regModality}
                                     onChange={(e) => setRegModality(e.currentTarget.value as "online" | "presencial")}
+                                    px={3}
+                                    py={2}
+                                    borderRadius="lg"
                                 >
                                     <option value="online">Online</option>
                                     <option value="presencial">Presencial</option>
@@ -441,6 +460,9 @@ export default function MyCoursesPage() {
                                         onChange={(e) => setRegMeetingUrl(e.target.value)}
                                         placeholder="https://..."
                                         borderRadius="lg"
+                                        size="sm"
+                                        px={3}
+                                        py={2}
                                     />
                                 </Box>
                             )}
@@ -455,6 +477,9 @@ export default function MyCoursesPage() {
                                         onChange={(e) => setRegAddress(e.target.value)}
                                         placeholder="Rua, Número, Bairro, Cidade - UF"
                                         borderRadius="lg"
+                                        size="sm"
+                                        px={3}
+                                        py={2}
                                     />
                                 </Box>
                             )}
@@ -479,12 +504,15 @@ export default function MyCoursesPage() {
                                 </Button>
                                 <Button
                                     flex="1"
-                                    bg="purple.600"
+                                    bg="orange.600"
                                     color="white"
-                                    _hover={{ bg: "purple.700" }}
+                                    _hover={{ bg: "orange.700" }}
                                     onClick={handleRegister}
                                     loading={submittingReg}
                                     loadingText="Enviando..."
+                                    px={4}
+                                    py={2}
+                                    borderRadius="lg"
                                 >
                                     <Icon as={LuSend} mr={2} />
                                     Enviar Solicitação
@@ -519,6 +547,9 @@ export default function MyCoursesPage() {
                                     onChange={(e) => setEditTitle(e.target.value)}
                                     placeholder="Ex: Empreendedorismo para Iniciantes"
                                     borderRadius="lg"
+                                    size="sm"
+                                    px={3}
+                                    py={2}
                                 />
                             </Box>
 
@@ -532,6 +563,9 @@ export default function MyCoursesPage() {
                                     placeholder="Descreva o que os alunos vão aprender..."
                                     borderRadius="lg"
                                     rows={4}
+                                    size="sm"
+                                    px={3}
+                                    py={2}
                                 />
                             </Box>
 
@@ -543,6 +577,9 @@ export default function MyCoursesPage() {
                                 <NativeSelectField
                                     value={editLevel}
                                     onChange={(e) => setEditLevel(e.currentTarget.value as CourseLevel)}
+                                    px={3}
+                                    py={2}
+                                    borderRadius="lg"
                                 >
                                     <option value="Iniciante">Iniciante</option>
                                     <option value="Intermediário">Intermediário</option>
@@ -560,6 +597,9 @@ export default function MyCoursesPage() {
                                     onChange={(e) => setEditTags(e.target.value)}
                                     placeholder="empreendedorismo, marketing, finanças"
                                     borderRadius="lg"
+                                    size="sm"
+                                    px={3}
+                                    py={2}
                                 />
                             </Box>
 
@@ -571,6 +611,9 @@ export default function MyCoursesPage() {
                                 <NativeSelectField
                                     value={editIsFree ? "true" : "false"}
                                     onChange={(e) => setEditIsFree(e.currentTarget.value === "true")}
+                                    px={3}
+                                    py={2}
+                                    borderRadius="lg"
                                 >
                                     <option value="true">Sim, é gratuito</option>
                                     <option value="false">Não, é pago</option>
@@ -591,6 +634,9 @@ export default function MyCoursesPage() {
                                         borderRadius="lg"
                                         min={0}
                                         step="0.01"
+                                        size="sm"
+                                        px={3}
+                                        py={2}
                                     />
                                 </Box>
                             )}
@@ -603,6 +649,9 @@ export default function MyCoursesPage() {
                                 <NativeSelectField
                                     value={editModality}
                                     onChange={(e) => setEditModality(e.currentTarget.value as "online" | "presencial")}
+                                    px={3}
+                                    py={2}
+                                    borderRadius="lg"
                                 >
                                     <option value="online">Online</option>
                                     <option value="presencial">Presencial</option>
@@ -620,6 +669,9 @@ export default function MyCoursesPage() {
                                         onChange={(e) => setEditMeetingUrl(e.target.value)}
                                         placeholder="https://..."
                                         borderRadius="lg"
+                                        size="sm"
+                                        px={3}
+                                        py={2}
                                     />
                                 </Box>
                             )}
@@ -635,6 +687,9 @@ export default function MyCoursesPage() {
                                         placeholder="Rua, Número, Bairro, Cidade - Estado"
                                         borderRadius="lg"
                                         rows={2}
+                                        size="sm"
+                                        px={3}
+                                        py={2}
                                     />
                                 </Box>
                             )}
@@ -659,13 +714,14 @@ export default function MyCoursesPage() {
                                 </Button>
                                 <Button
                                     flex="1"
-                                    bg="purple.600"
+                                    bg="orange.600"
                                     color="white"
-                                    _hover={{ bg: "purple.700" }}
+                                    _hover={{ bg: "orange.700" }}
                                     onClick={handleSaveEdit}
                                     loading={saving}
                                     loadingText="Salvando..."
                                     padding={4}
+                                    borderRadius="lg"
                                 >
                                     Atualizar
                                 </Button>
@@ -677,7 +733,7 @@ export default function MyCoursesPage() {
                 {/* Course List */}
                 {loadingCourses ? (
                     <Flex justify="center" py={20}>
-                        <Spinner size="xl" color="purple.500" />
+                        <Spinner size="xl" color="orange.500" />
                     </Flex>
                 ) : courses.length === 0 && !showRegForm ? (
                     <MotionBox
@@ -697,10 +753,10 @@ export default function MyCoursesPage() {
                             Comece a compartilhar seu conhecimento com a comunidade.
                         </Text>
                         <Button
-                            bg="purple.600"
+                            bg="orange.600"
                             color="white"
                             p={4}
-                            _hover={{ bg: "purple.700" }}
+                            _hover={{ bg: "orange.700" }}
                             size="lg"
                             onClick={() => setShowRegForm(true)}
                         >
@@ -764,7 +820,7 @@ export default function MyCoursesPage() {
                                         {/* Edit Content — only if draft, revision, or approved */}
                                         {(course.status === "draft" || course.status === "revision" || course.status === "approved") && (
                                             <Link href={`/my-courses/${course.id}`}>
-                                                <Button size="xs" variant="outline" colorPalette="purple">
+                                                <Button size="xs" variant="outline" colorPalette="orange">
                                                     <Icon as={LuPencil} mr={2} /> Editar Conteúdo
                                                 </Button>
                                             </Link>

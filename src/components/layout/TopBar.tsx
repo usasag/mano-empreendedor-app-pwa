@@ -5,15 +5,17 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ColorModeButton } from "@/components/ui/color-mode";
 import { LuShoppingCart } from "react-icons/lu";
+import { useSyncExternalStore } from "react";
 import { useCartStore } from "@/features/cart/store";
 import { MobileMenu } from "./MobileMenu";
-import { useColorModeValue } from "@/components/ui/color-mode";
+
+const noopSubscribe = () => () => {};
 
 export function TopBar() {
     const pathname = usePathname();
     const getItemCount = useCartStore((s) => s.getItemCount);
-    const cartCount = getItemCount();
-    const logoSrc = useColorModeValue("/pro-familia-logo-light.png", "/pro-familia-logo-dark.png");
+    const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+    const cartCount = hydrated ? getItemCount() : 0;
 
     // Hide on auth pages
     if (
@@ -51,11 +53,21 @@ export function TopBar() {
                     <Link href="/">
                         <Flex align="center" gap="8px">
                             <Image
-                                src={logoSrc}
+                                src="/pro-familia-logo-light.png"
                                 alt="Mercado LPA"
                                 w="32px"
                                 h="32px"
                                 objectFit="contain"
+                                _dark={{ display: "none" }}
+                            />
+                            <Image
+                                src="/pro-familia-logo-dark.png"
+                                alt="Mercado LPA"
+                                w="32px"
+                                h="32px"
+                                objectFit="contain"
+                                display="none"
+                                _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="700" color="brand.primary">
                                 Mercado LPA

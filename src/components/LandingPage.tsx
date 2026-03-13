@@ -17,7 +17,6 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster } from "@/components/ui/toaster";
-import { useColorModeValue } from "@/components/ui/color-mode";
 
 const MotionBox = motion.create(Box);
 const MotionFlex = motion.create(Flex);
@@ -71,7 +70,6 @@ const benefits = [
 export function LandingPage() {
     const router = useRouter();
     const { signInWithGoogle, loading } = useAuthStore();
-    const logoSrc = useColorModeValue("/pro-familia-logo-light.png", "/pro-familia-logo-dark.png");
 
     const handleGoogleSignIn = async () => {
         try {
@@ -130,10 +128,19 @@ export function LandingPage() {
                                 justify={{ base: "center", lg: "flex-start" }}
                             >
                                 <Image
-                                    src={logoSrc}
+                                    src="/pro-familia-logo-light.png"
                                     alt="Mercado LPA"
                                     h="48px"
                                     objectFit="contain"
+                                    _dark={{ display: "none" }}
+                                />
+                                <Image
+                                    src="/pro-familia-logo-dark.png"
+                                    alt="Mercado LPA"
+                                    h="48px"
+                                    objectFit="contain"
+                                    display="none"
+                                    _dark={{ display: "block" }}
                                 />
                             </Flex>
                             <Text
@@ -463,10 +470,19 @@ export function LandingPage() {
                     >
                         <Flex align="center" gap="12px">
                             <Image
-                                src={logoSrc}
+                                src="/pro-familia-logo-light.png"
                                 alt="Mercado LPA"
                                 h="32px"
                                 objectFit="contain"
+                                _dark={{ display: "none" }}
+                            />
+                            <Image
+                                src="/pro-familia-logo-dark.png"
+                                alt="Mercado LPA"
+                                h="32px"
+                                objectFit="contain"
+                                display="none"
+                                _dark={{ display: "block" }}
                             />
                             <Text fontWeight="700" color="fg.default">
                                 Mercado LPA

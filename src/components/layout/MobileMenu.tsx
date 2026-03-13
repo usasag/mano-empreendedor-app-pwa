@@ -19,9 +19,8 @@ import {
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
-import { useColorModeValue } from "@/components/ui/color-mode";
 import {
     DrawerRoot,
     DrawerContent,
@@ -52,18 +51,20 @@ const adminNavItems = [
     { label: "Painel Admin", href: "/admin", icon: LuShieldCheck },
 ];
 
+const noopSubscribe = () => () => {};
+
 export function MobileMenu() {
     const pathname = usePathname();
     const { profile } = useAuthStore();
     const getItemCount = useCartStore((s) => s.getItemCount);
     const [open, setOpen] = useState(false);
 
-    const cartCount = getItemCount();
+    const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+    const cartCount = hydrated ? getItemCount() : 0;
     const role = profile?.role;
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
     const showInstructor = role === "instrutor" || role === "administrador";
     const showAdmin = role === "administrador";
-    const logoSrc = useColorModeValue("/pro-familia-logo-light.png", "/pro-familia-logo-dark.png");
 
     const handleNavClick = () => {
         setOpen(false);
@@ -87,18 +88,29 @@ export function MobileMenu() {
                     <Flex direction="column" h="100%">
                         <Flex direction="column" align="center" px="16px" py="24px" borderBottom="1px solid" borderColor="border.default">
                             <Image
-                                src={logoSrc}
+                                src="/pro-familia-logo-light.png"
                                 alt="Mercado LPA"
                                 w="80px"
                                 h="auto"
                                 objectFit="contain"
                                 mb="8px"
+                                _dark={{ display: "none" }}
+                            />
+                            <Image
+                                src="/pro-familia-logo-dark.png"
+                                alt="Mercado LPA"
+                                w="80px"
+                                h="auto"
+                                objectFit="contain"
+                                mb="8px"
+                                display="none"
+                                _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="800" color="brand.primary">
                                 Mercado LPA
                             </Text>
                             <Text fontSize="xs" color="fg.muted" mt="2px">
-                                Empreendedorismo & Educação
+                                Impulsionando o Empreendedorismo
                             </Text>
                         </Flex>
 

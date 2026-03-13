@@ -252,104 +252,109 @@ export default function CartPage() {
                                         {/* Items */}
                                         {storeGroup.items.map((item, idx) => (
                                             <Box key={item.product.id}>
-                                                <Flex px={5} py={4} gap={4} align="center">
-                                                    {/* Product Image */}
-                                                    <Box
-                                                        w="70px"
-                                                        h="70px"
-                                                        borderRadius="12px"
-                                                        overflow="hidden"
-                                                        bg="bg.panel"
-                                                        flexShrink={0}
-                                                    >
-                                                        {item.product.images?.[0] ? (
-                                                            <Image
-                                                                src={item.product.images[0]}
-                                                                alt={item.product.title}
-                                                                w="100%"
-                                                                h="100%"
-                                                                objectFit="cover"
-                                                            />
-                                                        ) : (
-                                                            <Flex
-                                                                w="100%"
-                                                                h="100%"
-                                                                align="center"
-                                                                justify="center"
+                                                <Flex px={5} py={4} gap={3} direction={{ base: "column", md: "row" }} align={{ base: "stretch", md: "center" }}>
+                                                    <Flex gap={4} align="center" flex="1" minW={0}>
+                                                        {/* Product Image */}
+                                                        <Box
+                                                            w="70px"
+                                                            h="70px"
+                                                            borderRadius="12px"
+                                                            overflow="hidden"
+                                                            bg="bg.panel"
+                                                            flexShrink={0}
+                                                        >
+                                                            {item.product.images?.[0] ? (
+                                                                <Image
+                                                                    src={item.product.images[0]}
+                                                                    alt={item.product.title}
+                                                                    w="100%"
+                                                                    h="100%"
+                                                                    objectFit="cover"
+                                                                />
+                                                            ) : (
+                                                                <Flex
+                                                                    w="100%"
+                                                                    h="100%"
+                                                                    align="center"
+                                                                    justify="center"
+                                                                >
+                                                                    <Icon as={LuStore} boxSize="24px" color="fg.muted" />
+                                                                </Flex>
+                                                            )}
+                                                        </Box>
+
+                                                        {/* Product Info */}
+                                                        <Box flex="1" minW={0}>
+                                                            <Text
+                                                                fontWeight="600"
+                                                                fontSize="sm"
+                                                                lineClamp={{ base: "unset", md: 1 }}
+                                                                whiteSpace="normal"
+                                                                mb={1}
                                                             >
-                                                                <Icon as={LuStore} boxSize="24px" color="fg.muted" />
-                                                            </Flex>
-                                                        )}
-                                                    </Box>
-
-                                                    {/* Product Info */}
-                                                    <Box flex="1" minW={0}>
-                                                        <Text
-                                                            fontWeight="600"
-                                                            fontSize="sm"
-                                                            lineClamp={1}
-                                                            mb={1}
-                                                        >
-                                                            {item.product.title}
-                                                        </Text>
-                                                        <Text
-                                                            fontWeight="700"
-                                                            fontSize="md"
-                                                            color="brand.primary"
-                                                        >
-                                                            {formatCurrency(item.product.price)}
-                                                        </Text>
-                                                    </Box>
-
-                                                    {/* Quantity Controls */}
-                                                    <Flex align="center" gap={2}>
-                                                        <Button
-                                                            size="xs"
-                                                            variant="outline"
-                                                            borderRadius="full"
-                                                            onClick={() =>
-                                                                updateQuantity(item.product.id, item.quantity - 1)
-                                                            }
-                                                            p={1}
-                                                            minW="28px"
-                                                            h="28px"
-                                                        >
-                                                            <Icon as={LuMinus} boxSize="14px" />
-                                                        </Button>
-                                                        <Text
-                                                            fontWeight="700"
-                                                            fontSize="sm"
-                                                            minW="24px"
-                                                            textAlign="center"
-                                                        >
-                                                            {item.quantity}
-                                                        </Text>
-                                                        <Button
-                                                            size="xs"
-                                                            variant="outline"
-                                                            borderRadius="full"
-                                                            onClick={() =>
-                                                                updateQuantity(item.product.id, item.quantity + 1)
-                                                            }
-                                                            p={1}
-                                                            minW="28px"
-                                                            h="28px"
-                                                        >
-                                                            <Icon as={LuPlus} boxSize="14px" />
-                                                        </Button>
+                                                                {item.product.title}
+                                                            </Text>
+                                                            <Text
+                                                                fontWeight="700"
+                                                                fontSize="md"
+                                                                color="brand.primary"
+                                                            >
+                                                                {formatCurrency(item.product.price)}
+                                                            </Text>
+                                                        </Box>
                                                     </Flex>
 
-                                                    {/* Remove Button */}
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="xs"
-                                                        color="red.400"
-                                                        _hover={{ color: "red.600", bg: "red.50" }}
-                                                        onClick={() => removeItem(item.product.id)}
-                                                        p={1}
-                                                    >
-                                                        <Icon as={LuTrash2} boxSize="16px" />
-                                                    </Button>
+                                                    <Flex align="center" justify={{ base: "space-between", md: "flex-end" }} gap={3} w={{ base: "100%", md: "auto" }}>
+                                                        {/* Quantity Controls */}
+                                                        <Flex align="center" gap={2}>
+                                                            <Button
+                                                                size="xs"
+                                                                variant="outline"
+                                                                borderRadius="full"
+                                                                onClick={() =>
+                                                                    updateQuantity(item.product.id, item.quantity - 1)
+                                                                }
+                                                                p={1}
+                                                                minW="28px"
+                                                                h="28px"
+                                                            >
+                                                                <Icon as={LuMinus} boxSize="14px" />
+                                                            </Button>
+                                                            <Text
+                                                                fontWeight="700"
+                                                                fontSize="sm"
+                                                                minW="24px"
+                                                                textAlign="center"
+                                                            >
+                                                                {item.quantity}
+                                                            </Text>
+                                                            <Button
+                                                                size="xs"
+                                                                variant="outline"
+                                                                borderRadius="full"
+                                                                onClick={() =>
+                                                                    updateQuantity(item.product.id, item.quantity + 1)
+                                                                }
+                                                                p={1}
+                                                                minW="28px"
+                                                                h="28px"
+                                                            >
+                                                                <Icon as={LuPlus} boxSize="14px" />
+                                                            </Button>
+                                                        </Flex>
+
+                                                        {/* Remove Button */}
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="xs"
+                                                            color="red.400"
+                                                            _hover={{ color: "red.600", bg: "red.50" }}
+                                                            onClick={() => removeItem(item.product.id)}
+                                                            p={1}
+                                                        >
+                                                            <Icon as={LuTrash2} boxSize="16px" />
+                                                        </Button>
+                                                    </Flex>
                                                 </Flex>
                                                 {idx < storeGroup.items.length - 1 && (
                                                     <Separator mx={5} />

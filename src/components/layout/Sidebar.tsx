@@ -3,6 +3,7 @@
 import { Box, Flex, Text, Icon, Image } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import {
     LuHouse,
     LuStore,
@@ -20,7 +21,8 @@ import {
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
 import { ColorModeButton } from "@/components/ui/color-mode";
-import { useColorModeValue } from "@/components/ui/color-mode";
+
+const noopSubscribe = () => () => {};
 
 const mainNavItems = [
     { label: "Inicio", href: "/", icon: LuHouse },
@@ -51,12 +53,12 @@ export function Sidebar() {
     const { profile } = useAuthStore();
     const getItemCount = useCartStore((s) => s.getItemCount);
 
-    const cartCount = getItemCount();
+    const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+    const cartCount = hydrated ? getItemCount() : 0;
     const role = profile?.role;
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
     const showInstructor = role === "instrutor" || role === "administrador";
     const showAdmin = role === "administrador";
-    const logoSrc = useColorModeValue("/pro-familia-logo-light.png", "/pro-familia-logo-dark.png");
 
     return (
         <Box
@@ -80,12 +82,23 @@ export function Sidebar() {
             {/* Logo / Brand */}
             <Flex direction="column" align="center" px="12px" mb="32px">
                 <Image
-                    src={logoSrc}
+                    src="/pro-familia-logo-light.png"
                     alt="Mercado LPA"
                     w="120px"
                     h="auto"
                     objectFit="contain"
                     mb="8px"
+                    _dark={{ display: "none" }}
+                />
+                <Image
+                    src="/pro-familia-logo-dark.png"
+                    alt="Mercado LPA"
+                    w="120px"
+                    h="auto"
+                    objectFit="contain"
+                    mb="8px"
+                    display="none"
+                    _dark={{ display: "block" }}
                 />
                 <Text fontSize="lg" fontWeight="800" color="brand.primary">
                     Mercado LPA
