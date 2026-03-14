@@ -124,7 +124,7 @@ export async function deleteDesapegaItem(itemId: string): Promise<void> {
         throw new Error("Item not found");
     }
     
-    await Promise.allSettled(
+    await Promise.all(
         item.images.map(async (imageUrl) => {
             try {
                 const imageRef = ref(storage, imageUrl);
