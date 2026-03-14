@@ -13,7 +13,7 @@ const originalDelete = async (images: string[]) => {
 const optimizedDelete = async (images: string[]) => {
     const start = performance.now();
     await Promise.allSettled(
-        images.map(async (imageUrl) => {
+        images.map(async (_imageUrl) => {
             try {
                 // simulate async network request (e.g. 50ms per deletion)
                 await new Promise(resolve => setTimeout(resolve, 50));
