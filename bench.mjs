@@ -1,5 +1,5 @@
-import { useReviewsStore } from './src/features/reviews/store.ts';
-import * as services from './src/features/reviews/services.ts';
+import { useReviewsStore } from './src/features/reviews/store';
+import * as services from './src/features/reviews/services';
 
 // Monkey patch services
 services.getReviewsForTarget = async () => {
