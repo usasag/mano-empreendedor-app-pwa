@@ -18,6 +18,7 @@ import {
     arrayUnion,
     writeBatch,
 } from "firebase/firestore";
+import type { QueryConstraint } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import type {
@@ -163,7 +164,7 @@ export async function listDesapegaItems(filters?: {
     sellerId?: string;
     limitCount?: number;
 }): Promise<DesapegaItem[]> {
-    const constraints: import("firebase/firestore").QueryConstraint[] = [];
+    const constraints: QueryConstraint[] = [];
     
     if (filters?.status) {
         constraints.push(where("status", "==", filters.status));
