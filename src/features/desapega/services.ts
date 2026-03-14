@@ -13,12 +13,12 @@ import {
     where,
     limit,
     serverTimestamp,
-    Timestamp,
     onSnapshot,
     increment,
     arrayUnion,
     writeBatch,
 } from "firebase/firestore";
+import type { QueryConstraint } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import type {
@@ -124,14 +124,16 @@ export async function deleteDesapegaItem(itemId: string): Promise<void> {
         throw new Error("Item not found");
     }
     
-    for (const imageUrl of item.images) {
-        try {
-            const imageRef = ref(storage, imageUrl);
-            await deleteObject(imageRef);
-        } catch {
-            log.warn("Failed to delete image:", imageUrl);
-        }
-    }
+    await Promise.all(
+        item.images.map(async (imageUrl) => {
+            try {
+                const imageRef = ref(storage, imageUrl);
+                await deleteObject(imageRef);
+            } catch {
+                log.warn("Failed to delete image:", imageUrl);
+            }
+        })
+    );
 
     const docRef = doc(db, ITEMS_COLLECTION, itemId);
     await deleteDoc(docRef);
@@ -162,7 +164,7 @@ export async function listDesapegaItems(filters?: {
     sellerId?: string;
     limitCount?: number;
 }): Promise<DesapegaItem[]> {
-    const constraints: any[] = [];
+    const constraints: QueryConstraint[] = [];
     
     if (filters?.status) {
         constraints.push(where("status", "==", filters.status));
