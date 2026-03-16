@@ -5,8 +5,8 @@ export interface Resource {
     category: string;
     type: string; // PDF, XLS, DOC, etc.
     url?: string; // Download URL (when integrated with backend)
-    createdAt?: any; // Firestore Timestamp
-    updatedAt?: any; // Firestore Timestamp
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export type ResourceCategory = "Gestão" | "Marketing" | "Finanças" | "Jurídico" | "Vendas";

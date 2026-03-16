@@ -50,6 +50,6 @@ export interface UserProfile {
     badges: string[];
     profileComplete: boolean;
     authProvider?: "email" | "google" | string;
-    createdAt: Date;
-    updatedAt: Date;
+    createdAt?: Date;
+    updatedAt?: Date;
 }

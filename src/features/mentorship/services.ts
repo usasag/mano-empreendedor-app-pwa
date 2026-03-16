@@ -15,7 +15,7 @@ import {
 import { db } from "@/lib/firebase";
 import { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types/mentorship";
 import { UDVRegion } from "@/types/user";
-import { removeUndefined } from "@/lib/utils";
+import { removeUndefined, toJSDate } from "@/lib/utils";
 
 const MENTORS_COLLECTION = "mentors";
 const REQUESTS_COLLECTION = "mentorship_requests";
@@ -53,7 +53,12 @@ export const getMentorProfile = async (userId: string): Promise<MentorProfile | 
     const docRef = doc(db, MENTORS_COLLECTION, userId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return docSnap.data() as MentorProfile;
+        const data = docSnap.data();
+        return {
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as MentorProfile;
     }
     return null;
 };
@@ -76,7 +81,14 @@ export const listMentors = async (
 
     const q = query(collection(db, MENTORS_COLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => doc.data() as MentorProfile);
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as MentorProfile;
+    });
 };
 
 // --- Request Services ---
@@ -135,10 +147,15 @@ export const getMentorshipRequestsForMentor = async (mentorId: string): Promise<
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as MentorshipRequest[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as MentorshipRequest;
+    });
 };
 
 export const getMentorshipRequestsForMentee = async (menteeId: string): Promise<MentorshipRequest[]> => {
@@ -148,8 +165,13 @@ export const getMentorshipRequestsForMentee = async (menteeId: string): Promise<
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as MentorshipRequest[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as MentorshipRequest;
+    });
 };

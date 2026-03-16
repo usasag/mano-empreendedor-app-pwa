@@ -53,8 +53,8 @@ export interface Course {
     // 2-stage approval fields
     goal?: string;
     adminComment?: string;
-    createdAt: Date;
-    updatedAt: Date;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export interface Enrollment {
@@ -63,8 +63,8 @@ export interface Enrollment {
     courseId: string;
     progress: number; // 0-100
     completed_lessons: string[];
-    enrolledAt: Date;
-    lastAccessedAt: Date;
+    enrolledAt?: Date;
+    lastAccessedAt?: Date;
 }
 
 export interface CourseMaterial {

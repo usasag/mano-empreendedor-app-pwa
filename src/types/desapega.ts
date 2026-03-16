@@ -28,8 +28,8 @@ export interface DesapegaItem {
     whatsappLink?: string;
     donationType?: DesapegaDonationType; // Escolha ao vender: receber ou doar ao núcleo
     donationNucleo?: string; // Núcleo que recebeu a doação (quando donationType = "donate")
-    createdAt: Date;
-    updatedAt: Date;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export interface DesapegaChatGroup {
@@ -43,8 +43,8 @@ export interface DesapegaChatGroup {
     city: string;
     type: "region" | "nucleo" | "city";
     memberCount: number;
-    createdAt: Date;
-    updatedAt: Date;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export interface DesapegaChatMessage {
@@ -57,7 +57,7 @@ export interface DesapegaChatMessage {
     type: "text" | "image" | "item_share";
     itemId?: string;
     readBy?: string[];
-    createdAt: Date;
+    createdAt?: Date;
 }
 
 export interface DesapegaChatMembership {
@@ -66,7 +66,7 @@ export interface DesapegaChatMembership {
     userId: string;
     userName: string;
     userPhotoURL?: string;
-    joinedAt: Date;
+    joinedAt?: Date;
     lastReadAt?: Date;
 }
 

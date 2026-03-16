@@ -14,3 +14,15 @@ export function removeUndefined<T extends Record<string, unknown>>(obj: T): Part
     }
     return result as Partial<T>;
 }
+
+/**
+ * Safely converts a value (usually from Firestore) to a JS Date.
+ */
+export function toJSDate(value: any): Date | undefined {
+    if (!value) return undefined;
+    if (value instanceof Date) return value;
+    if (typeof value.toDate === "function") return value.toDate();
+    if (typeof value === "string") return new Date(value);
+    if (typeof value === "number") return new Date(value);
+    return undefined;
+}

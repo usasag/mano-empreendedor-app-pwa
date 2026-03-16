@@ -16,8 +16,8 @@ export interface MentorProfile {
     isActive: boolean;
     rating_avg: number;
     rating_count: number;
-    createdAt: unknown;
-    updatedAt: unknown;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export interface MentorshipRequest {
@@ -29,6 +29,6 @@ export interface MentorshipRequest {
     contactInfo?: string;
     message: string;
     status: MentorshipStatus;
-    createdAt: unknown;
-    updatedAt: unknown;
+    createdAt?: Date;
+    updatedAt?: Date;
 }

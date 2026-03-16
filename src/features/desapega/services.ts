@@ -30,6 +30,7 @@ import type {
 } from "@/types";
 import type { UDVRegion } from "@/types/user";
 import { createLogger } from "@/lib/logger";
+import { toJSDate } from "@/lib/utils";
 
 const log = createLogger("desapega");
 
@@ -150,8 +151,8 @@ export async function getDesapegaItem(itemId: string): Promise<DesapegaItem | nu
     return {
         id: docSnap.id,
         ...data,
-        createdAt: data.createdAt?.toDate() || new Date(),
-        updatedAt: data.updatedAt?.toDate() || new Date(),
+        createdAt: toJSDate(data.createdAt),
+        updatedAt: toJSDate(data.updatedAt),
     } as DesapegaItem;
 }
 
@@ -196,12 +197,12 @@ export async function listDesapegaItems(filters?: {
         return {
             id: doc.id,
             ...data,
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
         } as DesapegaItem;
     });
     
-    return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return items.sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
 }
 
 export async function updateDesapegaItemStatus(
@@ -245,8 +246,8 @@ export async function getOrCreateChatGroup(data: {
         return {
             id: doc.id,
             ...docData,
-            createdAt: docData.createdAt?.toDate() || new Date(),
-            updatedAt: docData.updatedAt?.toDate() || new Date(),
+            createdAt: toJSDate(docData.createdAt),
+            updatedAt: toJSDate(docData.updatedAt),
         } as DesapegaChatGroup;
     }
 
@@ -289,8 +290,8 @@ export async function getChatGroupsByRegion(region: UDVRegion): Promise<Desapega
         return {
             id: doc.id,
             ...data,
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
         } as DesapegaChatGroup;
     });
     
@@ -307,8 +308,8 @@ export async function getChatGroupInfo(chatGroupId: string): Promise<DesapegaCha
     return {
         id: docSnap.id,
         ...data,
-        createdAt: data.createdAt?.toDate() || new Date(),
-        updatedAt: data.updatedAt?.toDate() || new Date(),
+        createdAt: toJSDate(data.createdAt),
+        updatedAt: toJSDate(data.updatedAt),
     } as DesapegaChatGroup;
 }
 
@@ -364,11 +365,11 @@ export async function getUserChatMemberships(userId: string): Promise<DesapegaCh
         return {
             id: doc.id,
             ...data,
-            joinedAt: data.joinedAt?.toDate() || new Date(),
-            lastReadAt: data.lastReadAt?.toDate(),
+            joinedAt: toJSDate(data.joinedAt),
+            lastReadAt: toJSDate(data.lastReadAt),
         } as DesapegaChatMembership;
     });
-    return memberships.sort((a, b) => b.joinedAt.getTime() - a.joinedAt.getTime());
+    return memberships.sort((a, b) => (b.joinedAt?.getTime() || 0) - (a.joinedAt?.getTime() || 0));
 }
 
 export async function sendChatMessage(
@@ -420,10 +421,10 @@ export function subscribeToChatMessages(
             return {
                 id: doc.id,
                 ...data,
-                createdAt: data.createdAt?.toDate() || new Date(),
+                createdAt: toJSDate(data.createdAt),
             } as DesapegaChatMessage;
         });
-        callback(messages.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()));
+        callback(messages.sort((a, b) => (a.createdAt?.getTime() || 0) - (b.createdAt?.getTime() || 0)));
     });
 }
 
@@ -439,10 +440,10 @@ export async function getChatMessages(chatGroupId: string): Promise<DesapegaChat
         return {
             id: doc.id,
             ...data,
-            createdAt: data.createdAt?.toDate() || new Date(),
+            createdAt: toJSDate(data.createdAt),
         } as DesapegaChatMessage;
     });
-    return messages.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    return messages.sort((a, b) => (a.createdAt?.getTime() || 0) - (b.createdAt?.getTime() || 0));
 }
 
 export async function markMessagesAsRead(chatGroupId: string, userId: string): Promise<void> {

@@ -20,7 +20,7 @@ import {
 import { db } from "@/lib/firebase";
 import { Course, CourseStatus, Enrollment } from "@/types/course";
 import type { OwnerRef } from "@/types/user";
-import { removeUndefined } from "@/lib/utils";
+import { removeUndefined, toJSDate } from "@/lib/utils";
 
 const COURSES_COLLECTION = "courses";
 
@@ -33,17 +33,28 @@ export const listCourses = async (): Promise<Course[]> => {
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Course[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Course;
+    });
 };
 
 export const getCourse = async (courseId: string): Promise<Course | null> => {
     const docRef = doc(db, COURSES_COLLECTION, courseId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Course;
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Course;
     }
     return null;
 };
@@ -58,10 +69,15 @@ export const listAllCourses = async (limitCount: number = 100): Promise<Course[]
         limit(limitCount)
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Course[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Course;
+    });
 };
 
 /**
@@ -172,7 +188,13 @@ export const getEnrollment = async (userId: string, courseId: string): Promise<E
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Enrollment;
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            enrolledAt: toJSDate(data.enrolledAt),
+            lastAccessedAt: toJSDate(data.lastAccessedAt),
+        } as Enrollment;
     }
     return null;
 };
@@ -234,10 +256,15 @@ export const getUserEnrollments = async (userId: string): Promise<Enrollment[]> 
         where("userId", "==", userId)
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...docSnap.data(),
-    })) as Enrollment[];
+    return querySnapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            enrolledAt: toJSDate(data.enrolledAt),
+            lastAccessedAt: toJSDate(data.lastAccessedAt),
+        } as Enrollment;
+    });
 };
 
 // --- Count Services ---

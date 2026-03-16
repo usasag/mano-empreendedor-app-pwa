@@ -11,7 +11,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Resource } from "@/types/resource";
-import { removeUndefined } from "@/lib/utils";
+import { removeUndefined, toJSDate } from "@/lib/utils";
 
 const RESOURCES_COLLECTION = "resources";
 
@@ -21,17 +21,28 @@ export const listResources = async (): Promise<Resource[]> => {
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Resource[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Resource;
+    });
 };
 
 export const getResource = async (resourceId: string): Promise<Resource | null> => {
     const docRef = doc(db, RESOURCES_COLLECTION, resourceId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Resource;
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Resource;
     }
     return null;
 };

@@ -24,7 +24,7 @@ import {
 import { db, storage } from "@/lib/firebase";
 import { Store, StoreStatus, Product } from "@/types/store";
 import type { OwnerRef } from "@/types/user";
-import { removeUndefined } from "@/lib/utils";
+import { removeUndefined, toJSDate } from "@/lib/utils";
 
 const STORES_COLLECTION = "stores";
 const PRODUCTS_SUBCOLLECTION = "products";
@@ -89,7 +89,13 @@ export const getStore = async (storeId: string): Promise<Store | null> => {
     const docRef = doc(db, STORES_COLLECTION, storeId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Store;
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Store;
     }
     return null;
 };
@@ -104,7 +110,13 @@ export const getStoreByOwner = async (ownerId: string): Promise<Store | null> =>
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
         const docSnap = querySnapshot.docs[0];
-        return { id: docSnap.id, ...docSnap.data() } as Store;
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Store;
     }
     return null;
 };
@@ -118,10 +130,15 @@ export const getStoresByOwner = async (ownerId: string): Promise<Store[]> => {
         limit(100)
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-    })) as Store[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Store;
+    });
 };
 
 export const listStores = async (
@@ -145,10 +162,15 @@ export const listStores = async (
 
     const q = query(collection(db, STORES_COLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Store[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Store;
+    });
 };
 
 export const listAllStores = async (limitCount: number = 50): Promise<Store[]> => {
@@ -158,10 +180,15 @@ export const listAllStores = async (limitCount: number = 50): Promise<Store[]> =
         limit(limitCount)
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Store[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+        } as Store;
+    });
 };
 
 /**
@@ -234,7 +261,14 @@ export const getProduct = async (storeId: string, productId: string): Promise<Pr
     const docRef = productDoc(storeId, productId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Product;
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+            featuredUntil: toJSDate(data.featuredUntil),
+        } as Product;
     }
     return null;
 };
@@ -253,10 +287,16 @@ export const listStoreProducts = async (storeId: string): Promise<Product[]> => 
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Product[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+            featuredUntil: toJSDate(data.featuredUntil),
+        } as Product;
+    });
 };
 
 /** List products across all stores (collectionGroup query). */
@@ -285,10 +325,16 @@ export const listAllProducts = async (
 
     const q = query(collectionGroup(db, PRODUCTS_SUBCOLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
-    const products = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Product[];
+    const products = querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+            featuredUntil: toJSDate(data.featuredUntil),
+        } as Product;
+    });
 
     return products;
 };
@@ -303,10 +349,16 @@ export const listAllProductsAdmin = async (
         limit(limitCount)
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Product[];
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: toJSDate(data.createdAt),
+            updatedAt: toJSDate(data.updatedAt),
+            featuredUntil: toJSDate(data.featuredUntil),
+        } as Product;
+    });
 };
 
 // --- Admin Services ---
