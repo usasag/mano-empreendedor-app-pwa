@@ -71,9 +71,11 @@ export const useReviewsStore = create<ReviewsState>((set, get) => ({
         set({ submitting: true, error: null });
         try {
             await services.createReview(targetId, targetType, authorId, author, rating, comment, parentDocId);
-            await get().fetchReviews(targetId, targetType);
-            await get().fetchStats(targetId, targetType);
-            await get().fetchUserReview(authorId, targetId, targetType);
+            await Promise.all([
+                get().fetchReviews(targetId, targetType),
+                get().fetchStats(targetId, targetType),
+                get().fetchUserReview(authorId, targetId, targetType)
+            ]);
             set({ submitting: false });
         } catch (error) {
             set({ error: (error as Error).message, submitting: false });
@@ -87,8 +89,10 @@ export const useReviewsStore = create<ReviewsState>((set, get) => ({
             const userReview = get().userReview;
             await services.updateReview(reviewId, rating, comment, parentDocId);
             if (userReview) {
-                await get().fetchReviews(userReview.targetId, userReview.targetType);
-                await get().fetchStats(userReview.targetId, userReview.targetType);
+                await Promise.all([
+                    get().fetchReviews(userReview.targetId, userReview.targetType),
+                    get().fetchStats(userReview.targetId, userReview.targetType)
+                ]);
             }
             set({ submitting: false });
         } catch (error) {
@@ -103,8 +107,10 @@ export const useReviewsStore = create<ReviewsState>((set, get) => ({
             const userReview = get().userReview;
             await services.deleteReview(reviewId, parentDocId);
             if (userReview) {
-                await get().fetchReviews(userReview.targetId, userReview.targetType);
-                await get().fetchStats(userReview.targetId, userReview.targetType);
+                await Promise.all([
+                    get().fetchReviews(userReview.targetId, userReview.targetType),
+                    get().fetchStats(userReview.targetId, userReview.targetType)
+                ]);
             }
             set({ userReview: null, submitting: false });
         } catch (error) {
