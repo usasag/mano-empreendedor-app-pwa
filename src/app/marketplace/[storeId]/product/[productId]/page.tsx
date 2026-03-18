@@ -11,7 +11,7 @@ import {
     Badge,
     Icon,
 } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { getProduct, getStore, incrementProductView } from "@/features/marketplace/services";
 import { Product, Store } from "@/types/store";
@@ -34,6 +34,7 @@ export default function ProductDetailsPage() {
     const [store, setStore] = useState<Store | null>(null);
     const [loading, setLoading] = useState(true);
     const [selectedImage, setSelectedImage] = useState(0);
+    const viewTrackedRef = useRef(false);
     const { addItem } = useCartStore();
     const { user, profile } = useAuthStore();
 
@@ -49,9 +50,17 @@ export default function ProductDetailsPage() {
                     setStore(storeData);
 
                     // Increment view count asynchronously
-                    incrementProductView(storeId, productId).catch((err) => {
-                        log.error("Failed to increment view count:", err);
-                    });
+                    if (!viewTrackedRef.current) {
+                        incrementProductView(storeId, productId, {
+                            userId: user?.uid,
+                            userEmail: profile?.email,
+                            userRole: profile?.role,
+                            region: profile?.region,
+                        }).catch((err) => {
+                            log.error("Failed to increment view count:", err);
+                        });
+                        viewTrackedRef.current = true;
+                    }
                 }
             } catch (error) {
                 log.error("Failed to load product:", error);
@@ -62,7 +71,7 @@ export default function ProductDetailsPage() {
         if (storeId && productId) {
             loadData();
         }
-    }, [storeId, productId]);
+    }, [storeId, productId, user?.uid, profile?.email, profile?.role, profile?.region]);
 
     const handleAddToCart = () => {
         if (!product) return;

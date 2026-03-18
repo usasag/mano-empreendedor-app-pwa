@@ -204,7 +204,7 @@ export default function TicketsPage() {
     const handleCreateTicket = async () => {
         if (!user || !profile) return;
         if (!title.trim() || !description.trim()) {
-            toaster.error({ title: "Preencha titulo e descricao." });
+            toaster.error({ title: "Preencha título e descrição." });
             return;
         }
 
@@ -217,7 +217,7 @@ export default function TicketsPage() {
                 priority,
                 context,
                 requesterId: user.uid,
-                requesterName: profile.displayName || user.displayName || "Usuario",
+                requesterName: profile.displayName || user.displayName || "Usuário",
                 requesterEmail: profile.email || user.email || "",
                 requesterRole: profile.role,
             });
@@ -236,7 +236,7 @@ export default function TicketsPage() {
             await fetchTicketDetails(ticketId);
         } catch (error) {
             log.error("Failed to create ticket:", error);
-            toaster.error({ title: "Nao foi possivel criar o ticket." });
+            toaster.error({ title: "Não foi possível criar o ticket." });
         } finally {
             setCreating(false);
         }
@@ -254,7 +254,7 @@ export default function TicketsPage() {
             await addTicketMessage({
                 ticketId: selectedTicket.id,
                 authorId: user.uid,
-                authorName: profile.displayName || user.displayName || "Usuario",
+                authorName: profile.displayName || user.displayName || "Usuário",
                 authorType: isAdmin ? "administracao" : "solicitante",
                 message: messageText.trim(),
             });
@@ -269,7 +269,7 @@ export default function TicketsPage() {
             }
         } catch (error) {
             log.error("Failed to send ticket message:", error);
-            toaster.error({ title: "Nao foi possivel enviar a mensagem." });
+            toaster.error({ title: "Não foi possível enviar a mensagem." });
         } finally {
             setSendingMessage(false);
         }
@@ -290,7 +290,7 @@ export default function TicketsPage() {
             toaster.success({ title: "Status atualizado." });
         } catch (error) {
             log.error("Failed to update ticket status:", error);
-            toaster.error({ title: "Nao foi possivel atualizar o status." });
+            toaster.error({ title: "Não foi possível atualizar o status." });
         } finally {
             setUpdatingStatus(false);
         }

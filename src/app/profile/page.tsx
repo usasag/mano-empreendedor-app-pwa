@@ -220,8 +220,8 @@ export default function ProfilePage() {
     };
 
     const displayName = mounted
-        ? profile?.displayName || user?.displayName || "Usuario"
-        : "Usuario";
+        ? profile?.displayName || user?.displayName || "Usuário"
+        : "Usuário";
     const displayEmail = mounted ? user?.email || "email@exemplo.com" : "email@exemplo.com";
     const photoURL = mounted ? user?.photoURL : null;
     const regionText = mounted ? profile?.region : null;
@@ -394,7 +394,7 @@ export default function ProfilePage() {
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Regiao
+                                    Região
                                 </Text>
                                 <NativeSelectRoot size="sm">
                                 <NativeSelectField
@@ -606,7 +606,7 @@ export default function ProfilePage() {
                             <MenuItem
                                 icon={LuLogOut}
                                 label="Sair"
-                                desc="Encerrar sessao"
+                                desc="Encerrar sessão"
                                 color="#EF4444"
                                 onClick={handleSignOut}
                             />

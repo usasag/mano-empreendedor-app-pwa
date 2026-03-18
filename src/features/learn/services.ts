@@ -21,6 +21,7 @@ import { db } from "@/lib/firebase";
 import { Course, CourseStatus, Enrollment } from "@/types/course";
 import type { OwnerRef } from "@/types/user";
 import { removeUndefined } from "@/lib/utils";
+import { analyticsTracker } from "@/lib/analytics/tracker";
 
 const COURSES_COLLECTION = "courses";
 
@@ -104,6 +105,10 @@ export const registerCourse = async (
         updatedAt: serverTimestamp(),
     };
     const docRef = await addDoc(collection(db, COURSES_COLLECTION), courseData);
+    void analyticsTracker.courseCreated(docRef.id, data.title, {
+        userId,
+        userEmail: data.owner.email,
+    });
     return docRef.id;
 };
 
@@ -118,6 +123,7 @@ export const submitCourseForReview = async (courseId: string): Promise<void> => 
         adminComment: "",
         updatedAt: serverTimestamp(),
     });
+    void analyticsTracker.courseSubmitted(courseId);
 };
 
 /**
@@ -137,6 +143,7 @@ export const updateCourseStatus = async (
         updateData.adminComment = adminComment;
     }
     await updateDoc(docRef, updateData);
+    void analyticsTracker.courseStatusUpdated(courseId, status);
 };
 
 /**
@@ -194,6 +201,9 @@ export const enrollCourse = async (userId: string, courseId: string): Promise<vo
     await updateDoc(courseRef, {
         enrollmentCount: increment(1),
     });
+    void analyticsTracker.courseEnrolled(courseId, {
+        userId,
+    });
 };
 
 export const updateLessonProgress = async (
@@ -220,6 +230,7 @@ export const updateLessonProgress = async (
             progress: newProgress,
             lastAccessedAt: serverTimestamp(),
         });
+        void analyticsTracker.lessonCompleted(courseId, lessonId, { userId });
     } else {
         await updateDoc(enrollmentRef, {
             lastAccessedAt: serverTimestamp(),

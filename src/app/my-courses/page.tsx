@@ -24,6 +24,7 @@ import {
     LuBookOpen,
     LuSend,
     LuCircleAlert,
+    LuChartNoAxesCombined,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -55,9 +56,9 @@ const MotionBox = motion.create(Box);
 const statusLabels: Record<CourseStatus, string> = {
     pending_registration: "Aguardando Aprovacao",
     draft: "Rascunho",
-    pending_review: "Em Revisao",
+    pending_review: "Em Revisão",
     approved: "Aprovado",
-    revision: "Revisao Solicitada",
+    revision: "Revisão Solicitada",
     rejected: "Rejeitado",
 };
 
@@ -187,7 +188,7 @@ export default function MyCoursesPage() {
             await loadCourses();
         } catch (err) {
             log.error("Failed to register course:", err);
-            toaster.error({ title: "Erro ao enviar solicitacao." });
+            toaster.error({ title: "Erro ao enviar solicitação." });
         } finally {
             setSubmittingReg(false);
         }
@@ -211,7 +212,7 @@ export default function MyCoursesPage() {
     const handleSaveEdit = async () => {
         if (!editingCourse) return;
         if (!editTitle.trim() || !editDescription.trim()) {
-            toaster.error({ title: "Preencha titulo e descricao." });
+            toaster.error({ title: "Preencha título e descrição." });
             return;
         }
 
@@ -256,9 +257,9 @@ export default function MyCoursesPage() {
                     c.id === courseId ? { ...c, status: "pending_review" as CourseStatus } : c
                 )
             );
-            toaster.success({ title: "Curso enviado para revisao!" });
+            toaster.success({ title: "Curso enviado para revisão!" });
         } catch {
-            toaster.error({ title: "Erro ao enviar para revisao." });
+            toaster.error({ title: "Erro ao enviar para revisão." });
         }
     };
 
@@ -268,7 +269,7 @@ export default function MyCoursesPage() {
         try {
             await deleteDoc(doc(db, "courses", courseId));
             setCourses((prev) => prev.filter((c) => c.id !== courseId));
-            toaster.success({ title: "Curso excluido." });
+            toaster.success({ title: "Curso excluído." });
         } catch {
             toaster.error({ title: "Erro ao excluir curso." });
         }
@@ -301,19 +302,35 @@ export default function MyCoursesPage() {
                                 Meus Cursos
                             </Text>
                         </Flex>
-                        <Button
-                            bg="whiteAlpha.200"
-                            color="white"
-                            px={4}
-                            py={2}
-                            borderRadius="lg"
-                            _hover={{ bg: "whiteAlpha.300" }}
-                            size="sm"
-                            onClick={() => setShowRegForm(true)}
-                        >
-                            <Icon as={LuPlus} mr={2} />
-                            Novo Curso
-                        </Button>
+                        <Flex gap={2}>
+                            <Link href="/my-courses/metrics">
+                                <Button
+                                    bg="whiteAlpha.200"
+                                    color="white"
+                                    px={4}
+                                    py={2}
+                                    borderRadius="lg"
+                                    _hover={{ bg: "whiteAlpha.300" }}
+                                    size="sm"
+                                >
+                                    <Icon as={LuChartNoAxesCombined} mr={2} />
+                                    Métricas
+                                </Button>
+                            </Link>
+                            <Button
+                                bg="whiteAlpha.200"
+                                color="white"
+                                px={4}
+                                py={2}
+                                borderRadius="lg"
+                                _hover={{ bg: "whiteAlpha.300" }}
+                                size="sm"
+                                onClick={() => setShowRegForm(true)}
+                            >
+                                <Icon as={LuPlus} mr={2} />
+                                Novo Curso
+                            </Button>
+                        </Flex>
                     </Flex>
                     <Text fontSize="sm" opacity={0.85}>
                         Solicite, crie e gerencie seus cursos para a comunidade.

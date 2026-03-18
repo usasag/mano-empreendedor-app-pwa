@@ -162,7 +162,7 @@ export default function StoreDetailPage() {
                 {store.whatsappPhone && (
                     <Flex align="center" gap="6px" mt="12px" color="green.600" fontSize="sm">
                         <Icon as={LuPhone} boxSize="14px" />
-                        <Text fontWeight="500">WhatsApp disponivel para pedidos</Text>
+                        <Text fontWeight="500">WhatsApp disponível para pedidos</Text>
                     </Flex>
                 )}
             </Box>

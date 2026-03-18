@@ -28,6 +28,7 @@ import { useAuthStore } from "@/features/auth/store";
 import { getStore } from "@/features/marketplace/services";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
+import { analyticsTracker } from "@/lib/analytics/tracker";
 
 const log = createLogger("cart");
 import type { CartByStore } from "@/types/store";
@@ -88,7 +89,7 @@ export default function CartPage() {
         const phone = storePhones[storeGroup.storeId];
         if (!phone) {
             toaster.error({
-                title: "WhatsApp não disponivel",
+                title: "WhatsApp não disponível",
                 description: "Esta loja não possui um numero de WhatsApp cadastrado.",
             });
             return;
@@ -97,6 +98,25 @@ export default function CartPage() {
         const buyerName = profile?.displayName || user?.displayName || "Cliente";
         const message = generateWhatsAppMessage(storeGroup.storeName, storeGroup.items, buyerName);
         openWhatsApp(phone, message);
+
+        const totalValue = storeGroup.items.reduce((total, item) => total + item.product.price * item.quantity, 0);
+        const itemCount = storeGroup.items.reduce((total, item) => total + item.quantity, 0);
+
+        void analyticsTracker.purchaseIntent(storeGroup.storeId, totalValue, itemCount, {
+            userId: user?.uid,
+            userEmail: profile?.email,
+            userRole: profile?.role,
+            region: profile?.region,
+        }, storeGroup.storeName, {
+            items: storeGroup.items.map((cartItem) => ({
+                productId: cartItem.product.id,
+                title: cartItem.product.title,
+                category: cartItem.product.tags?.[0] || "Sem categoria",
+                quantity: cartItem.quantity,
+                unitPrice: cartItem.product.price,
+                subtotal: cartItem.quantity * cartItem.product.price,
+            })),
+        });
 
         toaster.success({
             title: "Pedido enviado!",
@@ -228,7 +248,7 @@ export default function CartPage() {
                                                     </Text>
                                                     {storePhones[storeGroup.storeId] ? (
                                                         <Text fontSize="xs" color="green.600">
-                                                            WhatsApp disponivel
+                                                            WhatsApp disponível
                                                         </Text>
                                                     ) : (
                                                         <Text fontSize="xs" color="fg.muted">

@@ -12,7 +12,8 @@
     "test": "vitest",
     "lint": "eslint",
     "seed": "tsx scripts/seed-data.ts",
-    "test-firebase": "tsx scripts/test-firebase.ts"
+    "test-firebase": "tsx scripts/test-firebase.ts",
+    "cleanup-sessions": "tsx scripts/cleanup-active-sessions.ts"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.33.0",

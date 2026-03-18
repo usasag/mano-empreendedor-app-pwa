@@ -60,18 +60,18 @@ const MotionBox = motion.create(Box);
 const storeStatusLabels: Record<StoreStatus, string> = {
     pending_registration: "Aguardando Aprovacao",
     draft: "Rascunho",
-    pending_review: "Em Revisao",
+    pending_review: "Em Revisão",
     approved: "Aprovado",
-    revision: "Revisao Solicitada",
+    revision: "Revisão Solicitada",
     rejected: "Rejeitado",
 };
 
 const courseStatusLabels: Record<CourseStatus, string> = {
     pending_registration: "Aguardando Aprovacao",
     draft: "Rascunho",
-    pending_review: "Em Revisao",
+    pending_review: "Em Revisão",
     approved: "Aprovado",
-    revision: "Revisao Solicitada",
+    revision: "Revisão Solicitada",
     rejected: "Rejeitado",
 };
 
@@ -285,7 +285,7 @@ export default function AdminPage() {
         { key: "registrations", label: "Solicitacoes", icon: LuClock, count: registrations.length, pending: registrations.length },
         { key: "reviews", label: "Revisoes", icon: LuEye, count: reviews.length, pending: reviews.length },
         { key: "products", label: "Produtos", icon: LuStore, count: products.length, pending: 0 },
-        { key: "users", label: "Usuarios", icon: LuUsers, count: users.length, pending: 0 },
+        { key: "users", label: "Usuários", icon: LuUsers, count: users.length, pending: 0 },
     ];
 
     // --- Owner Info Component ---
@@ -357,7 +357,7 @@ export default function AdminPage() {
                         </Text>
                     </Flex>
                     <Text fontSize="sm" opacity={0.85}>
-                        Gerencie solicitacoes, revisoes, produtos e usuarios da plataforma.
+                        Gerencie solicitações, revisões, produtos e usuários da plataforma.
                     </Text>
                 </Container>
             </Box>
@@ -427,7 +427,7 @@ export default function AdminPage() {
                         <Flex align="center" gap={2} mb={3}>
                             <Icon as={LuMessageCircle} color="orange.500" />
                             <Text fontWeight="600" fontSize="sm">
-                                Solicitar Revisao — Comentario para o {commentTarget.type === "store" ? "vendedor" : "instrutor"}
+                                Solicitar Revisão — Comentário para o {commentTarget.type === "store" ? "vendedor" : "instrutor"}
                             </Text>
                         </Flex>
                         <Textarea
@@ -459,7 +459,7 @@ export default function AdminPage() {
                                     }
                                 }}
                             >
-                                Enviar Revisao
+                                Enviar Revisão
                             </Button>
                         </Flex>
                     </Box>
@@ -487,7 +487,7 @@ export default function AdminPage() {
                                     </Text>
                                 </Box>
                                 {registrations.length === 0 ? (
-                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma solicitacao pendente.</Text>
+                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma solicitação pendente.</Text>
                                 ) : (
                                     registrations.map((item, idx) => {
                                         const isStore = item._type === "store";
@@ -576,7 +576,7 @@ export default function AdminPage() {
                                     <Flex align="center" gap={2}>
                                         <Icon as={LuEye} color="yellow.700" />
                                         <Text fontWeight="700" color="yellow.800">
-                                            Revisao Final ({reviews.length})
+                                            Revisão Final ({reviews.length})
                                         </Text>
                                     </Flex>
                                     <Text fontSize="xs" color="yellow.600" mt={1}>
@@ -584,7 +584,7 @@ export default function AdminPage() {
                                     </Text>
                                 </Box>
                                 {reviews.length === 0 ? (
-                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma revisao pendente.</Text>
+                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma revisão pendente.</Text>
                                 ) : (
                                     reviews.map((item, idx) => {
                                         const isStore = item._type === "store";
@@ -615,7 +615,7 @@ export default function AdminPage() {
                                                                     <strong>Descricao:</strong> {store.description || "Não preenchida"}
                                                                 </Text>
                                                                 <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Regiao:</strong> {store.region || "Não informada"} | <strong>WhatsApp:</strong> {store.whatsappPhone || "Não informado"}
+                                                                    <strong>Região:</strong> {store.region || "Não informada"} | <strong>WhatsApp:</strong> {store.whatsappPhone || "Não informado"}
                                                                 </Text>
                                                                 <Text fontSize="xs" color="fg.muted">
                                                                     <strong>Categorias:</strong> {store.categories?.join(", ") || "Nenhuma"}
@@ -675,7 +675,7 @@ export default function AdminPage() {
                                                             _hover={{ bg: "orange.600" }}
                                                             onClick={() => setCommentTarget({ id, type: isStore ? "store" : "course" })}
                                                         >
-                                                            <Icon as={LuMessageCircle} mr={2} /> Solicitar Revisao
+                                                            <Icon as={LuMessageCircle} mr={2} /> Solicitar Revisão
                                                         </Button>
                                                         <Button
                                                             size="sm"
@@ -763,7 +763,7 @@ export default function AdminPage() {
                         {activeTab === "users" && (
                             <Box>
                                 <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
-                                    <Text fontWeight="700">Usuarios ({filteredUsers.length})</Text>
+                                    <Text fontWeight="700">Usuários ({filteredUsers.length})</Text>
                                 </Box>
                                 {filteredUsers.length === 0 ? (
                                     <Text p={8} textAlign="center" color="fg.muted">Nenhum usuario encontrado.</Text>
@@ -774,7 +774,7 @@ export default function AdminPage() {
                                                 <Box flex="1" minW="200px">
                                                     <Text fontWeight="600" fontSize="sm">{u.displayName || "Sem nome"}</Text>
                                                     <Text fontSize="xs" color="fg.muted">
-                                                        {u.email} | {u.region || "Sem regiao"}
+                                                        {u.email} | {u.region || "Sem região"}
                                                     </Text>
                                                 </Box>
                                                 <Flex gap={2} align="center">

@@ -16,6 +16,7 @@ import {
     LuFileText,
     LuMenu,
     LuLifeBuoy,
+    LuChartNoAxesCombined,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useCartStore } from "@/features/cart/store";
@@ -49,6 +50,7 @@ const instructorNavItems = [
 
 const adminNavItems = [
     { label: "Painel Admin", href: "/admin", icon: LuShieldCheck },
+    { label: "Métricas", href: "/admin/metrics", icon: LuChartNoAxesCombined },
 ];
 
 const noopSubscribe = () => () => {};
@@ -253,7 +255,9 @@ export function MobileMenu() {
                                         Administração
                                     </Text>
                                     {adminNavItems.map((item) => {
-                                        const isActive = pathname.startsWith(item.href);
+                                        const isActive = item.href === "/admin"
+                                            ? pathname === "/admin"
+                                            : pathname.startsWith(item.href);
                                         return (
                                             <Link key={item.href} href={item.href} onClick={handleNavClick}>
                                                 <Flex

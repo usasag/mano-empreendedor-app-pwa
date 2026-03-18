@@ -23,8 +23,9 @@ import {
 } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import { Store, StoreStatus, Product } from "@/types/store";
-import type { OwnerRef } from "@/types/user";
+import type { OwnerRef, UDVRegion, UserRole } from "@/types/user";
 import { removeUndefined } from "@/lib/utils";
+import { analyticsTracker } from "@/lib/analytics/tracker";
 
 const STORES_COLLECTION = "stores";
 const PRODUCTS_SUBCOLLECTION = "products";
@@ -71,6 +72,10 @@ export const registerStore = async (
         updatedAt: serverTimestamp(),
     };
     const docRef = await addDoc(collection(db, STORES_COLLECTION), storeData);
+    void analyticsTracker.storeCreated(docRef.id, data.name, data.categories, {
+        userId,
+        userEmail: data.owner.email,
+    });
     return docRef.id;
 };
 
@@ -175,6 +180,7 @@ export const submitStoreForReview = async (storeId: string): Promise<void> => {
         adminComment: "",
         updatedAt: serverTimestamp(),
     });
+    void analyticsTracker.storeSubmitted(storeId);
 };
 
 // --- Product Services (subcollection: /stores/{storeId}/products/{productId}) ---
@@ -202,6 +208,7 @@ export const createProduct = async (
         updatedAt: serverTimestamp(),
     };
     const docRef = await addDoc(productsCol(storeId), productData);
+    void analyticsTracker.productCreated(docRef.id, storeId, data.title);
     return docRef.id;
 };
 
@@ -239,11 +246,16 @@ export const getProduct = async (storeId: string, productId: string): Promise<Pr
     return null;
 };
 
-export const incrementProductView = async (storeId: string, productId: string): Promise<void> => {
+export const incrementProductView = async (
+    storeId: string,
+    productId: string,
+    actor?: { userId?: string; userEmail?: string; userRole?: UserRole; region?: UDVRegion }
+): Promise<void> => {
     const docRef = productDoc(storeId, productId);
     await updateDoc(docRef, {
         viewCount: increment(1)
     });
+    void analyticsTracker.productViewed(productId, storeId, actor);
 };
 
 /** List products for a specific store (direct subcollection query). */
@@ -325,6 +337,7 @@ export const updateStoreStatus = async (
         updateData.adminComment = adminComment;
     }
     await updateDoc(docRef, updateData);
+    void analyticsTracker.storeStatusUpdated(storeId, status);
 };
 
 export const updateProductStatus = async (

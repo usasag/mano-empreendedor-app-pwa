@@ -30,6 +30,7 @@ import {
     LuClock,
     LuSend,
     LuArrowLeft,
+    LuChartNoAxesCombined,
 } from "react-icons/lu";
 import { FaWhatsapp } from "react-icons/fa";
 import Link from "next/link";
@@ -38,15 +39,16 @@ import { CATEGORIES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import type { Store, StoreStatus } from "@/types/store";
 import { createLogger } from "@/lib/logger";
+import type { IconType } from "react-icons/lib";
 
 const log = createLogger("my-store");
 
-const STATUS_MAP: Record<StoreStatus, { label: string; colorPalette: string; icon: any }> = {
+const STATUS_MAP: Record<StoreStatus, { label: string; colorPalette: string; icon: IconType }> = {
     pending_registration: { label: "Aguardando Aprovacao", colorPalette: "blue", icon: LuClock },
     draft: { label: "Rascunho", colorPalette: "gray", icon: LuPencil },
-    pending_review: { label: "Em Revisao", colorPalette: "yellow", icon: LuClock },
+    pending_review: { label: "Em Revisão", colorPalette: "yellow", icon: LuClock },
     approved: { label: "Aprovada", colorPalette: "green", icon: LuCircleCheck },
-    revision: { label: "Revisao Solicitada", colorPalette: "orange", icon: LuCircleAlert },
+    revision: { label: "Revisão Solicitada", colorPalette: "orange", icon: LuCircleAlert },
     rejected: { label: "Rejeitada", colorPalette: "red", icon: LuCircleAlert },
 };
 
@@ -93,7 +95,7 @@ function StoreListingCard({
                 </Badge>
             </Flex>
             <Text fontSize="sm" color="fg.muted" lineClamp={2} mb={3}>
-                {store.goal || store.description || "Sem descricao"}
+                {store.goal || store.description || "Sem descrição"}
             </Text>
             <Flex gap={2} flexWrap="wrap">
                 {store.categories?.slice(0, 3).map((cat) => (
@@ -108,7 +110,7 @@ function StoreListingCard({
                 )}
             </Flex>
             <Text fontSize="xs" color="fg.muted" mt={3}>
-                {store.region || "Sem regiao"}
+                {store.region || "Sem região"}
             </Text>
         </Box>
     );
@@ -158,11 +160,11 @@ function RegistrationForm() {
                     photoURL: profile.photoURL || user.photoURL || "",
                 },
             });
-            toaster.success({ title: "Solicitacao enviada com sucesso!" });
+            toaster.success({ title: "Solicitação enviada com sucesso!" });
             fetchUserStores(user.uid);
         } catch (err) {
             log.error("Failed to register store:", err);
-            toaster.error({ title: "Erro ao enviar solicitacao." });
+            toaster.error({ title: "Erro ao enviar solicitação." });
         } finally {
             setSubmittingReg(false);
         }
@@ -416,7 +418,7 @@ function StoreDashboard({
                         )}
                     </Flex>
                     <Text opacity={0.9}>{store.name}</Text>
-                    <Text fontSize="sm" opacity={0.7}>{store.region || "Sem regiao"} · {store.categories?.join(", ")}</Text>
+                    <Text fontSize="sm" opacity={0.7}>{store.region || "Sem região"} · {store.categories?.join(", ")}</Text>
                 </Container>
             </Box>
 
@@ -564,19 +566,27 @@ function StoreDashboard({
                                     <Text fontSize="lg" fontWeight="bold">
                                         Seus Produtos ({userProducts.length})
                                     </Text>
-                                    <Link href="/my-store/products/new">
-                                        <Button
-                                            colorPalette="green"
-                                            bg="brand.secondary"
-                                            p={2}
-                                            color="white"
-                                            _hover={{ bg: "brand.secondary.dark" }}
-                                            size="sm"
-                                        >
-                                            <Icon as={LuPlus} mr={2} />
-                                            Adicionar Produto
-                                        </Button>
-                                    </Link>
+                                    <Flex gap={2}>
+                                        <Link href="/my-store/metrics">
+                                            <Button size="sm" variant="outline">
+                                                <Icon as={LuChartNoAxesCombined} mr={2} />
+                                                Métricas
+                                            </Button>
+                                        </Link>
+                                        <Link href="/my-store/products/new">
+                                            <Button
+                                                colorPalette="green"
+                                                bg="brand.secondary"
+                                                p={2}
+                                                color="white"
+                                                _hover={{ bg: "brand.secondary.dark" }}
+                                                size="sm"
+                                            >
+                                                <Icon as={LuPlus} mr={2} />
+                                                Adicionar Produto
+                                            </Button>
+                                        </Link>
+                                    </Flex>
                                 </Flex>
 
                                 {userProducts.length === 0 ? (

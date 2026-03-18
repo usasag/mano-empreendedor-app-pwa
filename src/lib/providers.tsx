@@ -5,6 +5,7 @@ import { Provider as ChakraProvider } from "@/components/layout/provider";
 import { AuthInitializer } from "@/features/auth/AuthInitializer";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { Toaster } from "@/components/ui/toaster";
+import { AnalyticsBootstrap } from "@/components/analytics/AnalyticsBootstrap";
 import { useState } from "react";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -24,6 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <ChakraProvider>
             <QueryClientProvider client={queryClient}>
                 <AuthInitializer>
+                    <AnalyticsBootstrap />
                     {children}
                     <Toaster />
                     <InstallPrompt />

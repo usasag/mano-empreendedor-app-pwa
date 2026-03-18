@@ -16,6 +16,7 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firest
 import { auth, db } from "@/lib/firebase";
 import type { UserProfile, UserRole, UDVRegion, UserInterest } from "@/types";
 import { createLogger } from "@/lib/logger";
+import { analyticsTracker } from "@/lib/analytics/tracker";
 
 const log = createLogger("auth");
 
@@ -137,6 +138,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             const cred = await signInWithEmailAndPassword(auth, email, password);
             const profile = await fetchUserProfile(cred.user.uid);
             set({ user: cred.user, profile, loading: false });
+            void analyticsTracker.userLogin(
+                {
+                    userId: cred.user.uid,
+                    userEmail: cred.user.email || undefined,
+                    userRole: profile?.role,
+                    region: profile?.region,
+                },
+                "email"
+            );
         } catch (err: unknown) {
             log.error("Sign in failed:", err);
             const message =
@@ -170,6 +180,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 authProvider: "email",
             });
             set({ user: cred.user, profile, loading: false });
+            void analyticsTracker.userSignup({
+                userId: cred.user.uid,
+                userEmail: data.email,
+                userRole: profile.role,
+                region: profile.region,
+            });
         } catch (err: unknown) {
             log.error("Sign up failed:", err);
             const message =
@@ -197,6 +213,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 });
             }
             set({ user: cred.user, profile, loading: false });
+            void analyticsTracker.userLogin(
+                {
+                    userId: cred.user.uid,
+                    userEmail: cred.user.email || undefined,
+                    userRole: profile?.role,
+                    region: profile?.region,
+                },
+                "google"
+            );
             return { needsProfileCompletion: !profile.profileComplete };
         } catch (err: unknown) {
             log.error("Google sign-in failed:", err);
@@ -232,6 +257,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
             const profile = await fetchUserProfile(user.uid);
             set({ profile, loading: false });
+            void analyticsTracker.profileCompleted({
+                userId: user.uid,
+                userEmail: user.email || undefined,
+                userRole: profile?.role,
+                region: profile?.region,
+            });
         } catch (err: unknown) {
             const message =
                 err instanceof Error ? err.message : "Erro ao completar perfil";
@@ -243,8 +274,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     signOut: async () => {
         set({ loading: true });
         try {
+            const current = get();
             await firebaseSignOut(auth);
             set({ user: null, profile: null, loading: false });
+            void analyticsTracker.userLogout({
+                userId: current.user?.uid,
+                userEmail: current.user?.email || undefined,
+                userRole: current.profile?.role,
+                region: current.profile?.region,
+            });
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Erro ao sair";
             set({ loading: false, error: message });
