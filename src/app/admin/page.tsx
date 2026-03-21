@@ -148,6 +148,18 @@ function parseAdminTab(value: string | null): AdminTab {
     return ADMIN_TAB_KEYS.includes(value as AdminTab) ? (value as AdminTab) : "registrations";
 }
 
+function parsePeriodDays(value: string | null): 7 | 30 | 90 {
+    if (value === "7") return 7;
+    if (value === "90") return 90;
+    return 30;
+}
+
+function parsePage(value: string | null): number {
+    const parsed = Number(value || "1");
+    if (!Number.isFinite(parsed) || parsed < 1) return 1;
+    return Math.floor(parsed);
+}
+
 export default function AdminPage() {
     const { loading, initialized, profile } = useRequireRole(["administrador"]);
     useColorMode();
@@ -155,6 +167,11 @@ export default function AdminPage() {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const [activeTab, setActiveTab] = useState<AdminTab>(parseAdminTab(searchParams.get("tab")));
+    const [activityPeriodDays, setActivityPeriodDays] = useState<7 | 30 | 90>(parsePeriodDays(searchParams.get("activityPeriod")));
+    const [activityActionFilter, setActivityActionFilter] = useState<string>(searchParams.get("activityAction") || "");
+    const [activityEntityFilter, setActivityEntityFilter] = useState<string>(searchParams.get("activityEntity") || "");
+    const [activityApprovalPage, setActivityApprovalPage] = useState<number>(parsePage(searchParams.get("activityApprovalPage")));
+    const [activityGeneralPage, setActivityGeneralPage] = useState<number>(parsePage(searchParams.get("activityGeneralPage")));
     const [stores, setStores] = useState<Store[]>([]);
     const [courses, setCourses] = useState<Course[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
@@ -189,7 +206,25 @@ export default function AdminPage() {
     useEffect(() => {
         const tab = parseAdminTab(searchParams.get("tab"));
         setActiveTab(tab);
+        setActivityPeriodDays(parsePeriodDays(searchParams.get("activityPeriod")));
+        setActivityActionFilter(searchParams.get("activityAction") || "");
+        setActivityEntityFilter(searchParams.get("activityEntity") || "");
+        setActivityApprovalPage(parsePage(searchParams.get("activityApprovalPage")));
+        setActivityGeneralPage(parsePage(searchParams.get("activityGeneralPage")));
     }, [searchParams]);
+
+    const updateUrlParams = (changes: Record<string, string | null | undefined>) => {
+        const params = new URLSearchParams(searchParams.toString());
+        Object.entries(changes).forEach(([key, value]) => {
+            if (!value) {
+                params.delete(key);
+            } else {
+                params.set(key, value);
+            }
+        });
+        const next = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+        router.replace(next);
+    };
 
     const handleTabSelect = (tab: AdminTab) => {
         setActiveTab(tab);
@@ -201,6 +236,49 @@ export default function AdminPage() {
         }
         const next = params.toString() ? `${pathname}?${params.toString()}` : pathname;
         router.replace(next);
+    };
+
+    const handleActivityPeriodChange = (value: 7 | 30 | 90) => {
+        setActivityPeriodDays(value);
+        setActivityApprovalPage(1);
+        setActivityGeneralPage(1);
+        updateUrlParams({
+            activityPeriod: String(value),
+            activityApprovalPage: "1",
+            activityGeneralPage: "1",
+        });
+    };
+
+    const handleActivityActionChange = (value: string) => {
+        setActivityActionFilter(value);
+        setActivityApprovalPage(1);
+        setActivityGeneralPage(1);
+        updateUrlParams({
+            activityAction: value || null,
+            activityApprovalPage: "1",
+            activityGeneralPage: "1",
+        });
+    };
+
+    const handleActivityEntityChange = (value: string) => {
+        setActivityEntityFilter(value);
+        setActivityApprovalPage(1);
+        setActivityGeneralPage(1);
+        updateUrlParams({
+            activityEntity: value || null,
+            activityApprovalPage: "1",
+            activityGeneralPage: "1",
+        });
+    };
+
+    const handleActivityApprovalPageChange = (value: number) => {
+        setActivityApprovalPage(value);
+        updateUrlParams({ activityApprovalPage: String(value) });
+    };
+
+    const handleActivityGeneralPageChange = (value: number) => {
+        setActivityGeneralPage(value);
+        updateUrlParams({ activityGeneralPage: String(value) });
     };
 
     const loadData = async () => {
@@ -723,24 +801,6 @@ export default function AdminPage() {
             </Box>
 
             <Container maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
-                {/* Search */}
-                <Flex mb={4} gap={3} align="center">
-                    <Box position="relative" flex="1">
-                        <Icon as={LuSearch} position="absolute" left={3} top="50%" transform="translateY(-50%)" color="fg.muted" boxSize="18px" />
-                        <Input
-                            pl={10}
-                            placeholder="Buscar..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            borderRadius="xl"
-                            bg="bg.surface"
-                        />
-                    </Box>
-                    <Button variant="outline" size="sm" px={4} borderRadius="xl" onClick={loadData} loading={loadingData}>
-                        Atualizar
-                    </Button>
-                </Flex>
-
                 {/* Comment Modal (inline) */}
                 {commentTarget && (
                     <Box bg="bg.surface" borderRadius="xl" boxShadow="md" p={5} mb={4} border="2px solid" borderColor="orange.200">
@@ -802,6 +862,24 @@ export default function AdminPage() {
                         </Box>
 
                         <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" overflow="hidden" flex="1" w="full">
+                        <Box px={4} py={3} borderBottom="1px solid" borderColor="border.default" bg="bg.panel">
+                            <Flex gap={3} align="center" wrap="wrap">
+                                <Box position="relative" flex="1" minW={{ base: "full", md: "320px" }}>
+                                    <Icon as={LuSearch} position="absolute" left={3} top="50%" transform="translateY(-50%)" color="fg.muted" boxSize="18px" />
+                                    <Input
+                                        pl={10}
+                                        placeholder="Buscar..."
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                        borderRadius="xl"
+                                        bg="bg.surface"
+                                    />
+                                </Box>
+                                <Button variant="outline" size="sm" px={4} borderRadius="xl" onClick={loadData} loading={loadingData}>
+                                    Atualizar
+                                </Button>
+                            </Flex>
+                        </Box>
 
                         {/* ===== REGISTRATIONS TAB ===== */}
                         {activeTab === "registrations" && (
@@ -882,6 +960,16 @@ export default function AdminPage() {
                             <AdminRecentActivityTab
                                 activities={recentActivities}
                                 approvalsAndRejections={approvalActivities}
+                                periodDays={activityPeriodDays}
+                                actionFilter={activityActionFilter}
+                                entityFilter={activityEntityFilter}
+                                approvalPage={activityApprovalPage}
+                                activityPage={activityGeneralPage}
+                                onPeriodDaysChange={handleActivityPeriodChange}
+                                onActionFilterChange={handleActivityActionChange}
+                                onEntityFilterChange={handleActivityEntityChange}
+                                onApprovalPageChange={handleActivityApprovalPageChange}
+                                onActivityPageChange={handleActivityGeneralPageChange}
                             />
                         )}
 
