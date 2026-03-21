@@ -8,12 +8,10 @@ import {
     Text,
     Button,
     Icon,
-    Badge,
     Spinner,
     Input,
     Textarea,
 } from "@chakra-ui/react";
-import { motion } from "framer-motion";
 import {
     LuShieldCheck,
     LuStore,
@@ -27,6 +25,7 @@ import {
     LuCalendarDays,
     LuFileText,
     LuHandshake,
+    LuHistory,
 } from "react-icons/lu";
 import { useRequireRole } from "@/features/auth/hooks";
 import {
@@ -63,6 +62,7 @@ import type { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types
 import { createLogger } from "@/lib/logger";
 import { useColorMode } from "@/components/ui/color-mode";
 import { IconType } from "react-icons/lib";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AdminRegistrationsTab } from "./components/AdminRegistrationsTab";
 import { AdminReviewsTab } from "./components/AdminReviewsTab";
 import { AdminProductsTab } from "./components/AdminProductsTab";
@@ -73,10 +73,24 @@ import { AdminTicketsTab } from "./components/AdminTicketsTab";
 import { AdminEventsTab } from "./components/AdminEventsTab";
 import { AdminResourcesTab } from "./components/AdminResourcesTab";
 import { AdminMentorshipsTab } from "./components/AdminMentorshipsTab";
+import { AdminSecondaryNav, type AdminNavItem } from "./components/AdminSecondaryNav";
+import { AdminRecentActivityTab, type AdminActivityItem } from "./components/AdminRecentActivityTab";
+
+interface AuditLogRaw {
+    action?: string;
+    entityType?: string;
+    entityId?: string;
+    entityName?: string;
+    metadata?: Record<string, unknown>;
+    context?: {
+        userId?: string;
+        userEmail?: string;
+        source?: string;
+    };
+    timestamp?: { toDate?: () => Date };
+}
 
 const log = createLogger("admin");
-
-const MotionBox = motion.create(Box);
 
 const storeStatusLabels: Record<StoreStatus, string> = {
     pending_registration: "Aguardando aprovação",
@@ -112,12 +126,35 @@ type AdminTab =
     | "events"
     | "resources"
     | "mentorships"
+    | "recent_activity"
     | "users";
+
+const ADMIN_TAB_KEYS: AdminTab[] = [
+    "registrations",
+    "reviews",
+    "stores",
+    "courses",
+    "products",
+    "tickets",
+    "events",
+    "resources",
+    "mentorships",
+    "recent_activity",
+    "users",
+];
+
+function parseAdminTab(value: string | null): AdminTab {
+    if (!value) return "registrations";
+    return ADMIN_TAB_KEYS.includes(value as AdminTab) ? (value as AdminTab) : "registrations";
+}
 
 export default function AdminPage() {
     const { loading, initialized, profile } = useRequireRole(["administrador"]);
     useColorMode();
-    const [activeTab, setActiveTab] = useState<AdminTab>("registrations");
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const [activeTab, setActiveTab] = useState<AdminTab>(parseAdminTab(searchParams.get("tab")));
     const [stores, setStores] = useState<Store[]>([]);
     const [courses, setCourses] = useState<Course[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
@@ -127,6 +164,8 @@ export default function AdminPage() {
     const [resources, setResources] = useState<Resource[]>([]);
     const [mentors, setMentors] = useState<MentorProfile[]>([]);
     const [mentorshipRequests, setMentorshipRequests] = useState<MentorshipRequest[]>([]);
+    const [recentActivities, setRecentActivities] = useState<AdminActivityItem[]>([]);
+    const [approvalActivities, setApprovalActivities] = useState<AdminActivityItem[]>([]);
     const [loadingData, setLoadingData] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
 
@@ -146,6 +185,23 @@ export default function AdminPage() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [initialized, loading, profile]);
+
+    useEffect(() => {
+        const tab = parseAdminTab(searchParams.get("tab"));
+        setActiveTab(tab);
+    }, [searchParams]);
+
+    const handleTabSelect = (tab: AdminTab) => {
+        setActiveTab(tab);
+        const params = new URLSearchParams(searchParams.toString());
+        if (tab === "registrations") {
+            params.delete("tab");
+        } else {
+            params.set("tab", tab);
+        }
+        const next = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+        router.replace(next);
+    };
 
     const loadData = async () => {
         setLoadingData(true);
@@ -170,6 +226,7 @@ export default function AdminPage() {
             setResources(resourcesData);
             setMentors(mentorsData);
             setMentorshipRequests(mentorshipRequestsData);
+            await loadRecentActivities();
         } catch (err) {
             log.error("Failed to load admin data:", err);
             toaster.error({ title: "Erro ao carregar dados." });
@@ -221,12 +278,40 @@ export default function AdminPage() {
     // --- Store Actions ---
     const handleStoreAction = async (storeId: string, status: StoreStatus, comment?: string) => {
         try {
+            const previousStore = stores.find((item) => item.id === storeId);
             await updateStoreStatus(storeId, status, comment);
             setStores((prev) =>
                 prev.map((s) => (s.id === storeId ? { ...s, status, adminComment: comment || s.adminComment } : s))
             );
+            const action = status === "approved"
+                ? "STORE_APPROVED"
+                : status === "rejected"
+                    ? "STORE_REJECTED"
+                    : status === "revision"
+                        ? "STORE_REVISION_REQUESTED"
+                        : "STORE_STATUS_UPDATED";
+
+            await log.audit({
+                action,
+                entityType: "store",
+                entityId: storeId,
+                metadata: {
+                    status,
+                    previousStatus: previousStore?.status || null,
+                    newStatus: status,
+                    reason: comment || null,
+                },
+                context: {
+                    userId: profile?.uid,
+                    userEmail: profile?.email,
+                    userRole: profile?.role,
+                    region: profile?.region,
+                },
+            });
+
             setCommentTarget(null);
             setAdminComment("");
+            await loadRecentActivities();
             toaster.success({ title: `Loja ${storeStatusLabels[status].toLowerCase()}.` });
         } catch (err) {
             log.error("Failed to update store status:", err);
@@ -237,12 +322,40 @@ export default function AdminPage() {
     // --- Course Actions ---
     const handleCourseAction = async (courseId: string, status: CourseStatus, comment?: string) => {
         try {
+            const previousCourse = courses.find((item) => item.id === courseId);
             await updateCourseStatus(courseId, status, comment);
             setCourses((prev) =>
                 prev.map((c) => (c.id === courseId ? { ...c, status, adminComment: comment || c.adminComment } : c))
             );
+            const action = status === "approved"
+                ? "COURSE_APPROVED"
+                : status === "rejected"
+                    ? "COURSE_REJECTED"
+                    : status === "revision"
+                        ? "COURSE_REVISION_REQUESTED"
+                        : "COURSE_STATUS_UPDATED";
+
+            await log.audit({
+                action,
+                entityType: "course",
+                entityId: courseId,
+                metadata: {
+                    status,
+                    previousStatus: previousCourse?.status || null,
+                    newStatus: status,
+                    reason: comment || null,
+                },
+                context: {
+                    userId: profile?.uid,
+                    userEmail: profile?.email,
+                    userRole: profile?.role,
+                    region: profile?.region,
+                },
+            });
+
             setCommentTarget(null);
             setAdminComment("");
+            await loadRecentActivities();
             toaster.success({ title: `Curso ${courseStatusLabels[status].toLowerCase()}.` });
         } catch (err) {
             log.error("Failed to update course status:", err);
@@ -421,6 +534,78 @@ export default function AdminPage() {
         }
     };
 
+    const loadRecentActivities = async () => {
+        try {
+            const snapshot = await getDocs(
+                query(collection(db, "audit_logs"), orderBy("timestamp", "desc"), limit(300))
+            );
+
+            const parsed = snapshot.docs.map((docSnap) => {
+                const data = docSnap.data() as AuditLogRaw;
+                const metadata = data.metadata || {};
+                return {
+                    id: docSnap.id,
+                    action: data.action || "UNKNOWN",
+                    entityType: data.entityType || "unknown",
+                    entityId: data.entityId || "",
+                    entityName: data.entityName || undefined,
+                    status: typeof metadata.status === "string" ? metadata.status : undefined,
+                    reason: typeof metadata.reason === "string" ? metadata.reason : undefined,
+                    fromStatus: typeof metadata.previousStatus === "string" ? metadata.previousStatus : undefined,
+                    toStatus: typeof metadata.newStatus === "string"
+                        ? metadata.newStatus
+                        : typeof metadata.status === "string"
+                            ? metadata.status
+                            : undefined,
+                    actor: data.context?.userEmail || data.context?.userId,
+                    source: data.context?.source,
+                    timestamp: data.timestamp?.toDate?.() || null,
+                    rawMetadata: metadata,
+                    rawContext: data.context,
+                } as AdminActivityItem;
+            });
+
+            const approvalActions = new Set([
+                "STORE_APPROVED",
+                "STORE_REJECTED",
+                "STORE_REVISION_REQUESTED",
+                "COURSE_APPROVED",
+                "COURSE_REJECTED",
+                "COURSE_REVISION_REQUESTED",
+                "STORE_STATUS_UPDATED",
+                "COURSE_STATUS_UPDATED",
+            ]);
+
+            const approvalItems = parsed
+                .filter((item) => approvalActions.has(item.action))
+                .map((item) => {
+                    if (item.status) return item;
+                    if (item.action.includes("APPROVED")) return { ...item, status: "approved" };
+                    if (item.action.includes("REJECTED")) return { ...item, status: "rejected" };
+                    if (item.action.includes("REVISION")) return { ...item, status: "revision" };
+                    return item;
+                });
+
+            const generalActions = new Set([
+                "STORE_CREATED",
+                "STORE_SUBMITTED",
+                "COURSE_CREATED",
+                "COURSE_SUBMITTED",
+                "USER_REGISTERED",
+                "EVENT_CREATED",
+                "RESOURCE_CREATED",
+                "MENTORSHIP_REQUESTED",
+            ]);
+
+            const generalItems = parsed.filter((item) => generalActions.has(item.action));
+
+            setApprovalActivities(approvalItems);
+            setRecentActivities(generalItems);
+        } catch (err) {
+            log.error("Failed to load recent activities:", err);
+        }
+    };
+
     if (loading || !initialized) {
         return (
             <Flex h="100vh" align="center" justify="center">
@@ -506,8 +691,12 @@ export default function AdminPage() {
         { key: "events", label: "Eventos", icon: LuCalendarDays, count: filteredEvents.length, pending: 0 },
         { key: "resources", label: "Recursos", icon: LuFileText, count: filteredResources.length, pending: 0 },
         { key: "mentorships", label: "Mentorias", icon: LuHandshake, count: filteredMentorshipRequests.length, pending: filteredMentorshipRequests.filter((request) => request.status === "pending").length },
+        { key: "recent_activity", label: "Atividade Recente", icon: LuHistory, count: recentActivities.length, pending: approvalActivities.filter((item) => item.status === "rejected" || item.status === "revision").length },
         { key: "users", label: "Usuários", icon: LuUsers, count: users.length, pending: 0 },
     ];
+
+    const navigationItems: AdminNavItem[] = tabs;
+    const notificationCount = tabs.reduce((acc, item) => acc + item.pending, 0);
 
     return (
         <Box pb="100px">
@@ -534,49 +723,6 @@ export default function AdminPage() {
             </Box>
 
             <Container maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
-                {/* Stats */}
-                <MotionBox
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    bg="bg.surface"
-                    borderRadius="xl"
-                    boxShadow="sm"
-                    p={4}
-                    mb={6}
-                >
-                    <Box overflowX="auto" pb={2}>
-                        <Flex gap={3} minW="max-content" pr={2}>
-                            {tabs.map((tab) => (
-                                <Flex
-                                    key={tab.key}
-                                    as="button"
-                                    direction="column"
-                                    align="center"
-                                    minW="140px"
-                                    p={4}
-                                    borderRadius="lg"
-                                    bg={activeTab === tab.key ? "brand.primary/10" : "transparent"}
-                                    border={activeTab === tab.key ? "2px solid" : "2px solid transparent"}
-                                    borderColor={activeTab === tab.key ? "brand.primary" : "transparent"}
-                                    cursor="pointer"
-                                    onClick={() => setActiveTab(tab.key)}
-                                    transition="all 0.15s"
-                                    _hover={{ bg: "bg.panel" }}
-                                >
-                                    <Icon as={tab.icon} boxSize="20px" color="fg.muted" mb={2} />
-                                    <Text fontWeight="800" fontSize="lg">{tab.count}</Text>
-                                    <Text fontSize="xs" color="fg.muted">{tab.label}</Text>
-                                    {tab.pending > 0 && (
-                                        <Badge colorPalette="yellow" p={1} borderRadius="xl" mt={1} fontSize="xs">
-                                            {tab.pending}
-                                        </Badge>
-                                    )}
-                                </Flex>
-                            ))}
-                        </Flex>
-                    </Box>
-                </MotionBox>
-
                 {/* Search */}
                 <Flex mb={4} gap={3} align="center">
                     <Box position="relative" flex="1">
@@ -644,7 +790,18 @@ export default function AdminPage() {
                         <Spinner size="xl" color="brand.primary" />
                     </Flex>
                 ) : (
-                    <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" overflow="hidden">
+                    <Flex align="start" gap={4} direction={{ base: "column", lg: "row" }}>
+                        <Box w={{ base: "full", lg: "290px" }} position={{ lg: "sticky" }} top={{ lg: "88px" }}>
+                            <AdminSecondaryNav
+                                title="Navegação do admin"
+                                items={navigationItems}
+                                activeKey={activeTab}
+                                notificationCount={notificationCount}
+                                onSelect={(key) => handleTabSelect(key as AdminTab)}
+                            />
+                        </Box>
+
+                        <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" overflow="hidden" flex="1" w="full">
 
                         {/* ===== REGISTRATIONS TAB ===== */}
                         {activeTab === "registrations" && (
@@ -720,6 +877,14 @@ export default function AdminPage() {
                             />
                         )}
 
+                        {/* ===== RECENT ACTIVITY TAB ===== */}
+                        {activeTab === "recent_activity" && (
+                            <AdminRecentActivityTab
+                                activities={recentActivities}
+                                approvalsAndRejections={approvalActivities}
+                            />
+                        )}
+
                         {/* ===== USERS TAB ===== */}
                         {activeTab === "users" && (
                             <AdminUsersTab
@@ -731,7 +896,8 @@ export default function AdminPage() {
                                 onLoadMoreUsers={loadMoreUsers}
                             />
                         )}
-                    </Box>
+                        </Box>
+                    </Flex>
                 )}
             </Container>
         </Box>
