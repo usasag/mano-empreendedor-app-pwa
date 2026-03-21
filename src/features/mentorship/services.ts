@@ -11,6 +11,7 @@ import {
     serverTimestamp,
     addDoc,
     QueryConstraint,
+    limit,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types/mentorship";
@@ -77,6 +78,28 @@ export const listMentors = async (
     const q = query(collection(db, MENTORS_COLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => doc.data() as MentorProfile);
+};
+
+export const listAllMentors = async (limitCount: number = 200): Promise<MentorProfile[]> => {
+    const q = query(
+        collection(db, MENTORS_COLLECTION),
+        orderBy("createdAt", "desc"),
+        limit(limitCount)
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((docSnap) => ({
+        ...(docSnap.data() as MentorProfile),
+        id: (docSnap.data() as MentorProfile).id || docSnap.id,
+        userId: (docSnap.data() as MentorProfile).userId || docSnap.id,
+    }));
+};
+
+export const toggleMentorActive = async (userId: string, isActive: boolean): Promise<void> => {
+    const docRef = doc(db, MENTORS_COLLECTION, userId);
+    await updateDoc(docRef, {
+        isActive,
+        updatedAt: serverTimestamp(),
+    });
 };
 
 // --- Request Services ---
@@ -151,5 +174,18 @@ export const getMentorshipRequestsForMentee = async (menteeId: string): Promise<
     return querySnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
+    })) as MentorshipRequest[];
+};
+
+export const listAllMentorshipRequests = async (limitCount: number = 300): Promise<MentorshipRequest[]> => {
+    const q = query(
+        collection(db, REQUESTS_COLLECTION),
+        orderBy("createdAt", "desc"),
+        limit(limitCount)
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
     })) as MentorshipRequest[];
 };

@@ -10,11 +10,8 @@ import {
     Icon,
     Badge,
     Spinner,
-    SimpleGrid,
-    Separator,
     Input,
     Textarea,
-    Image,
 } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
@@ -22,15 +19,14 @@ import {
     LuStore,
     LuBookOpen,
     LuUsers,
-    LuCheck,
-    LuX,
     LuSearch,
     LuEye,
     LuMessageCircle,
     LuClock,
-    LuPhone,
-    LuMail,
-    LuUser,
+    LuLifeBuoy,
+    LuCalendarDays,
+    LuFileText,
+    LuHandshake,
 } from "react-icons/lu";
 import { useRequireRole } from "@/features/auth/hooks";
 import {
@@ -40,6 +36,19 @@ import {
     updateProductStatus,
 } from "@/features/marketplace/services";
 import { listAllCourses, updateCourseStatus } from "@/features/learn/services";
+import {
+    listTicketsForAdmin,
+    updateTicketStatus,
+    addTicketMessage,
+} from "@/features/tickets/services";
+import { listEvents, createEvent, updateEvent, deleteEvent, getEventRegistrations } from "@/features/events/services";
+import { listResources, createResource, updateResource, deleteResource } from "@/features/resources/services";
+import {
+    listAllMentors,
+    listAllMentorshipRequests,
+    toggleMentorActive,
+    updateMentorshipRequestStatus,
+} from "@/features/mentorship/services";
 import { collection, getDocs, query, orderBy, limit, doc, updateDoc, startAfter, QueryDocumentSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
@@ -47,18 +56,30 @@ import type { Store, Product } from "@/types/store";
 import type { StoreStatus } from "@/types/store";
 import type { Course, CourseStatus } from "@/types/course";
 import type { UserProfile } from "@/types/user";
-import Link from "next/link";
+import type { SupportTicket, TicketStatus } from "@/types/ticket";
+import type { Event } from "@/types/event";
+import type { Resource } from "@/types/resource";
+import type { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types/mentorship";
 import { createLogger } from "@/lib/logger";
 import { useColorMode } from "@/components/ui/color-mode";
 import { IconType } from "react-icons/lib";
-import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { AdminRegistrationsTab } from "./components/AdminRegistrationsTab";
+import { AdminReviewsTab } from "./components/AdminReviewsTab";
+import { AdminProductsTab } from "./components/AdminProductsTab";
+import { AdminUsersTab } from "./components/AdminUsersTab";
+import { AdminStoresTab } from "./components/AdminStoresTab";
+import { AdminCoursesTab } from "./components/AdminCoursesTab";
+import { AdminTicketsTab } from "./components/AdminTicketsTab";
+import { AdminEventsTab } from "./components/AdminEventsTab";
+import { AdminResourcesTab } from "./components/AdminResourcesTab";
+import { AdminMentorshipsTab } from "./components/AdminMentorshipsTab";
 
 const log = createLogger("admin");
 
 const MotionBox = motion.create(Box);
 
 const storeStatusLabels: Record<StoreStatus, string> = {
-    pending_registration: "Aguardando Aprovacao",
+    pending_registration: "Aguardando aprovação",
     draft: "Rascunho",
     pending_review: "Em Revisão",
     approved: "Aprovado",
@@ -67,7 +88,7 @@ const storeStatusLabels: Record<StoreStatus, string> = {
 };
 
 const courseStatusLabels: Record<CourseStatus, string> = {
-    pending_registration: "Aguardando Aprovacao",
+    pending_registration: "Aguardando aprovação",
     draft: "Rascunho",
     pending_review: "Em Revisão",
     approved: "Aprovado",
@@ -81,13 +102,17 @@ const productStatusLabels: Record<string, string> = {
     rejected: "Rejeitado",
 };
 
-const productStatusColors: Record<string, string> = {
-    pending: "yellow",
-    approved: "green",
-    rejected: "red",
-};
-
-type AdminTab = "registrations" | "reviews" | "products" | "users";
+type AdminTab =
+    | "registrations"
+    | "reviews"
+    | "stores"
+    | "courses"
+    | "products"
+    | "tickets"
+    | "events"
+    | "resources"
+    | "mentorships"
+    | "users";
 
 export default function AdminPage() {
     const { loading, initialized, profile } = useRequireRole(["administrador"]);
@@ -97,6 +122,11 @@ export default function AdminPage() {
     const [courses, setCourses] = useState<Course[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
     const [users, setUsers] = useState<UserProfile[]>([]);
+    const [tickets, setTickets] = useState<SupportTicket[]>([]);
+    const [events, setEvents] = useState<Event[]>([]);
+    const [resources, setResources] = useState<Resource[]>([]);
+    const [mentors, setMentors] = useState<MentorProfile[]>([]);
+    const [mentorshipRequests, setMentorshipRequests] = useState<MentorshipRequest[]>([]);
     const [loadingData, setLoadingData] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
 
@@ -120,16 +150,26 @@ export default function AdminPage() {
     const loadData = async () => {
         setLoadingData(true);
         try {
-            const [storesData, coursesData, productsData, usersData] = await Promise.all([
+            const [storesData, coursesData, productsData, usersData, ticketsData, eventsData, resourcesData, mentorsData, mentorshipRequestsData] = await Promise.all([
                 listAllStores(100),
                 listAllCourses(100),
                 listAllProductsAdmin(100),
                 loadAllUsers(),
+                listTicketsForAdmin(),
+                listEvents(),
+                listResources(),
+                listAllMentors(200),
+                listAllMentorshipRequests(300),
             ]);
             setStores(storesData);
             setCourses(coursesData);
             setProducts(productsData);
             setUsers(usersData);
+            setTickets(ticketsData);
+            setEvents(eventsData);
+            setResources(resourcesData);
+            setMentors(mentorsData);
+            setMentorshipRequests(mentorshipRequestsData);
         } catch (err) {
             log.error("Failed to load admin data:", err);
             toaster.error({ title: "Erro ao carregar dados." });
@@ -232,10 +272,152 @@ export default function AdminPage() {
             setUsers((prev) =>
                 prev.map((u) => (u.uid === uid ? { ...u, role: role as UserProfile["role"] } : u))
             );
-            toaster.success({ title: `Papel do usuario atualizado para ${role}.` });
+            toaster.success({ title: `Papel do usuário atualizado para ${role}.` });
         } catch (err) {
             log.error("Failed to update user role:", err);
-            toaster.error({ title: "Erro ao atualizar papel do usuario." });
+            toaster.error({ title: "Erro ao atualizar papel do usuário." });
+        }
+    };
+
+    // --- Ticket Actions ---
+    const handleTicketStatus = async (ticketId: string, status: TicketStatus) => {
+        try {
+            await updateTicketStatus(ticketId, status, {
+                uid: profile?.uid || "admin",
+                displayName: profile?.displayName || "Administração",
+            });
+            setTickets((prev) => prev.map((ticket) => (ticket.id === ticketId ? { ...ticket, status } : ticket)));
+            toaster.success({ title: "Status do ticket atualizado." });
+        } catch (err) {
+            log.error("Failed to update ticket status:", err);
+            toaster.error({ title: "Erro ao atualizar ticket." });
+        }
+    };
+
+    const handleTicketReply = async (ticketId: string, message: string) => {
+        try {
+            await addTicketMessage({
+                ticketId,
+                authorId: profile?.uid || "admin",
+                authorName: profile?.displayName || "Administração",
+                authorType: "administracao",
+                message,
+            });
+            const ticketsData = await listTicketsForAdmin();
+            setTickets(ticketsData);
+            toaster.success({ title: "Resposta enviada com sucesso." });
+        } catch (err) {
+            log.error("Failed to reply ticket:", err);
+            toaster.error({ title: "Erro ao enviar resposta do ticket." });
+        }
+    };
+
+    // --- Events Actions ---
+    const handleCreateEvent = async (data: Omit<Event, "id" | "createdAt" | "updatedAt">) => {
+        try {
+            await createEvent(data);
+            setEvents(await listEvents());
+            toaster.success({ title: "Evento criado com sucesso." });
+        } catch (err) {
+            log.error("Failed to create event:", err);
+            toaster.error({ title: "Erro ao criar evento." });
+        }
+    };
+
+    const handleUpdateEvent = async (eventId: string, data: Partial<Event>) => {
+        try {
+            await updateEvent(eventId, data);
+            setEvents(await listEvents());
+            toaster.success({ title: "Evento atualizado com sucesso." });
+        } catch (err) {
+            log.error("Failed to update event:", err);
+            toaster.error({ title: "Erro ao atualizar evento." });
+        }
+    };
+
+    const handleDeleteEvent = async (eventId: string) => {
+        try {
+            await deleteEvent(eventId);
+            setEvents((prev) => prev.filter((event) => event.id !== eventId));
+            toaster.success({ title: "Evento excluído com sucesso." });
+        } catch (err) {
+            log.error("Failed to delete event:", err);
+            toaster.error({ title: "Erro ao excluir evento." });
+        }
+    };
+
+    const handleFetchEventRegistrations = async (eventId: string): Promise<number> => {
+        try {
+            const registrations = await getEventRegistrations(eventId);
+            return registrations.length;
+        } catch (err) {
+            log.error("Failed to fetch event registrations:", err);
+            toaster.error({ title: "Erro ao carregar inscritos do evento." });
+            return 0;
+        }
+    };
+
+    // --- Resource Actions ---
+    const handleCreateResource = async (data: Omit<Resource, "id" | "createdAt" | "updatedAt">) => {
+        try {
+            await createResource(data);
+            setResources(await listResources());
+            toaster.success({ title: "Recurso criado com sucesso." });
+        } catch (err) {
+            log.error("Failed to create resource:", err);
+            toaster.error({ title: "Erro ao criar recurso." });
+        }
+    };
+
+    const handleUpdateResource = async (resourceId: string, data: Partial<Resource>) => {
+        try {
+            await updateResource(resourceId, data);
+            setResources(await listResources());
+            toaster.success({ title: "Recurso atualizado com sucesso." });
+        } catch (err) {
+            log.error("Failed to update resource:", err);
+            toaster.error({ title: "Erro ao atualizar recurso." });
+        }
+    };
+
+    const handleDeleteResource = async (resourceId: string) => {
+        try {
+            await deleteResource(resourceId);
+            setResources((prev) => prev.filter((resource) => resource.id !== resourceId));
+            toaster.success({ title: "Recurso excluído com sucesso." });
+        } catch (err) {
+            log.error("Failed to delete resource:", err);
+            toaster.error({ title: "Erro ao excluir recurso." });
+        }
+    };
+
+    // --- Mentorship Actions ---
+    const handleToggleMentorActive = async (userId: string, isActive: boolean) => {
+        try {
+            await toggleMentorActive(userId, isActive);
+            setMentors((prev) => prev.map((mentor) => {
+                if ((mentor.userId || mentor.id) !== userId) {
+                    return mentor;
+                }
+                return { ...mentor, isActive };
+            }));
+            toaster.success({ title: `Mentor ${isActive ? "ativado" : "desativado"} com sucesso.` });
+        } catch (err) {
+            log.error("Failed to toggle mentor status:", err);
+            toaster.error({ title: "Erro ao atualizar status do mentor." });
+        }
+    };
+
+    const handleMentorshipRequestStatus = async (requestId: string, status: MentorshipStatus) => {
+        try {
+            await updateMentorshipRequestStatus(requestId, status);
+            setMentorshipRequests((prev) => prev.map((request) => (
+                request.id === requestId ? { ...request, status } : request
+            )));
+            toaster.success({ title: "Status da solicitação atualizado." });
+        } catch (err) {
+            log.error("Failed to update mentorship request:", err);
+            toaster.error({ title: "Erro ao atualizar solicitação de mentoria." });
         }
     };
 
@@ -275,6 +457,39 @@ export default function AdminPage() {
     const filteredProducts = products.filter((p) =>
         p.title.toLowerCase().includes(search)
     );
+    const filteredStores = stores.filter((store) =>
+        store.name.toLowerCase().includes(search) ||
+        (store.owner?.displayName || "").toLowerCase().includes(search) ||
+        (store.region || "").toLowerCase().includes(search)
+    );
+    const filteredCourses = courses.filter((course) =>
+        course.title.toLowerCase().includes(search) ||
+        (course.owner?.displayName || "").toLowerCase().includes(search) ||
+        (course.level || "").toLowerCase().includes(search)
+    );
+    const filteredTickets = tickets.filter((ticket) =>
+        ticket.title.toLowerCase().includes(search) ||
+        ticket.requesterName.toLowerCase().includes(search) ||
+        ticket.requesterEmail.toLowerCase().includes(search)
+    );
+    const filteredEvents = events.filter((event) =>
+        event.title.toLowerCase().includes(search) ||
+        event.location.toLowerCase().includes(search) ||
+        event.category.toLowerCase().includes(search)
+    );
+    const filteredResources = resources.filter((resource) =>
+        resource.title.toLowerCase().includes(search) ||
+        resource.category.toLowerCase().includes(search)
+    );
+    const filteredMentors = mentors.filter((mentor) =>
+        mentor.displayName.toLowerCase().includes(search) ||
+        mentor.expertise.some((item) => item.toLowerCase().includes(search))
+    );
+    const filteredMentorshipRequests = mentorshipRequests.filter((request) =>
+        (request.mentorName || "").toLowerCase().includes(search) ||
+        (request.menteeName || "").toLowerCase().includes(search) ||
+        request.message.toLowerCase().includes(search)
+    );
     const filteredUsers = users.filter(
         (u) =>
             u.displayName?.toLowerCase().includes(search) ||
@@ -282,61 +497,17 @@ export default function AdminPage() {
     );
 
     const tabs: { key: AdminTab; label: string; icon: IconType; count: number; pending: number }[] = [
-        { key: "registrations", label: "Solicitacoes", icon: LuClock, count: registrations.length, pending: registrations.length },
-        { key: "reviews", label: "Revisoes", icon: LuEye, count: reviews.length, pending: reviews.length },
-        { key: "products", label: "Produtos", icon: LuStore, count: products.length, pending: 0 },
+        { key: "registrations", label: "Solicitações", icon: LuClock, count: registrations.length, pending: registrations.length },
+        { key: "reviews", label: "Revisões", icon: LuEye, count: reviews.length, pending: reviews.length },
+        { key: "stores", label: "Lojas", icon: LuStore, count: filteredStores.length, pending: 0 },
+        { key: "courses", label: "Cursos", icon: LuBookOpen, count: filteredCourses.length, pending: 0 },
+        { key: "products", label: "Produtos", icon: LuStore, count: filteredProducts.length, pending: 0 },
+        { key: "tickets", label: "Tickets", icon: LuLifeBuoy, count: filteredTickets.length, pending: filteredTickets.filter((ticket) => ticket.status === "aberto" || ticket.status === "em_analise").length },
+        { key: "events", label: "Eventos", icon: LuCalendarDays, count: filteredEvents.length, pending: 0 },
+        { key: "resources", label: "Recursos", icon: LuFileText, count: filteredResources.length, pending: 0 },
+        { key: "mentorships", label: "Mentorias", icon: LuHandshake, count: filteredMentorshipRequests.length, pending: filteredMentorshipRequests.filter((request) => request.status === "pending").length },
         { key: "users", label: "Usuários", icon: LuUsers, count: users.length, pending: 0 },
     ];
-
-    // --- Owner Info Component ---
-    const OwnerInfo = ({ owner }: { owner?: { displayName?: string; email?: string; phone?: string; photoURL?: string } }) => (
-        <Flex
-            bg="bg.panel"
-            p={3}
-            borderRadius="lg"
-            gap={3}
-            align="center"
-            border="1px solid"
-            borderColor="border.default"
-        >
-            {owner?.photoURL ? (
-                <Image
-                    src={owner.photoURL}
-                    alt={owner.displayName || ""}
-                    boxSize="40px"
-                    borderRadius="full"
-                    objectFit="cover"
-                />
-            ) : (
-                <Flex
-                    boxSize="40px"
-                    borderRadius="full"
-                    bg="bg.panel"
-                    align="center"
-                    justify="center"
-                >
-                    <Icon as={LuUser} color="fg.muted" boxSize="20px" />
-                </Flex>
-            )}
-            <Box flex="1">
-                <Text fontSize="sm" fontWeight="600">{owner?.displayName || "Sem nome"}</Text>
-                <Flex gap={3} flexWrap="wrap">
-                    {owner?.email && (
-                        <Flex align="center" gap={1}>
-                            <Icon as={LuMail} boxSize="12px" color="fg.muted" />
-                            <Text fontSize="xs" color="fg.muted">{owner.email}</Text>
-                        </Flex>
-                    )}
-                    {owner?.phone && (
-                        <Flex align="center" gap={1}>
-                            <Icon as={LuPhone} boxSize="12px" color="fg.muted" />
-                            <Text fontSize="xs" color="fg.muted">{owner.phone}</Text>
-                        </Flex>
-                    )}
-                </Flex>
-            </Box>
-        </Flex>
-    );
 
     return (
         <Box pb="100px">
@@ -357,7 +528,7 @@ export default function AdminPage() {
                         </Text>
                     </Flex>
                     <Text fontSize="sm" opacity={0.85}>
-                        Gerencie solicitações, revisões, produtos e usuários da plataforma.
+                        Gerencie aprovações, conteúdo, suporte e comunidade da plataforma.
                     </Text>
                 </Container>
             </Box>
@@ -373,34 +544,37 @@ export default function AdminPage() {
                     p={4}
                     mb={6}
                 >
-                    <SimpleGrid columns={{ base: 2, md: 4 }} gap={4}>
-                        {tabs.map((tab) => (
-                            <Flex
-                                key={tab.key}
-                                as="button"
-                                direction="column"
-                                align="center"
-                                p={4}
-                                borderRadius="lg"
-                                bg={activeTab === tab.key ? "brand.primary/10" : "transparent"}
-                                border={activeTab === tab.key ? "2px solid" : "2px solid transparent"}
-                                borderColor={activeTab === tab.key ? "brand.primary" : "transparent"}
-                                cursor="pointer"
-                                onClick={() => setActiveTab(tab.key)}
-                                transition="all 0.15s"
-                                _hover={{ bg: "bg.panel" }}
-                            >
-                                <Icon as={tab.icon} boxSize="24px" color="fg.muted" mb={2} />
-                                <Text fontWeight="800" fontSize="xl">{tab.count}</Text>
-                                <Text fontSize="xs" color="fg.muted">{tab.label}</Text>
-                                {tab.pending > 0 && (
-                                    <Badge colorPalette="yellow" padding={2} borderRadius="xl" mt={1} fontSize="xs">
-                                        {tab.pending} {tab.pending === 1 ? "pendente" : "pendentes"}
-                                    </Badge>
-                                )}
-                            </Flex>
-                        ))}
-                    </SimpleGrid>
+                    <Box overflowX="auto" pb={2}>
+                        <Flex gap={3} minW="max-content" pr={2}>
+                            {tabs.map((tab) => (
+                                <Flex
+                                    key={tab.key}
+                                    as="button"
+                                    direction="column"
+                                    align="center"
+                                    minW="140px"
+                                    p={4}
+                                    borderRadius="lg"
+                                    bg={activeTab === tab.key ? "brand.primary/10" : "transparent"}
+                                    border={activeTab === tab.key ? "2px solid" : "2px solid transparent"}
+                                    borderColor={activeTab === tab.key ? "brand.primary" : "transparent"}
+                                    cursor="pointer"
+                                    onClick={() => setActiveTab(tab.key)}
+                                    transition="all 0.15s"
+                                    _hover={{ bg: "bg.panel" }}
+                                >
+                                    <Icon as={tab.icon} boxSize="20px" color="fg.muted" mb={2} />
+                                    <Text fontWeight="800" fontSize="lg">{tab.count}</Text>
+                                    <Text fontSize="xs" color="fg.muted">{tab.label}</Text>
+                                    {tab.pending > 0 && (
+                                        <Badge colorPalette="yellow" p={1} borderRadius="xl" mt={1} fontSize="xs">
+                                            {tab.pending}
+                                        </Badge>
+                                    )}
+                                </Flex>
+                            ))}
+                        </Flex>
+                    </Box>
                 </MotionBox>
 
                 {/* Search */}
@@ -416,7 +590,7 @@ export default function AdminPage() {
                             bg="bg.surface"
                         />
                     </Box>
-                    <Button variant="outline" size="sm" padding={4} borderRadius="xl" onClick={loadData} loading={loadingData}>
+                    <Button variant="outline" size="sm" px={4} borderRadius="xl" onClick={loadData} loading={loadingData}>
                         Atualizar
                     </Button>
                 </Flex>
@@ -472,347 +646,90 @@ export default function AdminPage() {
                 ) : (
                     <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" overflow="hidden">
 
-                        {/* ===== REGISTRATIONS TAB (Stage 1) ===== */}
+                        {/* ===== REGISTRATIONS TAB ===== */}
                         {activeTab === "registrations" && (
-                            <Box>
-                                <Box px={5} py={4} bg="blue.50" borderBottom="1px solid" borderColor="blue.100">
-                                    <Flex align="center" gap={2}>
-                                        <Icon as={LuClock} color="blue.600" />
-                                        <Text fontWeight="700" color="blue.800">
-                                            Solicitacoes de Registro ({registrations.length})
-                                        </Text>
-                                    </Flex>
-                                    <Text fontSize="xs" color="blue.600" mt={1}>
-                                        Novas solicitacoes de lojas e cursos aguardando aprovacao inicial.
-                                    </Text>
-                                </Box>
-                                {registrations.length === 0 ? (
-                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma solicitação pendente.</Text>
-                                ) : (
-                                    registrations.map((item, idx) => {
-                                        const isStore = item._type === "store";
-                                        const name = isStore ? (item as Store).name : (item as Course).title;
-                                        const goal = isStore ? (item as Store).goal : (item as Course).goal;
-                                        const categories = isStore ? (item as Store).categories : (item as Course).categories;
-                                        const ownerRef = isStore ? (item as Store).owner : (item as Course).owner;
-                                        const id = isStore ? (item as Store).id : (item as Course).id;
-
-                                        return (
-                                            <Box key={id}>
-                                                <Box px={5} py={4}>
-                                                    <Flex align="center" gap={2} mb={3}>
-                                                        <Icon as={isStore ? LuStore : LuBookOpen} boxSize="18px" color={isStore ? "brand.primary" : "purple.500"} />
-                                                        <Text fontWeight="700" fontSize="sm">{name}</Text>
-                                                        <Badge padding={1} borderRadius="xl" colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
-                                                            {isStore ? "Loja" : "Curso"}
-                                                        </Badge>
-                                                    </Flex>
-
-                                                    {/* Owner Info */}
-                                                    <OwnerInfo owner={ownerRef} />
-
-                                                    {/* Registration details */}
-                                                    <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
-                                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Objetivo:</Text>
-                                                        <Text fontSize="sm" mb={2}>{goal || "Não informado"}</Text>
-                                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Categorias:</Text>
-                                                        <Flex gap={1} flexWrap="wrap">
-                                                            {categories?.map((cat) => (
-                                                                <Badge key={cat} fontSize="xs" padding={2} borderRadius="xl" colorPalette="gray">{cat}</Badge>
-                                                            ))}
-                                                        </Flex>
-                                                    </Box>
-
-                                                    {/* Actions */}
-                                                    <Flex gap={2} mt={3}>
-                                                        <Button
-                                                            size="sm"
-                                                            bg="green.500"
-                                                            color="white"
-                                                            padding={2}
-                                                            borderRadius="xl"
-                                                            _hover={{ bg: "green.600" }}
-                                                            onClick={() => {
-                                                                if (isStore) {
-                                                                    handleStoreAction(id, "draft");
-                                                                } else {
-                                                                    handleCourseAction(id, "draft");
-                                                                }
-                                                            }}
-                                                        >
-                                                            <Icon as={LuCheck} mr={2} /> Aprovar para Rascunho
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            bg="red.500"
-                                                            color="white"
-                                                            borderRadius="xl"
-                                                            padding={2}
-                                                            _hover={{ bg: "red.600" }}
-                                                            onClick={() => {
-                                                                if (isStore) {
-                                                                    handleStoreAction(id, "rejected");
-                                                                } else {
-                                                                    handleCourseAction(id, "rejected");
-                                                                }
-                                                            }}
-                                                        >
-                                                            <Icon as={LuX} mr={2} /> Rejeitar
-                                                        </Button>
-                                                    </Flex>
-                                                </Box>
-                                                {idx < registrations.length - 1 && <Separator />}
-                                            </Box>
-                                        );
-                                    })
-                                )}
-                            </Box>
+                            <AdminRegistrationsTab
+                                registrations={registrations}
+                                onStoreAction={handleStoreAction}
+                                onCourseAction={handleCourseAction}
+                            />
                         )}
 
-                        {/* ===== REVIEWS TAB (Stage 2) ===== */}
+                        {/* ===== REVIEWS TAB ===== */}
                         {activeTab === "reviews" && (
-                            <Box>
-                                <Box px={5} py={4} bg="yellow.50" borderBottom="1px solid" borderColor="yellow.100">
-                                    <Flex align="center" gap={2}>
-                                        <Icon as={LuEye} color="yellow.700" />
-                                        <Text fontWeight="700" color="yellow.800">
-                                            Revisão Final ({reviews.length})
-                                        </Text>
-                                    </Flex>
-                                    <Text fontSize="xs" color="yellow.600" mt={1}>
-                                        Lojas e cursos preenchidos aguardando aprovacao final.
-                                    </Text>
-                                </Box>
-                                {reviews.length === 0 ? (
-                                    <Text p={8} textAlign="center" color="fg.muted">Nenhuma revisão pendente.</Text>
-                                ) : (
-                                    reviews.map((item, idx) => {
-                                        const isStore = item._type === "store";
-                                        const store = isStore ? (item as Store) : null;
-                                        const course = !isStore ? (item as Course) : null;
-                                        const name = store ? store.name : course!.title;
-                                        const id = store ? store.id : course!.id;
+                            <AdminReviewsTab
+                                reviews={reviews}
+                                onStoreAction={handleStoreAction}
+                                onCourseAction={handleCourseAction}
+                                onRequestRevision={setCommentTarget}
+                            />
+                        )}
 
-                                        return (
-                                            <Box key={id}>
-                                                <Box px={5} py={4}>
-                                                    <Flex align="center" gap={2} mb={3}>
-                                                        <Icon as={isStore ? LuStore : LuBookOpen} boxSize="18px" color={isStore ? "brand.primary" : "purple.500"} />
-                                                        <Text fontWeight="700" fontSize="sm">{name}</Text>
-                                                        <Badge p={1} colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
-                                                            {isStore ? "Loja" : "Curso"}
-                                                        </Badge>
-                                                    </Flex>
+                        {/* ===== STORES TAB ===== */}
+                        {activeTab === "stores" && (
+                            <AdminStoresTab stores={filteredStores} onStoreAction={handleStoreAction} />
+                        )}
 
-                                                    {/* Owner Info */}
-                                                    <OwnerInfo owner={store?.owner || course?.owner} />
-
-                                                    {/* Content summary */}
-                                                    <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
-                                                        {store && (
-                                                            <>
-                                                                <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Descricao:</strong> {store.description || "Não preenchida"}
-                                                                </Text>
-                                                                <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Região:</strong> {store.region || "Não informada"} | <strong>WhatsApp:</strong> {store.whatsappPhone || "Não informado"}
-                                                                </Text>
-                                                                <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Categorias:</strong> {store.categories?.join(", ") || "Nenhuma"}
-                                                                </Text>
-                                                            </>
-                                                        )}
-                                                        {course && (
-                                                            <>
-                                                                <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Descricao:</strong> {course.description || "Não preenchida"}
-                                                                </Text>
-                                                                <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Nivel:</strong> {course.level} | <strong>Modulos:</strong> {course.modules?.length || 0} | <strong>Alunos:</strong> {course.enrollmentCount || 0}
-                                                                </Text>
-                                                                <Text fontSize="xs" color="fg.muted">
-                                                                    <strong>Categorias:</strong> {course.categories?.join(", ") || "Nenhuma"}
-                                                                </Text>
-                                                            </>
-                                                        )}
-                                                    </Box>
-
-                                                    {/* Actions */}
-                                                    <Flex gap={2} mt={3} flexWrap="wrap">
-                                                        {isStore && (
-                                                            <Link href={`/marketplace/${id}`}>
-                                                                <Button size="sm" variant="outline">
-                                                                    <Icon as={LuEye} mr={2} /> Ver Loja
-                                                                </Button>
-                                                            </Link>
-                                                        )}
-                                                        {!isStore && (
-                                                            <Link href={`/learn/${id}`}>
-                                                                <Button size="sm" variant="outline">
-                                                                    <Icon as={LuEye} mr={2} /> Ver Curso
-                                                                </Button>
-                                                            </Link>
-                                                        )}
-                                                        <Button
-                                                            size="sm"
-                                                            bg="green.500"
-                                                            color="white"
-                                                            _hover={{ bg: "green.600" }}
-                                                            onClick={() => {
-                                                                if (isStore) {
-                                                                    handleStoreAction(id, "approved");
-                                                                } else {
-                                                                    handleCourseAction(id, "approved");
-                                                                }
-                                                            }}
-                                                        >
-                                                            <Icon as={LuCheck} mr={2} /> Aprovar
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            bg="orange.500"
-                                                            color="white"
-                                                            _hover={{ bg: "orange.600" }}
-                                                            onClick={() => setCommentTarget({ id, type: isStore ? "store" : "course" })}
-                                                        >
-                                                            <Icon as={LuMessageCircle} mr={2} /> Solicitar Revisão
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            bg="red.500"
-                                                            color="white"
-                                                            padding={2}
-                                                            _hover={{ bg: "red.600" }}
-                                                            onClick={() => {
-                                                                if (isStore) {
-                                                                    handleStoreAction(id, "rejected");
-                                                                } else {
-                                                                    handleCourseAction(id, "rejected");
-                                                                }
-                                                            }}
-                                                        >
-                                                            <Icon as={LuX} mr={2} /> Rejeitar
-                                                        </Button>
-                                                    </Flex>
-                                                </Box>
-                                                {idx < reviews.length - 1 && <Separator />}
-                                            </Box>
-                                        );
-                                    })
-                                )}
-                            </Box>
+                        {/* ===== COURSES TAB ===== */}
+                        {activeTab === "courses" && (
+                            <AdminCoursesTab courses={filteredCourses} onCourseAction={handleCourseAction} />
                         )}
 
                         {/* ===== PRODUCTS TAB ===== */}
                         {activeTab === "products" && (
-                            <Box>
-                                <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
-                                    <Text fontWeight="700">Produtos ({filteredProducts.length})</Text>
-                                </Box>
-                                {filteredProducts.length === 0 ? (
-                                    <Text p={8} textAlign="center" color="fg.muted">Nenhum produto encontrado.</Text>
-                                ) : (
-                                    filteredProducts.map((product, idx) => (
-                                        <Box key={product.id}>
-                                            <Flex px={5} py={4} align="center" gap={4} flexWrap="wrap">
-                                                <Box flex="1" minW="200px">
-                                                    <Flex align="center" gap={2}>
-                                                        <Text fontWeight="600" fontSize="sm">{product.title}</Text>
-                                                        <Badge p={1} colorPalette={productStatusColors[product.status]} fontSize="xs">
-                                                            {productStatusLabels[product.status]}
-                                                        </Badge>
-                                                    </Flex>
-                                                    <Text fontSize="xs" color="fg.muted">
-                                                        Loja: {product.storeName} | R$ {product.price?.toFixed(2)}
-                                                    </Text>
-                                                </Box>
-                                                <Flex gap={2}>
-                                                    {product.status !== "approved" && (
-                                                        <Button
-                                                            size="xs"
-                                                            bg="green.500"
-                                                            color="white"
-                                                            _hover={{ bg: "green.600" }}
-                                                            onClick={() => handleProductStatus(product.storeId, product.id, "approved")}
-                                                        >
-                                                            <Icon as={LuCheck} mr={2} /> Aprovar
-                                                        </Button>
-                                                    )}
-                                                    {product.status !== "rejected" && (
-                                                        <Button
-                                                            size="xs"
-                                                            bg="red.500"
-                                                            padding={2}
-                                                            color="white"
-                                                            _hover={{ bg: "red.600" }}
-                                                            onClick={() => handleProductStatus(product.storeId, product.id, "rejected")}
-                                                        >
-                                                            <Icon as={LuX} mr={2} /> Rejeitar
-                                                        </Button>
-                                                    )}
-                                                </Flex>
-                                            </Flex>
-                                            {idx < filteredProducts.length - 1 && <Separator />}
-                                        </Box>
-                                    ))
-                                )}
-                            </Box>
+                            <AdminProductsTab products={filteredProducts} onProductStatus={handleProductStatus} />
+                        )}
+
+                        {/* ===== TICKETS TAB ===== */}
+                        {activeTab === "tickets" && (
+                            <AdminTicketsTab
+                                tickets={filteredTickets}
+                                onUpdateStatus={handleTicketStatus}
+                                onReply={handleTicketReply}
+                            />
+                        )}
+
+                        {/* ===== EVENTS TAB ===== */}
+                        {activeTab === "events" && (
+                            <AdminEventsTab
+                                events={filteredEvents}
+                                onCreate={handleCreateEvent}
+                                onUpdate={handleUpdateEvent}
+                                onDelete={handleDeleteEvent}
+                                onFetchRegistrations={handleFetchEventRegistrations}
+                            />
+                        )}
+
+                        {/* ===== RESOURCES TAB ===== */}
+                        {activeTab === "resources" && (
+                            <AdminResourcesTab
+                                resources={filteredResources}
+                                onCreate={handleCreateResource}
+                                onUpdate={handleUpdateResource}
+                                onDelete={handleDeleteResource}
+                            />
+                        )}
+
+                        {/* ===== MENTORSHIPS TAB ===== */}
+                        {activeTab === "mentorships" && (
+                            <AdminMentorshipsTab
+                                mentors={filteredMentors}
+                                requests={filteredMentorshipRequests}
+                                onToggleMentorActive={handleToggleMentorActive}
+                                onUpdateRequestStatus={handleMentorshipRequestStatus}
+                            />
                         )}
 
                         {/* ===== USERS TAB ===== */}
                         {activeTab === "users" && (
-                            <Box>
-                                <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
-                                    <Text fontWeight="700">Usuários ({filteredUsers.length})</Text>
-                                </Box>
-                                {filteredUsers.length === 0 ? (
-                                    <Text p={8} textAlign="center" color="fg.muted">Nenhum usuario encontrado.</Text>
-                                ) : (
-                                    filteredUsers.map((u, idx) => (
-                                        <Box key={u.uid}>
-                                            <Flex px={5} py={4} align="center" gap={4} flexWrap="wrap">
-                                                <Box flex="1" minW="200px">
-                                                    <Text fontWeight="600" fontSize="sm">{u.displayName || "Sem nome"}</Text>
-                                                    <Text fontSize="xs" color="fg.muted">
-                                                        {u.email} | {u.region || "Sem região"}
-                                                    </Text>
-                                                </Box>
-                                                <Flex gap={2} align="center">
-                                                    <Badge p={1} colorPalette="blue" fontSize="xs" textTransform="capitalize">
-                                                        {u.role}
-                                                    </Badge>
-                                                    <NativeSelectRoot size="sm" minW="160px">
-                                                    <NativeSelectField
-                                                        value={u.role}
-                                                        onChange={(e) => handleUserRole(u.uid, e.currentTarget.value)}
-                                                    >
-                                                        <option value="membro">Membro</option>
-                                                        <option value="vendedor">Vendedor</option>
-                                                        <option value="instrutor">Instrutor</option>
-                                                        <option value="moderador">Moderador</option>
-                                                        <option value="administrador">Administrador</option>
-                                                    </NativeSelectField>
-                                                    </NativeSelectRoot>
-                                                </Flex>
-                                            </Flex>
-                                            {idx < filteredUsers.length - 1 && <Separator />}
-                                        </Box>
-                                    ))
-                                )}
-                                {hasMoreUsers && !searchTerm && (
-                                    <Flex justify="center" py={4} borderTop="1px solid" borderColor="border.default">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={loadMoreUsers}
-                                            loading={loadingMoreUsers}
-                                            loadingText="Carregando..."
-                                        >
-                                            Carregar mais
-                                        </Button>
-                                    </Flex>
-                                )}
-                            </Box>
+                            <AdminUsersTab
+                                users={filteredUsers}
+                                hasMoreUsers={hasMoreUsers}
+                                loadingMoreUsers={loadingMoreUsers}
+                                showLoadMore={!searchTerm}
+                                onUserRole={handleUserRole}
+                                onLoadMoreUsers={loadMoreUsers}
+                            />
                         )}
                     </Box>
                 )}

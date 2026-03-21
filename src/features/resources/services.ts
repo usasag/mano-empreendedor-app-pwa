@@ -8,6 +8,7 @@ import {
     serverTimestamp,
     addDoc,
     updateDoc,
+    deleteDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Resource } from "@/types/resource";
@@ -56,6 +57,11 @@ export const updateResource = async (
         ...data,
         updatedAt: serverTimestamp(),
     }));
+};
+
+export const deleteResource = async (resourceId: string): Promise<void> => {
+    const docRef = doc(db, RESOURCES_COLLECTION, resourceId);
+    await deleteDoc(docRef);
 };
 
 export const downloadResource = async (resourceId: string): Promise<string> => {

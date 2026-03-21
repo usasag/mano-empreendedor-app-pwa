@@ -10,6 +10,8 @@ import {
     setDoc,
     addDoc,
     updateDoc,
+    deleteDoc,
+    QueryConstraint,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Event } from "@/types/event";
@@ -22,7 +24,7 @@ export const listEvents = async (filters?: {
     region?: string;
     category?: string;
 }): Promise<Event[]> => {
-    const constraints: any[] = [];
+    const constraints: QueryConstraint[] = [];
 
     if (filters?.region) {
         constraints.push(where("region", "==", filters.region));
@@ -71,6 +73,11 @@ export const updateEvent = async (
         ...data,
         updatedAt: serverTimestamp(),
     }));
+};
+
+export const deleteEvent = async (eventId: string): Promise<void> => {
+    const docRef = doc(db, EVENTS_COLLECTION, eventId);
+    await deleteDoc(docRef);
 };
 
 export const registerForEvent = async (
