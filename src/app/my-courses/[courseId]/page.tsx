@@ -34,9 +34,10 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
-import type { Course, CourseModule, Lesson } from "@/types/course";
+import type { Course, CourseModule, Lesson, Enrollment } from "@/types/course";
 import Link from "next/link";
 import { createLogger } from "@/lib/logger";
+import { getCourseEnrollments, approveEnrollment, rejectEnrollment } from "@/features/learn/services";
 
 const log = createLogger("course-editor");
 
@@ -55,6 +56,8 @@ export default function CourseEditorPage() {
     const [course, setCourse] = useState<Course | null>(null);
     const [loadingCourse, setLoadingCourse] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+    const [loadingEnrollments, setLoadingEnrollments] = useState(false);
 
     // Module being edited
     const [editingModuleIdx, setEditingModuleIdx] = useState<number | null>(null);
@@ -95,6 +98,7 @@ export default function CourseEditorPage() {
                     return;
                 }
                 setCourse(data);
+                await loadEnrollments();
             } else {
                 toaster.error({ title: "Curso não encontrado." });
                 router.push("/my-courses");
@@ -104,6 +108,40 @@ export default function CourseEditorPage() {
             toaster.error({ title: "Erro ao carregar curso." });
         } finally {
             setLoadingCourse(false);
+        }
+    };
+
+    const loadEnrollments = async () => {
+        setLoadingEnrollments(true);
+        try {
+            const data = await getCourseEnrollments(courseId);
+            setEnrollments(data);
+        } catch (err) {
+            log.error("Failed to load enrollments:", err);
+        } finally {
+            setLoadingEnrollments(false);
+        }
+    };
+
+    const handleApproveEnrollment = async (enrollmentId: string) => {
+        try {
+            await approveEnrollment(courseId, enrollmentId);
+            await loadEnrollments();
+            toaster.success({ title: "Matrícula aprovada." });
+        } catch (err) {
+            log.error("Failed to approve enrollment:", err);
+            toaster.error({ title: "Erro ao aprovar matrícula." });
+        }
+    };
+
+    const handleRejectEnrollment = async (enrollmentId: string) => {
+        try {
+            await rejectEnrollment(courseId, enrollmentId);
+            await loadEnrollments();
+            toaster.success({ title: "Matrícula rejeitada." });
+        } catch (err) {
+            log.error("Failed to reject enrollment:", err);
+            toaster.error({ title: "Erro ao rejeitar matrícula." });
         }
     };
 
@@ -243,7 +281,7 @@ export default function CourseEditorPage() {
             >
                 <Container maxW="container.lg">
                     <Link href="/my-courses">
-                        <Button variant="ghost" color="whiteAlpha.800" _hover={{ bg: "whiteAlpha.200" }} mb={4} pl={0}>
+                        <Button variant="ghost" color="whiteAlpha.800" _hover={{ bg: "whiteAlpha.200" }} mb={4} px={4}>
                             <Icon as={LuArrowLeft} mr={2} />
                             Voltar
                         </Button>
@@ -266,6 +304,43 @@ export default function CourseEditorPage() {
             </Box>
 
             <Container maxW="container.lg" mt="-30px" position="relative" zIndex={1}>
+                {!course.isFree && (
+                    <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" mb={4} overflow="hidden">
+                        <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
+                            <Text fontWeight="700">Solicitações de matrícula ({enrollments.filter((item) => item.status === "pending_payment").length})</Text>
+                            <Text fontSize="xs" color="fg.muted">Aprove ou rejeite manualmente as matrículas pagas após confirmação.</Text>
+                        </Box>
+                        <Box px={5} py={4}>
+                            {loadingEnrollments ? (
+                                <Text color="fg.muted" fontSize="sm">Carregando solicitações...</Text>
+                            ) : enrollments.filter((item) => item.status === "pending_payment").length === 0 ? (
+                                <Text color="fg.muted" fontSize="sm">Nenhuma solicitação pendente no momento.</Text>
+                            ) : (
+                                <Flex direction="column" gap={3}>
+                                    {enrollments
+                                        .filter((item) => item.status === "pending_payment")
+                                        .map((enrollment) => (
+                                            <Flex key={enrollment.id} justify="space-between" align="center" gap={3} wrap="wrap" p={3} border="1px solid" borderColor="border.default" borderRadius="lg">
+                                                <Box>
+                                                    <Text fontSize="sm" fontWeight="600">{enrollment.userId}</Text>
+                                                    <Text fontSize="xs" color="fg.muted">Status: aguardando pagamento</Text>
+                                                </Box>
+                                                <Flex gap={2}>
+                                                    <Button size="sm" colorPalette="green" px={4} borderRadius="xl" onClick={() => handleApproveEnrollment(enrollment.id)}>
+                                                        Aprovar
+                                                    </Button>
+                                                    <Button size="sm" variant="outline" colorPalette="red" px={4} borderRadius="xl" onClick={() => handleRejectEnrollment(enrollment.id)}>
+                                                        Rejeitar
+                                                    </Button>
+                                                </Flex>
+                                            </Flex>
+                                        ))}
+                                </Flex>
+                            )}
+                        </Box>
+                    </Box>
+                )}
+
                 {/* Add Module Button */}
                 <Flex justify="flex-end" mb={4}>
                     <Button

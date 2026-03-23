@@ -16,15 +16,33 @@ function formatCurrency(value: number) {
     }).format(value);
 }
 
+function formatDatePtBr(value: string) {
+    const date = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+    }).format(date);
+}
+
 export function TimelineBars({ title, points }: TimelineBarsProps) {
     const recent = points.slice(-10);
     const max = recent.reduce((acc, item) => Math.max(acc, item.value), 1);
+    const total = recent.reduce((acc, item) => acc + item.value, 0);
 
     return (
-        <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
-            <Text fontWeight="700" mb={3}>{title}</Text>
+        <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={5} alignSelf="start">
+            <Text fontWeight="700" mb={1}>{title}</Text>
+            <Text fontSize="xs" color="fg.muted" mb={3}>Total no período: {formatCurrency(total)}</Text>
             {recent.length === 0 ? (
                 <Text fontSize="sm" color="fg.muted">Sem dados no período.</Text>
+            ) : recent.length === 1 ? (
+                <Box border="1px solid" borderColor="border.default" borderRadius="lg" p={3}>
+                    <Text fontSize="xs" color="fg.muted" mb={1}>Data</Text>
+                    <Text fontSize="sm" fontWeight="600">{formatDatePtBr(recent[0].date)}</Text>
+                    <Text fontSize="xs" color="fg.muted" mt={2}>Valor</Text>
+                    <Text fontSize="sm" fontWeight="700">{formatCurrency(recent[0].value)}</Text>
+                </Box>
             ) : (
                 <Flex align="end" gap={2} h="180px">
                     {recent.map((point) => {
@@ -43,7 +61,7 @@ export function TimelineBars({ title, points }: TimelineBarsProps) {
                                     borderRadius="8px 8px 4px 4px"
                                 />
                                 <Text fontSize="2xs" color="fg.muted" mt={1}>
-                                    {point.date.slice(5)}
+                                    {formatDatePtBr(point.date)}
                                 </Text>
                             </Flex>
                         );

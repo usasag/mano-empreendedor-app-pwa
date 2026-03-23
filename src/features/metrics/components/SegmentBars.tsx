@@ -21,12 +21,12 @@ export function SegmentBars({ title, items, valueLabel = "count" }: SegmentBarsP
     const max = items.reduce((acc, item) => Math.max(acc, item.value || item.count), 1);
 
     return (
-        <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
+        <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={5} alignSelf="start">
             <Text fontWeight="700" mb={3}>{title}</Text>
             {items.length === 0 ? (
                 <Text fontSize="sm" color="fg.muted">Sem dados no período.</Text>
             ) : (
-                <Flex direction="column" gap={2}>
+                <Flex direction="column" gap={3}>
                     {items.slice(0, 8).map((item) => {
                         const metric = item.value || item.count;
                         const width = Math.max(8, Math.round((metric / max) * 100));

@@ -307,7 +307,7 @@ export default function DesapegaPage() {
                                     border="none"
                                 >
                                     <option value="">
-                                        {!selectedState ? "Selecione um estado" : loadingCities ? "Carregando..." : "Todas as cidades"}
+                                        {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Todas as cidades"}
                                     </option>
                                     {cities.map((c) => (
                                         <option key={c.id} value={c.nome}>{c.nome}</option>

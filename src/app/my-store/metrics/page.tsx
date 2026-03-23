@@ -64,7 +64,7 @@ export default function MyStoreMetricsPage() {
                             ))}
                         </SimpleGrid>
                         <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
-                            <TimelineBars title="Movimentacao da loja (30 dias)" points={data.salesTimeline} />
+                            <TimelineBars title="Movimentação da loja (30 dias)" points={data.salesTimeline} />
                             <SegmentBars title="Vendas por segmento da loja" items={data.salesBySegment} valueLabel="currency" />
                         </SimpleGrid>
                         <TopItemsList

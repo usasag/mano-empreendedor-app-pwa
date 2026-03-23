@@ -67,6 +67,7 @@ export interface AuditLogRow {
     entityId: string;
     entityName?: string;
     userId?: string;
+    userName?: string;
     region?: string;
     metadata?: Record<string, unknown>;
 }
@@ -95,4 +96,5 @@ export interface AdminDashboardMetrics {
     activeUsersNow: number;
     funnel: FunnelStepMetric[];
     acquisitionSources: MarketingSourceMetric[];
+    degradedSections?: string[];
 }

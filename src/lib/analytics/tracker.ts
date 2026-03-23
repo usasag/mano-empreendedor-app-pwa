@@ -35,9 +35,18 @@ async function trackAndAudit(options: {
 }) {
     const logger = createLogger("analytics.event");
 
-    await trackEvent(options.eventName, withActor(options.eventParams || {}, options.actor));
+    try {
+        await trackEvent(options.eventName, withActor(options.eventParams || {}, options.actor));
+    } catch (error) {
+        log.warn("Failed to track analytics event", {
+            eventName: options.eventName,
+            error,
+        });
+    }
 
-    if (options.audit) {
+    if (!options.audit) return;
+
+    try {
         await logger.audit({
             ...options.audit,
             metadata: options.audit.metadata,
@@ -47,6 +56,13 @@ async function trackAndAudit(options: {
                 userRole: options.actor?.userRole,
                 region: options.actor?.region,
             },
+        });
+    } catch (error) {
+        log.warn("Failed to write audit log", {
+            action: options.audit.action,
+            entityType: options.audit.entityType,
+            entityId: options.audit.entityId,
+            error,
         });
     }
 }

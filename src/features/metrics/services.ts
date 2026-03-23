@@ -64,8 +64,41 @@ interface AuditLogRaw {
     metadata?: Record<string, unknown>;
     context?: {
         userId?: string;
+        userEmail?: string;
         region?: string;
     };
+}
+
+function isFirebaseMissingIndexError(error: unknown): boolean {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    return message.includes("failed-precondition") || message.includes("requires an index") || message.includes("index");
+}
+
+function isFirebasePermissionError(error: unknown): boolean {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    return message.includes("permission") || message.includes("insufficient") || message.includes("permission-denied");
+}
+
+function shouldDegrade(error: unknown): boolean {
+    return isFirebaseMissingIndexError(error) || isFirebasePermissionError(error);
+}
+
+async function fallbackOnError<T>(
+    loader: () => Promise<T>,
+    fallback: T,
+    label: string,
+    degradedSections: string[]
+): Promise<T> {
+    try {
+        return await loader();
+    } catch (error) {
+        console.warn(`[metrics] Degraded section '${label}'`, error);
+        if (!shouldDegrade(error)) {
+            throw error;
+        }
+        degradedSections.push(label);
+        return fallback;
+    }
 }
 
 function buildTrend(value: number, previousValue: number) {
@@ -349,16 +382,17 @@ async function getTrendingProducts(limitSize = 10, storeId?: string): Promise<To
 
     return snap.docs.map((docSnap) => {
         const data = docSnap.data();
+        const viewCount = Number(data.viewCount || 0);
         return {
             id: docSnap.id,
             name: data.title || "Produto",
             category: Array.isArray(data.tags) ? data.tags[0] : undefined,
             region: data.region,
             purchases: 0,
-            views: Number(data.viewCount || 0),
+            views: viewCount,
             value: Number(data.price || 0),
         };
-    });
+    }).filter((item) => item.views > 0);
 }
 
 async function getCourseSegmentMetrics(instructorId?: string) {
@@ -440,10 +474,10 @@ function buildCards(input: {
         },
         {
             id: "active_users_now",
-            label: "Acessos simultaneos",
+            label: "Acessos simultâneos",
             value: String(input.activeUsersNow),
             trend: buildTrend(input.activeUsersNow, Math.max(input.activeUsersNow - 1, 0)),
-            hint: "Ultimos 60 segundos",
+            hint: "Últimos 60 segundos",
         },
     ];
 }
@@ -451,6 +485,8 @@ function buildCards(input: {
 export async function getAdminDashboardMetrics(filters?: MetricsFilters): Promise<AdminDashboardMetrics> {
     const range = buildDateRangeFromFilters(filters);
     const previousRange = getPreviousDateRange(filters?.periodDays ?? 30);
+
+    const degradedSections: string[] = [];
 
     const [
         storesCount,
@@ -468,55 +504,75 @@ export async function getAdminDashboardMetrics(filters?: MetricsFilters): Promis
         enrollmentLogs,
         attributionLogs,
     ] = await Promise.all([
-        getCountForCollection("stores", "status", "approved"),
-        getCountForCollection("courses", "status", "approved"),
-        getCountForCollection("users"),
-        getCountForCollection("resources"),
-        getActiveUsersNow(),
-        getPurchaseLogs(range),
-        getPurchaseLogs(previousRange),
-        getTrendingProducts(10),
-        getCourseSegmentMetrics(),
-        getResourceSegmentMetrics(),
-        getDocs(
-            query(
-                collection(db, "audit_logs"),
-                where("action", "==", "PRODUCT_VIEWED"),
-                where("timestamp", ">=", toTimestamp(range.start)),
-                where("timestamp", "<=", toTimestamp(range.end)),
-                orderBy("timestamp", "desc"),
-                limit(500)
-            )
+        fallbackOnError(() => getCountForCollection("stores", "status", "approved"), { data: () => ({ count: 0 }) } as Awaited<ReturnType<typeof getCountForCollection>>, "stores_count", degradedSections),
+        fallbackOnError(() => getCountForCollection("courses", "status", "approved"), { data: () => ({ count: 0 }) } as Awaited<ReturnType<typeof getCountForCollection>>, "courses_count", degradedSections),
+        fallbackOnError(() => getCountForCollection("users"), { data: () => ({ count: 0 }) } as Awaited<ReturnType<typeof getCountForCollection>>, "users_count", degradedSections),
+        fallbackOnError(() => getCountForCollection("resources"), { data: () => ({ count: 0 }) } as Awaited<ReturnType<typeof getCountForCollection>>, "resources_count", degradedSections),
+        fallbackOnError(() => getActiveUsersNow(), 0, "active_users_now", degradedSections),
+        fallbackOnError(() => getPurchaseLogs(range), [], "purchase_logs_current", degradedSections),
+        fallbackOnError(() => getPurchaseLogs(previousRange), [], "purchase_logs_previous", degradedSections),
+        fallbackOnError(() => getTrendingProducts(10), [], "trending_products", degradedSections),
+        fallbackOnError(() => getCourseSegmentMetrics(), [], "courses_by_segment", degradedSections),
+        fallbackOnError(() => getResourceSegmentMetrics(), [], "resources_by_segment", degradedSections),
+        fallbackOnError(
+            () => getDocs(
+                query(
+                    collection(db, "audit_logs"),
+                    where("action", "==", "PRODUCT_VIEWED"),
+                    where("timestamp", ">=", toTimestamp(range.start)),
+                    where("timestamp", "<=", toTimestamp(range.end)),
+                    orderBy("timestamp", "desc"),
+                    limit(500)
+                )
+            ),
+            { size: 0, docs: [] } as unknown as Awaited<ReturnType<typeof getDocs>>,
+            "product_views",
+            degradedSections
         ),
-        getDocs(
-            query(
-                collection(db, "audit_logs"),
-                where("action", "==", "PURCHASE_INTENT"),
-                where("timestamp", ">=", toTimestamp(range.start)),
-                where("timestamp", "<=", toTimestamp(range.end)),
-                orderBy("timestamp", "desc"),
-                limit(500)
-            )
+        fallbackOnError(
+            () => getDocs(
+                query(
+                    collection(db, "audit_logs"),
+                    where("action", "==", "PURCHASE_INTENT"),
+                    where("timestamp", ">=", toTimestamp(range.start)),
+                    where("timestamp", "<=", toTimestamp(range.end)),
+                    orderBy("timestamp", "desc"),
+                    limit(500)
+                )
+            ),
+            { size: 0, docs: [] } as unknown as Awaited<ReturnType<typeof getDocs>>,
+            "purchase_intents",
+            degradedSections
         ),
-        getDocs(
-            query(
-                collection(db, "audit_logs"),
-                where("action", "==", "COURSE_ENROLLED"),
-                where("timestamp", ">=", toTimestamp(range.start)),
-                where("timestamp", "<=", toTimestamp(range.end)),
-                orderBy("timestamp", "desc"),
-                limit(500)
-            )
+        fallbackOnError(
+            () => getDocs(
+                query(
+                    collection(db, "audit_logs"),
+                    where("action", "==", "COURSE_ENROLLED"),
+                    where("timestamp", ">=", toTimestamp(range.start)),
+                    where("timestamp", "<=", toTimestamp(range.end)),
+                    orderBy("timestamp", "desc"),
+                    limit(500)
+                )
+            ),
+            { size: 0, docs: [] } as unknown as Awaited<ReturnType<typeof getDocs>>,
+            "course_enrollments",
+            degradedSections
         ),
-        getDocs(
-            query(
-                collection(db, "audit_logs"),
-                where("action", "==", "MARKETING_ATTRIBUTION_CAPTURED"),
-                where("timestamp", ">=", toTimestamp(range.start)),
-                where("timestamp", "<=", toTimestamp(range.end)),
-                orderBy("timestamp", "desc"),
-                limit(500)
-            )
+        fallbackOnError(
+            () => getDocs(
+                query(
+                    collection(db, "audit_logs"),
+                    where("action", "==", "MARKETING_ATTRIBUTION_CAPTURED"),
+                    where("timestamp", ">=", toTimestamp(range.start)),
+                    where("timestamp", "<=", toTimestamp(range.end)),
+                    orderBy("timestamp", "desc"),
+                    limit(500)
+                )
+            ),
+            { size: 0, docs: [] } as unknown as Awaited<ReturnType<typeof getDocs>>,
+            "marketing_attribution",
+            degradedSections
         ),
     ]);
 
@@ -557,6 +613,7 @@ export async function getAdminDashboardMetrics(filters?: MetricsFilters): Promis
         acquisitionSources: aggregateAcquisitionSources(
             attributionLogs.docs.map((docSnap) => docSnap.data() as AuditLogRaw)
         ),
+        degradedSections,
     };
 }
 
@@ -758,6 +815,7 @@ export async function getAuditLogs(filters?: AuditLogFilters, cursor?: AuditLogs
                 entityId: data.entityId || "",
                 entityName: data.entityName || undefined,
                 userId: data.context?.userId,
+                userName: data.context?.userEmail,
                 region: data.context?.region,
                 metadata: data.metadata,
             };

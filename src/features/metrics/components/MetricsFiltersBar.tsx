@@ -3,6 +3,7 @@
 import { Box, Flex, Text, Button, Input } from "@chakra-ui/react";
 import type { MetricsFilters } from "@/features/metrics/types";
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
+import { CATEGORIES, COURSE_CATEGORIES, RESOURCE_CATEGORIES } from "@/lib/constants";
 
 interface MetricsFiltersBarProps {
     filters: MetricsFilters;
@@ -39,6 +40,10 @@ const REGION_OPTIONS = [
     "18ª Região",
 ];
 
+const CATEGORY_OPTIONS = Array.from(
+    new Set([...CATEGORIES, ...COURSE_CATEGORIES, ...RESOURCE_CATEGORIES])
+).sort((a, b) => a.localeCompare(b, "pt-BR"));
+
 export function MetricsFiltersBar({
     filters,
     onChange,
@@ -56,6 +61,8 @@ export function MetricsFiltersBar({
                             <Button
                                 key={option.value}
                                 size="sm"
+                                px={4}
+                                borderRadius="xl"
                                 variant={filters.periodDays === option.value ? "solid" : "outline"}
                                 bg={filters.periodDays === option.value ? "brand.primary" : undefined}
                                 color={filters.periodDays === option.value ? "white" : undefined}
@@ -84,12 +91,17 @@ export function MetricsFiltersBar({
 
                 <Box minW="180px">
                     <Text fontSize="xs" color="fg.muted" mb={1}>Categoria</Text>
-                    <Input
-                        size="sm"
-                        value={filters.category || ""}
-                        onChange={(e) => onChange({ ...filters, category: e.currentTarget.value || undefined })}
-                        placeholder="Ex: Alimentos"
-                    />
+                    <NativeSelectRoot size="sm">
+                        <NativeSelectField
+                            value={filters.category || ""}
+                            onChange={(e) => onChange({ ...filters, category: e.currentTarget.value || undefined })}
+                        >
+                            <option value="">Todas</option>
+                            {CATEGORY_OPTIONS.map((category) => (
+                                <option key={category} value={category}>{category}</option>
+                            ))}
+                        </NativeSelectField>
+                    </NativeSelectRoot>
                 </Box>
 
                 {showSearch && onSearchChange && (
@@ -99,7 +111,7 @@ export function MetricsFiltersBar({
                             size="sm"
                             value={search || ""}
                             onChange={(e) => onSearchChange(e.currentTarget.value)}
-                            placeholder="Buscar acao, entidade ou usuario"
+                            placeholder="Buscar ação, entidade ou usuário"
                         />
                     </Box>
                 )}

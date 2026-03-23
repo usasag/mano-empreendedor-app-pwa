@@ -38,22 +38,36 @@ export default function CompleteProfilePage() {
     const [loadingCities, setLoadingCities] = useState(false);
 
     useEffect(() => {
-        setLoadingStates(true);
-        fetchStates()
-            .then(setStates)
-            .catch(() => toaster.error({ title: "Erro ao carregar estados" }))
-            .finally(() => setLoadingStates(false));
+        const load = async () => {
+            setLoadingStates(true);
+            try {
+                const res = await fetchStates();
+                setStates(res);
+            } catch {
+                toaster.error({ title: "Erro ao carregar estados" });
+            } finally {
+                setLoadingStates(false);
+            }
+        };
+        load();
     }, []);
 
     useEffect(() => {
         if (selectedState) {
-            setLoadingCities(true);
-            setSelectedCity("");
-            setCities([]);
-            fetchCitiesByState(selectedState.id)
-                .then(setCities)
-                .catch(() => toaster.error({ title: "Erro ao carregar cidades" }))
-                .finally(() => setLoadingCities(false));
+            const load = async () => {
+                setLoadingCities(true);
+                setSelectedCity("");
+                setCities([]);
+                try {
+                    const res = await fetchCitiesByState(selectedState.id);
+                    setCities(res);
+                } catch {
+                    toaster.error({ title: "Erro ao carregar cidades" });
+                } finally {
+                    setLoadingCities(false);
+                }
+            };
+            load();
         }
     }, [selectedState]);
 

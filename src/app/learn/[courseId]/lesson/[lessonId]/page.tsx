@@ -8,6 +8,7 @@ import { useParams, useRouter } from "next/navigation";
 import { LessonSidebar } from "@/features/learn/components/LessonSidebar";
 import { VideoPlayer } from "@/features/learn/components/VideoPlayer";
 import { MdCheckCircle, MdArrowBack, MdArrowForward, MdMenu, MdClose, MdPlayCircle } from "react-icons/md";
+import { LuExternalLink } from "react-icons/lu";
 import { toaster } from "@/components/ui/toaster";
 import { ReviewsSection } from "@/features/reviews/components";
 
@@ -46,19 +47,22 @@ export default function LessonPage() {
     }, [userEnrollments, courseId]);
 
     useEffect(() => {
-        // Wait for data to load before checking enrollment
-        if (!authLoading && user && userEnrollments.length >= 0 && !loadingActiveCourse && activeCourse && !enrollment) {
-            // Only redirect if enrollments have been fetched (not initial empty state)
-            // Give a brief delay to allow enrollments to load
-            const timer = setTimeout(() => {
-                if (!enrollment) {
-                    toaster.error({ title: "Você precisa se matricular neste curso primeiro." });
-                    router.push(`/learn/${courseId}`);
-                }
-            }, 2000);
-            return () => clearTimeout(timer);
-        }
-    }, [authLoading, user, userEnrollments, enrollment, loadingActiveCourse, activeCourse, courseId, router]);
+        if (authLoading || !user || loadingActiveCourse || !activeCourse) return;
+
+        const timer = setTimeout(() => {
+            if (!enrollment) {
+                toaster.error({ title: "Você precisa se matricular neste curso primeiro." });
+                router.push(`/learn/${courseId}`);
+                return;
+            }
+            if (enrollment.status !== "approved") {
+                toaster.error({ title: "Sua matrícula ainda não foi liberada pelo instrutor." });
+                router.push(`/learn/${courseId}`);
+            }
+        }, 1200);
+
+        return () => clearTimeout(timer);
+    }, [authLoading, user, enrollment, loadingActiveCourse, activeCourse, courseId, router]);
 
     // Find Logic
     const allLessons = useMemo(() => {
@@ -79,6 +83,7 @@ export default function LessonPage() {
     }, [activeCourse, currentLesson, lessonId]);
 
     const isLessonCompleted = enrollment?.completed_lessons?.includes(lessonId);
+    const enrollmentApproved = enrollment?.status === "approved";
 
     const handleComplete = async () => {
         if (user && courseId && lessonId) {
@@ -94,7 +99,7 @@ export default function LessonPage() {
 
     const handleVideoEnd = async () => {
         // Auto-mark lesson as complete when video ends
-        if (user && courseId && lessonId && !isLessonCompleted) {
+        if (user && courseId && lessonId && !isLessonCompleted && enrollmentApproved) {
             await completeLesson(user.uid, courseId, lessonId);
             toaster.success({ title: "Aula concluída!" });
         }
@@ -208,12 +213,19 @@ export default function LessonPage() {
                     )}
 
                     {/* Video Player */}
-                    {currentLesson.videoUrl && (
+                    {currentLesson.videoUrl ? (
                         <Box mb={6}>
                             <VideoPlayer
                                 url={currentLesson.videoUrl}
                                 onEnded={handleVideoEnd}
                             />
+                        </Box>
+                    ) : (
+                        <Box mb={6} p={6} border="1px solid" borderColor="border.default" borderRadius="xl" bg="bg.surface">
+                            <Flex align="center" gap={2}>
+                                <Icon as={MdPlayCircle} color="fg.muted" />
+                                <Text color="fg.muted">Esta aula ainda não possui vídeo publicado.</Text>
+                            </Flex>
                         </Box>
                     )}
 
@@ -265,8 +277,8 @@ export default function LessonPage() {
                                 color="white"
                                 _hover={{ bg: "brand.primary.dark" }}
                                 onClick={handleComplete}
-                                disabled={!nextLessonId && isLessonCompleted}
-                            >
+                            disabled={!nextLessonId && isLessonCompleted}
+                        >
                                 {nextLessonId ? (
                                     <>
                                         Próxima
@@ -289,6 +301,33 @@ export default function LessonPage() {
                             <Text color="fg.default" whiteSpace="pre-wrap">
                                 {currentLesson.description}
                             </Text>
+                        </Box>
+                    )}
+
+                    {currentLesson.materials?.length > 0 && (
+                        <Box bg="bg.surface" p={6} borderRadius="xl" border="1px solid" borderColor="border.default" mb={6}>
+                            <Text fontWeight="bold" fontSize="lg" mb={4}>Materiais da Aula</Text>
+                            <Flex direction="column" gap={3}>
+                                {currentLesson.materials.map((material) => (
+                                    <Box key={material.id} p={3} border="1px solid" borderColor="border.default" borderRadius="lg">
+                                        <Text fontWeight="600" mb={1}>{material.title}</Text>
+                                        {material.type === "markdown" ? (
+                                            <Text fontSize="sm" color="fg.default" whiteSpace="pre-wrap">{material.markdown || ""}</Text>
+                                        ) : (
+                                            <a href={material.url || "#"} target="_blank" rel="noopener noreferrer">
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    px={4}
+                                                    borderRadius="xl"
+                                                >
+                                                    <Icon as={LuExternalLink} mr={2} /> Abrir material externo
+                                                </Button>
+                                            </a>
+                                        )}
+                                    </Box>
+                                ))}
+                            </Flex>
                         </Box>
                     )}
 

@@ -202,6 +202,7 @@ export const createProduct = async (
         storeId,
         titleLower: data.title.toLowerCase(),
         status: "approved" as Product["status"],
+        viewCount: 0,
         rating_avg: 0,
         rating_count: 0,
         createdAt: serverTimestamp(),

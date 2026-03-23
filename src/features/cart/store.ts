@@ -3,11 +3,23 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { Product, CartItem, CartByStore } from "@/types/store";
+import { Course } from "@/types/course";
+
+export interface CartCourseItem {
+    courseId: string;
+    title: string;
+    price: number;
+    providerName: string;
+    providerWhatsApp?: string;
+}
 
 interface CartState {
     items: CartItem[];
+    courseItems: CartCourseItem[];
     addItem: (product: Product, quantity?: number) => void;
+    addCourseItem: (course: Course) => void;
     removeItem: (productId: string) => void;
+    removeCourseItem: (courseId: string) => void;
     updateQuantity: (productId: string, quantity: number) => void;
     clearCart: () => void;
     clearStoreItems: (storeId: string) => void;
@@ -23,6 +35,7 @@ export const useCartStore = create<CartState>()(
     persist(
         (set, get) => ({
             items: [],
+            courseItems: [],
 
             addItem: (product: Product, quantity = 1) => {
                 set((state) => {
@@ -42,9 +55,35 @@ export const useCartStore = create<CartState>()(
                 });
             },
 
+            addCourseItem: (course: Course) => {
+                if (course.isFree) return;
+                set((state) => {
+                    const exists = state.courseItems.some((item) => item.courseId === course.id);
+                    if (exists) return state;
+                    return {
+                        courseItems: [
+                            ...state.courseItems,
+                            {
+                                courseId: course.id,
+                                title: course.title,
+                                price: Number(course.price || 0),
+                                providerName: course.owner.displayName,
+                                providerWhatsApp: course.providerWhatsApp,
+                            },
+                        ],
+                    };
+                });
+            },
+
             removeItem: (productId: string) => {
                 set((state) => ({
                     items: state.items.filter((item) => item.product.id !== productId),
+                }));
+            },
+
+            removeCourseItem: (courseId: string) => {
+                set((state) => ({
+                    courseItems: state.courseItems.filter((item) => item.courseId !== courseId),
                 }));
             },
 
@@ -63,7 +102,7 @@ export const useCartStore = create<CartState>()(
                 }));
             },
 
-            clearCart: () => set({ items: [] }),
+            clearCart: () => set({ items: [], courseItems: [] }),
 
             clearStoreItems: (storeId: string) => {
                 set((state) => ({
@@ -72,14 +111,16 @@ export const useCartStore = create<CartState>()(
             },
 
             getItemCount: () => {
-                return get().items.reduce((total, item) => total + item.quantity, 0);
+                return get().items.reduce((total, item) => total + item.quantity, 0) + get().courseItems.length;
             },
 
             getTotalPrice: () => {
-                return get().items.reduce(
+                const productsTotal = get().items.reduce(
                     (total, item) => total + item.product.price * item.quantity,
                     0
                 );
+                const coursesTotal = get().courseItems.reduce((total, item) => total + item.price, 0);
+                return productsTotal + coursesTotal;
             },
 
             getCartByStore: () => {

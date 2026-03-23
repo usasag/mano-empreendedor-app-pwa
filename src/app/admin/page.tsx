@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+export const dynamic = "force-dynamic";
+
+import { Suspense, useEffect, useState } from "react";
 import {
     Box,
     Container,
@@ -160,7 +162,7 @@ function parsePage(value: string | null): number {
     return Math.floor(parsed);
 }
 
-export default function AdminPage() {
+function AdminPageInner() {
     const { loading, initialized, profile } = useRequireRole(["administrador"]);
     useColorMode();
     const router = useRouter();
@@ -227,6 +229,10 @@ export default function AdminPage() {
     };
 
     const handleTabSelect = (tab: AdminTab) => {
+        if (tab !== "reviews" && commentTarget) {
+            setCommentTarget(null);
+            setAdminComment("");
+        }
         setActiveTab(tab);
         const params = new URLSearchParams(searchParams.toString());
         if (tab === "registrations") {
@@ -237,6 +243,13 @@ export default function AdminPage() {
         const next = params.toString() ? `${pathname}?${params.toString()}` : pathname;
         router.replace(next);
     };
+
+    useEffect(() => {
+        if (activeTab !== "reviews" && commentTarget) {
+            setCommentTarget(null);
+            setAdminComment("");
+        }
+    }, [activeTab, commentTarget]);
 
     const handleActivityPeriodChange = (value: 7 | 30 | 90) => {
         setActivityPeriodDays(value);
@@ -815,6 +828,7 @@ export default function AdminPage() {
                             onChange={(e) => setAdminComment(e.target.value)}
                             placeholder="Descreva o que precisa ser alterado ou melhorado..."
                             borderRadius="lg"
+                            p={4}
                             rows={3}
                             mb={3}
                         />
@@ -822,6 +836,8 @@ export default function AdminPage() {
                             <Button
                                 variant="outline"
                                 size="sm"
+                                borderRadius="lg"
+                                px={3}
                                 onClick={() => { setCommentTarget(null); setAdminComment(""); }}
                             >
                                 Cancelar
@@ -830,6 +846,8 @@ export default function AdminPage() {
                                 size="sm"
                                 bg="orange.500"
                                 color="white"
+                                borderRadius="lg"
+                                px={3}
                                 _hover={{ bg: "orange.600" }}
                                 onClick={() => {
                                     if (commentTarget.type === "store") {
@@ -989,5 +1007,17 @@ export default function AdminPage() {
                 )}
             </Container>
         </Box>
+    );
+}
+
+export default function AdminPage() {
+    return (
+        <Suspense fallback={(
+            <Flex h="100vh" align="center" justify="center">
+                <Spinner size="xl" color="brand.primary" />
+            </Flex>
+        )}>
+            <AdminPageInner />
+        </Suspense>
     );
 }

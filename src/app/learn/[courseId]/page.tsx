@@ -3,11 +3,14 @@
 import { Box, Container, Flex, Text, Button, Image, Icon, Badge, Spinner, Accordion } from "@chakra-ui/react";
 import { useLearnStore } from "@/features/learn/store";
 import { useAuthStore } from "@/features/auth/store";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MdPlayCircle, MdCheckCircle, MdLock, MdAccessTime, MdPeople, MdArrowBack } from "react-icons/md";
+import { LuExternalLink, LuMessageCircle, LuShoppingCart } from "react-icons/lu";
 import Link from "next/link";
 import { ReviewsSection } from "@/features/reviews/components";
+import { useCartStore, openWhatsApp } from "@/features/cart/store";
+import { toaster } from "@/components/ui/toaster";
 
 export default function CourseDetailsPage() {
     const params = useParams();
@@ -24,8 +27,11 @@ export default function CourseDetailsPage() {
         fetchUserEnrollments,
         enrollUser
     } = useLearnStore();
+    const { addCourseItem } = useCartStore();
 
-    const [isEnrolled, setIsEnrolled] = useState(false);
+    const enrollment = activeCourse ? userEnrollments.find((e) => e.courseId === activeCourse.id) : undefined;
+    const enrollmentStatus = enrollment?.status || null;
+    const isEnrolled = enrollmentStatus === "approved";
 
     useEffect(() => {
         if (courseId) {
@@ -39,13 +45,6 @@ export default function CourseDetailsPage() {
         }
     }, [user, fetchUserEnrollments]);
 
-    useEffect(() => {
-        if (activeCourse && userEnrollments.length > 0) {
-            const enrollment = userEnrollments.find(e => e.courseId === activeCourse.id);
-            setIsEnrolled(!!enrollment);
-        }
-    }, [activeCourse, userEnrollments]);
-
     const handleEnroll = async () => {
         if (!user) {
             router.push(`/login?redirect=/learn/${courseId}`);
@@ -53,6 +52,14 @@ export default function CourseDetailsPage() {
         }
 
         await enrollUser(user.uid, courseId);
+
+        if (!activeCourse?.isFree) {
+            toaster.success({
+                title: "Solicitação enviada",
+                description: "A matrícula será liberada pelo instrutor após confirmação do pagamento.",
+            });
+            return;
+        }
 
         // Navigate to the actual first lesson instead of literal "first"
         const firstLesson = activeCourse?.modules
@@ -64,6 +71,23 @@ export default function CourseDetailsPage() {
         } else {
             router.push(`/learn/${courseId}`);
         }
+    };
+
+    const handleAddCourseToCart = () => {
+        if (!activeCourse || activeCourse.isFree) return;
+        addCourseItem(activeCourse);
+        toaster.success({
+            title: "Curso adicionado ao carrinho",
+            description: "Finalize o contato com o provedor via WhatsApp no carrinho.",
+        });
+    };
+
+    const handleWhatsAppCourse = () => {
+        if (!activeCourse || !activeCourse.providerWhatsApp) return;
+        const buyerName = user?.displayName || "Interessado";
+        const price = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(activeCourse.price || 0));
+        const message = `Olá! Sou *${buyerName}* e tenho interesse no curso *${activeCourse.title}* (${price}). Podemos alinhar pagamento e liberação da matrícula?`;
+        openWhatsApp(activeCourse.providerWhatsApp, message);
     };
 
     const handleContinue = () => {
@@ -107,7 +131,7 @@ export default function CourseDetailsPage() {
                     backgroundPosition="center"
                     filter="blur(20px)"
                 />
-                <Container maxW="container.lg" position="relative" zIndex={1}>
+                <Container maxW="container.lg" position="relative" zIndex={1} px={{ base: 4, md: 6 }}>
                     <Link href="/learn">
                         <Button
                             variant="ghost"
@@ -125,7 +149,7 @@ export default function CourseDetailsPage() {
 
                     <Flex direction={{ base: "column", md: "row" }} gap={8} align="flex-start">
                         <Box flex="1">
-                            <Badge colorPalette="blue" mb={3} textTransform="capitalize" fontSize="sm">
+                            <Badge colorPalette="blue" mb={3} textTransform="capitalize" fontSize="sm" px={2} py={1} borderRadius="full">
                                 {activeCourse.level}
                             </Badge>
                             <Text fontSize={{ base: "3xl", md: "4xl" }} fontWeight="800" lineHeight="1.2" mb={4}>
@@ -150,19 +174,73 @@ export default function CourseDetailsPage() {
                                 </Flex>
                             </Flex>
 
-                            <Button
-                                size="lg"
-                                bg="brand.primary"
-                                _hover={{ bg: "brand.primary.dark" }}
-                                onClick={isEnrolled ? handleContinue : handleEnroll}
-                                loading={enrolling}
-                                loadingText="Matriculando..."
-                                px={8}
-                                py={3}
-                                minH="44px"
-                            >
-                                {isEnrolled ? "Continuar Curso" : "Matricule-se Agora (Grátis)"}
-                            </Button>
+                            <Flex gap={3} wrap="wrap">
+                                {isEnrolled ? (
+                                    <Button
+                                        size="lg"
+                                        bg="brand.primary"
+                                        _hover={{ bg: "brand.primary.dark" }}
+                                        onClick={handleContinue}
+                                        px={6}
+                                        py={3}
+                                        minH="44px"
+                                    >
+                                        Continuar Curso
+                                    </Button>
+                                ) : activeCourse.isFree ? (
+                                    <Button
+                                        size="lg"
+                                        bg="brand.primary"
+                                        _hover={{ bg: "brand.primary.dark" }}
+                                        onClick={handleEnroll}
+                                        loading={enrolling}
+                                        loadingText="Matriculando..."
+                                        px={6}
+                                        py={3}
+                                        minH="44px"
+                                    >
+                                        Matricular-se (Grátis)
+                                    </Button>
+                                ) : (
+                                    <>
+                                        <Button
+                                            size="lg"
+                                            bg="brand.primary"
+                                            _hover={{ bg: "brand.primary.dark" }}
+                                            onClick={handleAddCourseToCart}
+                                            px={6}
+                                            py={3}
+                                            minH="44px"
+                                        >
+                                            <Icon as={LuShoppingCart} mr={2} /> Adicionar ao carrinho
+                                        </Button>
+                                        <Button
+                                            size="lg"
+                                            variant="outline"
+                                            borderColor="whiteAlpha.400"
+                                            color="white"
+                                            _hover={{ bg: "whiteAlpha.200" }}
+                                            onClick={handleWhatsAppCourse}
+                                            px={6}
+                                            py={3}
+                                            minH="44px"
+                                        >
+                                            <Icon as={LuMessageCircle} mr={2} /> Contatar via WhatsApp
+                                        </Button>
+                                    </>
+                                )}
+                            </Flex>
+
+                            {!activeCourse.isFree && (
+                                <Text fontSize="sm" color="whiteAlpha.800" mt={4}>
+                                    Curso pago: matrícula liberada manualmente após confirmação de pagamento pelo instrutor.
+                                </Text>
+                            )}
+                            {enrollmentStatus === "pending_payment" && (
+                                <Badge mt={3} colorPalette="yellow" px={2} py={1} borderRadius="full">
+                                    Matrícula pendente de confirmação de pagamento
+                                </Badge>
+                            )}
                         </Box>
 
                         {/* Course Thumbnail */}
@@ -185,11 +263,16 @@ export default function CourseDetailsPage() {
             </Box>
 
             {/* Syllabus Section */}
-            <Container maxW="container.lg" py={12}>
+            <Container maxW="container.lg" py={12} px={{ base: 4, md: 6 }}>
                 <Flex direction={{ base: "column", lg: "row" }} gap={12}>
                     <Box flex="2">
                         <Text fontSize="2xl" fontWeight="bold" mb={6}>Conteúdo do Curso</Text>
 
+                        {activeCourse.modules.length === 0 ? (
+                            <Box bg="bg.surface" borderRadius="xl" border="1px solid" borderColor="border.default" p={6}>
+                                <Text color="fg.muted">Este curso ainda não possui módulos publicados.</Text>
+                            </Box>
+                        ) : (
                         <Accordion.Root multiple defaultValue={activeCourse.modules.map(m => m.id)}>
                             {activeCourse.modules.sort((a, b) => a.order - b.order).map((module) => (
                                 <Accordion.Item key={module.id} value={module.id} bg="bg.surface" mb={4} borderRadius="lg" border="1px solid" borderColor="border.default" overflow="hidden">
@@ -203,41 +286,78 @@ export default function CourseDetailsPage() {
                                         {module.lessons.sort((a, b) => a.order - b.order).map((lesson) => {
                                             const enrollment = userEnrollments.find(e => e.courseId === activeCourse.id);
                                             const isCompleted = enrollment?.completed_lessons?.includes(lesson.id);
+                                            const materialCount = lesson.materials?.length || 0;
 
                                             return (
-                                                <Flex
+                                                <Box
                                                     key={lesson.id}
-                                                    py={3}
-                                                    px={6}
-                                                    minH="44px"
-                                                    borderTop="1px solid"
-                                                    borderColor="border.default"
-                                                    align="center"
-                                                    gap={3}
-                                                    cursor={isEnrolled ? "pointer" : "default"}
-                                                    _hover={isEnrolled ? { bg: "bg.panel" } : {}}
-                                                    onClick={() => {
-                                                        if (isEnrolled) {
-                                                            router.push(`/learn/${courseId}/lesson/${lesson.id}`);
-                                                        }
-                                                    }}
                                                 >
-                                                    <Icon
-                                                        as={isCompleted ? MdCheckCircle : MdPlayCircle}
-                                                        color={isCompleted ? "green.500" : isEnrolled ? "brand.primary" : "fg.muted"}
-                                                    />
-                                                    <Text flex="1" fontSize="md">{lesson.title}</Text>
-                                                    <Text fontSize="sm" color="fg.muted">{lesson.duration} min</Text>
-                                                    {!isEnrolled && (
-                                                        <Icon as={MdLock} color="fg.muted" opacity={0.5} />
+                                                    <Flex
+                                                        py={3}
+                                                        px={6}
+                                                        minH="44px"
+                                                        borderTop="1px solid"
+                                                        borderColor="border.default"
+                                                        align="center"
+                                                        gap={3}
+                                                        cursor={isEnrolled ? "pointer" : "default"}
+                                                        _hover={isEnrolled ? { bg: "bg.panel" } : {}}
+                                                        onClick={() => {
+                                                            if (isEnrolled) {
+                                                                router.push(`/learn/${courseId}/lesson/${lesson.id}`);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <Icon
+                                                            as={isCompleted ? MdCheckCircle : MdPlayCircle}
+                                                            color={isCompleted ? "green.500" : isEnrolled ? "brand.primary" : "fg.muted"}
+                                                        />
+                                                        <Box flex="1">
+                                                            <Text fontSize="md">{lesson.title}</Text>
+                                                            <Flex gap={2} mt={1} wrap="wrap">
+                                                                {lesson.videoUrl && (
+                                                                    <Badge size="sm" variant="subtle" colorPalette="blue" px={2} py={1} borderRadius="full">Vídeo</Badge>
+                                                                )}
+                                                                {materialCount > 0 && (
+                                                                    <Badge size="sm" variant="subtle" colorPalette="purple" px={2} py={1} borderRadius="full">
+                                                                        {materialCount} material(is)
+                                                                    </Badge>
+                                                                )}
+                                                            </Flex>
+                                                        </Box>
+                                                        <Text fontSize="sm" color="fg.muted">{lesson.duration} min</Text>
+                                                        {!isEnrolled && (
+                                                            <Icon as={MdLock} color="fg.muted" opacity={0.5} />
+                                                        )}
+                                                    </Flex>
+
+                                                    {materialCount > 0 && (
+                                                        <Box px={12} pb={3}>
+                                                            <Flex gap={2} wrap="wrap">
+                                                                {lesson.materials.slice(0, 3).map((material) => (
+                                                                    material.type === "external_link" ? (
+                                                                        <Link key={material.id} href={material.url || "#"} target="_blank" rel="noopener noreferrer">
+                                                                            <Badge colorPalette="cyan" px={2} py={1} borderRadius="full">
+                                                                                <Icon as={LuExternalLink} mr={1} /> {material.title}
+                                                                            </Badge>
+                                                                        </Link>
+                                                                    ) : (
+                                                                        <Badge key={material.id} colorPalette="gray" px={2} py={1} borderRadius="full">
+                                                                            {material.title}
+                                                                        </Badge>
+                                                                    )
+                                                                ))}
+                                                            </Flex>
+                                                        </Box>
                                                     )}
-                                                </Flex>
+                                                </Box>
                                             );
                                         })}
                                     </Accordion.ItemContent>
                                 </Accordion.Item>
                             ))}
                         </Accordion.Root>
+                        )}
                     </Box>
 
                     <Box flex="1">

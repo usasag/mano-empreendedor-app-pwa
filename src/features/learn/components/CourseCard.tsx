@@ -130,6 +130,9 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
 
                 {/* Stats row: rating, enrollments, modules, lessons */}
                 <Flex gap={3} mb={3} flexWrap="wrap" fontSize="xs" color="fg.muted">
+                    <Badge colorPalette={course.isFree ? "green" : "orange"} borderRadius="full" px={2} py={1} fontSize="xs">
+                        {course.isFree ? "Grátis" : `Pago · ${new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(course.price || 0))}`}
+                    </Badge>
                     {course.rating_avg > 0 && (
                         <Flex align="center" gap="4px">
                             <Icon as={LuStar} boxSize="13px" color="yellow.500" />

@@ -81,6 +81,7 @@ export const registerCourse = async (
         modality: "online" | "presencial";
         meetingUrl?: string;
         address?: string;
+        providerWhatsApp?: string;
     }
 ): Promise<string> => {
     const courseData = {
@@ -99,6 +100,8 @@ export const registerCourse = async (
         isFree: data.isFree,
         price: data.price,
         modality: data.modality,
+        salesMode: data.isFree ? "free_auto" : "whatsapp_manual",
+        ...(data.providerWhatsApp ? { providerWhatsApp: data.providerWhatsApp } : {}),
         ...(data.meetingUrl ? { meetingUrl: data.meetingUrl } : {}),
         ...(data.address ? { address: data.address } : {}),
         createdAt: serverTimestamp(),
@@ -151,7 +154,7 @@ export const updateCourseStatus = async (
  */
 export const updateCourse = async (
     courseId: string,
-    data: Partial<Pick<Course, "title" | "description" | "level" | "tags" | "coverImage" | "categories" | "modules" | "isFree" | "price" | "modality" | "meetingUrl" | "address">>
+    data: Partial<Pick<Course, "title" | "description" | "level" | "tags" | "coverImage" | "categories" | "modules" | "isFree" | "price" | "modality" | "meetingUrl" | "address" | "salesMode" | "providerWhatsApp">>
 ): Promise<void> => {
     const docRef = doc(db, COURSES_COLLECTION, courseId);
     await updateDoc(docRef, removeUndefined({
@@ -185,22 +188,33 @@ export const getEnrollment = async (userId: string, courseId: string): Promise<E
 };
 
 export const enrollCourse = async (userId: string, courseId: string): Promise<void> => {
+    const course = await getCourse(courseId);
+    if (!course) throw new Error("Curso não encontrado");
+
+    const enrollmentStatus = course.isFree ? "approved" : "pending_payment";
+
     const enrollmentId = `${userId}_${courseId}`;
     const enrollmentData = {
         userId,
         courseId,
         progress: 0,
+        status: enrollmentStatus,
         completed_lessons: [],
+        requestedAt: serverTimestamp(),
+        ...(enrollmentStatus === "approved" ? { approvedAt: serverTimestamp() } : {}),
+        ...(course.providerWhatsApp ? { paymentContactPhone: course.providerWhatsApp } : {}),
         enrolledAt: serverTimestamp(),
         lastAccessedAt: serverTimestamp(),
     };
 
     await setDoc(doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId), enrollmentData);
 
-    const courseRef = doc(db, COURSES_COLLECTION, courseId);
-    await updateDoc(courseRef, {
-        enrollmentCount: increment(1),
-    });
+    if (enrollmentStatus === "approved") {
+        const courseRef = doc(db, COURSES_COLLECTION, courseId);
+        await updateDoc(courseRef, {
+            enrollmentCount: increment(1),
+        });
+    }
     void analyticsTracker.courseEnrolled(courseId, {
         userId,
     });
@@ -219,6 +233,7 @@ export const updateLessonProgress = async (
     if (!enrollmentSnap.exists()) return;
 
     const data = enrollmentSnap.data() as Enrollment;
+    if (data.status !== "approved") return;
     const completedLessons = data.completed_lessons || [];
 
     if (!completedLessons.includes(lessonId)) {
@@ -249,6 +264,41 @@ export const getUserEnrollments = async (userId: string): Promise<Enrollment[]> 
         id: docSnap.id,
         ...docSnap.data(),
     })) as Enrollment[];
+};
+
+export const getCourseEnrollments = async (courseId: string): Promise<Enrollment[]> => {
+    const q = query(
+        collection(db, COURSES_COLLECTION, courseId, "enrollments"),
+        orderBy("enrolledAt", "desc")
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
+    })) as Enrollment[];
+};
+
+export const approveEnrollment = async (courseId: string, enrollmentId: string): Promise<void> => {
+    const enrollmentRef = doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId);
+    await updateDoc(enrollmentRef, {
+        status: "approved",
+        approvedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    });
+
+    const courseRef = doc(db, COURSES_COLLECTION, courseId);
+    await updateDoc(courseRef, {
+        enrollmentCount: increment(1),
+    });
+};
+
+export const rejectEnrollment = async (courseId: string, enrollmentId: string): Promise<void> => {
+    const enrollmentRef = doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId);
+    await updateDoc(enrollmentRef, {
+        status: "rejected",
+        rejectedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    });
 };
 
 // --- Count Services ---

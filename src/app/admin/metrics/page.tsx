@@ -27,13 +27,54 @@ import type { AuditLogFilters, MetricsFilters } from "@/features/metrics/types";
 import { toaster } from "@/components/ui/toaster";
 import { auth } from "@/lib/firebase";
 
+function getMetricsErrorMessage(error: unknown) {
+    const rawMessage = error instanceof Error ? error.message : "";
+    const message = rawMessage.toLowerCase();
+
+    if (message.includes("failed-precondition") || message.includes("requires an index") || message.includes("index")) {
+        return {
+            title: "Não foi possível carregar as métricas (índice do Firestore)",
+            description:
+                "Algumas consultas exigem índices compostos no Firestore. Finalize a criação dos índices e tente novamente.",
+        };
+    }
+
+    if (message.includes("permission") || message.includes("permissions") || message.includes("missing or insufficient")) {
+        return {
+            title: "Não foi possível carregar as métricas (permissão)",
+            description:
+                "As regras do Firestore bloquearam parte das consultas. Verifique as regras de leitura para usuários administradores.",
+        };
+    }
+
+    if (message.includes("unavailable") || message.includes("network") || message.includes("offline")) {
+        return {
+            title: "Não foi possível carregar as métricas (rede)",
+            description: "Falha de conexão com o backend. Verifique sua rede e tente novamente.",
+        };
+    }
+
+    return {
+        title: "Não foi possível carregar as métricas",
+        description:
+            "Erro inesperado ao consultar o backend. Se as coleções estiverem vazias, a tela deve abrir com valores zerados; este erro indica falha de consulta.",
+    };
+}
+
 export default function AdminMetricsPage() {
     const { loading, initialized } = useRequireRole(["administrador"]);
     const [filters, setFilters] = useState<MetricsFilters>({ periodDays: 30 });
     const [auditFilters, setAuditFilters] = useState<AuditLogFilters>({ periodDays: 30 });
     const [cleaningSessions, setCleaningSessions] = useState(false);
 
-    const { data, isLoading, refetch, isFetching } = useAdminDashboardMetrics(filters);
+    const {
+        data,
+        isLoading,
+        isError: isMetricsError,
+        error: metricsQueryError,
+        refetch,
+        isFetching,
+    } = useAdminDashboardMetrics(filters);
     const {
         rows: auditRows,
         total: auditTotal,
@@ -46,14 +87,15 @@ export default function AdminMetricsPage() {
     } = useAuditLogs(auditFilters);
     const [showAuditErrorToast, setShowAuditErrorToast] = useState(true);
 
-    const metricsError = !isLoading && !data;
+    const metricsError = isMetricsError;
+    const metricsErrorCopy = getMetricsErrorMessage(metricsQueryError);
 
     useEffect(() => {
         if (!isAuditError || !showAuditErrorToast) return;
 
         toaster.error({
             title: "Falha ao carregar auditoria",
-            description: auditError instanceof Error ? auditError.message : "Verifique regras/indices do Firestore.",
+            description: auditError instanceof Error ? auditError.message : "Verifique regras/índices do Firestore.",
         });
         setShowAuditErrorToast(false);
     }, [isAuditError, showAuditErrorToast, auditError]);
@@ -177,20 +219,39 @@ export default function AdminMetricsPage() {
                     </Flex>
                 ) : metricsError ? (
                     <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={6}>
-                        <Text fontWeight="700" mb={2}>Não foi possível carregar as métricas</Text>
+                        <Text fontWeight="700" mb={2}>{metricsErrorCopy.title}</Text>
                         <Text fontSize="sm" color="fg.muted" mb={4}>
-                            Isso geralmente acontece por indice ainda em criacao ou permissao do Firestore.
+                            {metricsErrorCopy.description}
                         </Text>
-                        <Button onClick={() => void refetch()}>
+                        {metricsQueryError instanceof Error && (
+                            <Text fontSize="xs" color="fg.muted" mb={4}>
+                                Detalhe técnico: {metricsQueryError.message}
+                            </Text>
+                        )}
+                        <Button px={4} borderRadius="xl" onClick={() => void refetch()}>
                             <Icon as={LuRefreshCw} mr={2} /> Tentar novamente
                         </Button>
                     </Box>
                 ) : data ? (
                     <Flex direction="column" gap={4}>
+                        {data.degradedSections && data.degradedSections.length > 0 && (
+                            <Box bg="orange.50" border="1px solid" borderColor="orange.200" borderRadius="xl" p={4}>
+                                <Text fontWeight="700" color="orange.800" mb={1}>
+                                    Modo de degradação ativo
+                                </Text>
+                                <Text fontSize="sm" color="orange.700">
+                                    Algumas consultas falharam (índice/permissão), mas exibimos os blocos restantes com dados parciais.
+                                </Text>
+                                <Text fontSize="xs" color="orange.700" mt={1}>
+                                    Alguns blocos estão temporariamente indisponíveis. Você pode continuar usando o painel normalmente.
+                                </Text>
+                            </Box>
+                        )}
+
                         <Tabs.Root defaultValue="overview" variant="line">
                             <Tabs.List bg="bg.surface" borderRadius="xl" p={1}>
-                                <Tabs.Trigger value="overview">Visão Geral</Tabs.Trigger>
-                                <Tabs.Trigger value="audit">Auditoria</Tabs.Trigger>
+                                <Tabs.Trigger value="overview" px={4} py={2} borderRadius="lg">Visão Geral</Tabs.Trigger>
+                                <Tabs.Trigger value="audit" px={4} py={2} borderRadius="lg">Auditoria</Tabs.Trigger>
                             </Tabs.List>
 
                             <Tabs.Content value="overview" pt={4}>
@@ -204,12 +265,12 @@ export default function AdminMetricsPage() {
                                     </SimpleGrid>
 
                                     <SimpleGrid columns={{ base: 1, lg: 3 }} gap={4}>
-                                        <TimelineBars title="Movimentacao de vendas" points={data.salesTimeline} />
+                                        <TimelineBars title="Movimentação de vendas" points={data.salesTimeline} />
                                         <SegmentBars title="Vendas por segmento" items={data.salesBySegment} valueLabel="currency" />
                                         <SegmentBars title="Cursos por segmento" items={data.coursesBySegment} />
                                     </SimpleGrid>
 
-                                    <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
+                                    <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4} alignItems="start">
                                         <SegmentBars title="Recursos por segmento" items={data.resourcesBySegment} />
                                         <TopItemsList
                                             title="Item mais comprado por região/segmento"
@@ -218,21 +279,21 @@ export default function AdminMetricsPage() {
                                         />
                                     </SimpleGrid>
 
-                                    <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
+                                    <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4} alignItems="start">
                                         <TopItemsList
-                                            title="Lojas com mais vendas (intenção)"
+                                            title="Itens com mais intenção de compra"
                                             items={data.topPurchasedItems}
                                             mode="purchases"
                                         />
                                         <TopItemsList
-                                            title="Itens em alta (visualizações)"
+                                            title="Produtos mais visualizados"
                                             items={data.trendingItems}
                                             mode="views"
                                         />
                                     </SimpleGrid>
 
                                     <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
-                                        <FunnelView title="Funil de conversao" steps={data.funnel} />
+                                        <FunnelView title="Funil de conversão" steps={data.funnel} />
                                         <MarketingSourcesList title="Aquisição por origem (UTM)" sources={data.acquisitionSources} />
                                     </SimpleGrid>
                                 </Flex>

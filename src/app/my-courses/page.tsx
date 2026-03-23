@@ -76,6 +76,8 @@ export default function MyCoursesPage() {
     const router = useRouter();
     const [courses, setCourses] = useState<Course[]>([]);
     const [loadingCourses, setLoadingCourses] = useState(false);
+    const [pendingByCourse, setPendingByCourse] = useState<Record<string, number>>({});
+    const [totalPendingEnrollments, setTotalPendingEnrollments] = useState(0);
 
     // Registration form state
     const [showRegForm, setShowRegForm] = useState(false);
@@ -126,9 +128,35 @@ export default function MyCoursesPage() {
                 orderBy("createdAt", "desc")
             );
             const snap = await getDocs(q);
-            setCourses(snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Course[]);
+            const loadedCourses = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Course[];
+            setCourses(loadedCourses);
+
+            const pendingEntries = await Promise.all(
+                loadedCourses.map(async (course) => {
+                    const enrollmentsRef = collection(db, "courses", course.id, "enrollments");
+                    const pendingQuery = query(
+                        enrollmentsRef,
+                        where("status", "==", "pending_payment")
+                    );
+                    const pendingSnap = await getDocs(pendingQuery);
+                    return [course.id, pendingSnap.size] as const;
+                })
+            );
+
+            const nextPendingByCourse: Record<string, number> = {};
+            let nextTotalPending = 0;
+
+            for (const [courseId, pendingCount] of pendingEntries) {
+                nextPendingByCourse[courseId] = pendingCount;
+                nextTotalPending += pendingCount;
+            }
+
+            setPendingByCourse(nextPendingByCourse);
+            setTotalPendingEnrollments(nextTotalPending);
         } catch (err) {
             log.error("Failed to load courses:", err);
+            setPendingByCourse({});
+            setTotalPendingEnrollments(0);
         } finally {
             setLoadingCourses(false);
         }
@@ -335,6 +363,11 @@ export default function MyCoursesPage() {
                     <Text fontSize="sm" opacity={0.85}>
                         Solicite, crie e gerencie seus cursos para a comunidade.
                     </Text>
+                    <Flex mt={3}>
+                        <Badge colorPalette="whiteAlpha" fontSize="xs">
+                            Matrículas pendentes: {totalPendingEnrollments}
+                        </Badge>
+                    </Flex>
                 </Container>
             </Box>
 
@@ -806,6 +839,11 @@ export default function MyCoursesPage() {
                                             <Badge colorPalette={statusColors[course.status]} fontSize="xs">
                                                 {statusLabels[course.status]}
                                             </Badge>
+                                            {pendingByCourse[course.id] > 0 && (
+                                                <Badge colorPalette="orange" fontSize="xs">
+                                                    {pendingByCourse[course.id]} pendente(s)
+                                                </Badge>
+                                            )}
                                         </Flex>
                                         <Text fontSize="xs" color="fg.muted" lineClamp={1}>
                                             {course.description || course.goal || "Sem descrição"}
@@ -839,6 +877,14 @@ export default function MyCoursesPage() {
                                             <Link href={`/my-courses/${course.id}`}>
                                                 <Button size="xs" variant="outline" colorPalette="orange">
                                                     <Icon as={LuPencil} mr={2} /> Editar Conteúdo
+                                                </Button>
+                                            </Link>
+                                        )}
+
+                                        {!course.isFree && pendingByCourse[course.id] > 0 && (
+                                            <Link href={`/my-courses/${course.id}`}>
+                                                <Button size="xs" colorPalette="orange">
+                                                    Solicitações ({pendingByCourse[course.id]})
                                                 </Button>
                                             </Link>
                                         )}
