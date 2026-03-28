@@ -17,8 +17,8 @@ import { db } from "@/lib/firebase";
 import { Event } from "@/types/event";
 import { removeUndefined } from "@/lib/utils";
 
-const EVENTS_COLLECTION = "events";
-const REGISTRATIONS_SUBCOLLECTION = "registrations";
+export const EVENTS_COLLECTION = "events";
+export const REGISTRATIONS_SUBCOLLECTION = "registrations";
 
 export const listEvents = async (filters?: {
     region?: string;
