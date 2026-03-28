@@ -50,13 +50,13 @@ export async function createDesapegaItem(
 ): Promise<DesapegaItem> {
     log.info("Creating desapega item:", data.title);
     
-    const imageUrls: string[] = [];
-    for (let i = 0; i < images.length; i++) {
-        const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${images[i].name}`);
-        await uploadBytes(imageRef, images[i]);
-        const url = await getDownloadURL(imageRef);
-        imageUrls.push(url);
-    }
+    const imageUrls = await Promise.all(
+        images.map(async (image, i) => {
+            const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${image.name}`);
+            await uploadBytes(imageRef, image);
+            return getDownloadURL(imageRef);
+        })
+    );
 
     const whatsappLink = data.sellerPhone 
         ? generateWhatsAppLink(data.sellerPhone, data.title) 
@@ -100,15 +100,14 @@ export async function updateDesapegaItem(
 
     if (newImages && newImages.length > 0) {
         const currentItem = await getDesapegaItem(itemId);
-        const imageUrls = [...(currentItem?.images || [])];
-        
-        for (let i = 0; i < newImages.length; i++) {
-            const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${newImages[i].name}`);
-            await uploadBytes(imageRef, newImages[i]);
-            const url = await getDownloadURL(imageRef);
-            imageUrls.push(url);
-        }
-        updateData.images = imageUrls;
+        const newImageUrls = await Promise.all(
+            newImages.map(async (image, i) => {
+                const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${image.name}`);
+                await uploadBytes(imageRef, image);
+                return getDownloadURL(imageRef);
+            })
+        );
+        updateData.images = [...(currentItem?.images || []), ...newImageUrls];
     }
 
     const docRef = doc(db, ITEMS_COLLECTION, itemId);
