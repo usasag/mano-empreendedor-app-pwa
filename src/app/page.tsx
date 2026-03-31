@@ -38,7 +38,7 @@ const fadeInUp = {
 
 const quickActions = [
   {
-    label: "Mercado LPA",
+    label: "Mercado Pro-família",
     desc: "Explore lojas e produtos da sua região",
     icon: LuStore,
     href: "/marketplace",
@@ -194,7 +194,7 @@ export default function HomePage() {
             lineHeight="1.1"
             mb="12px"
           >
-            Mercado LPA
+            Mercado Pro-família
           </Text>
           <Text
             fontSize={{ base: "md", md: "lg" }}

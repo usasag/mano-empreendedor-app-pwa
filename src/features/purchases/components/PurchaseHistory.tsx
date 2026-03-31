@@ -107,7 +107,7 @@ export function PurchaseHistory() {
                             : "Você ainda não realizou nenhuma venda registrada."}
                     </Text>
                     <Text color="fg.muted" fontSize="xs" mt="2">
-                        Quando você compra de um vendedor pelo Mercado LPA, a transação aparece aqui!
+                        Quando você compra de um vendedor pelo Mercado Pro-família, a transação aparece aqui!
                     </Text>
                 </Box>
             ) : (

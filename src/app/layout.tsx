@@ -5,7 +5,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mercado LPA - UDV",
+  title: "Mercado Pro-família - UDV",
   description:
     "Plataforma de empreendedorismo e educação para comunidade. Empreendedorismo regionalizado e cursos online.",
   manifest: "/manifest.json",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Mercado LPA",
+    title: "Mercado Pro-família",
   },
   formatDetection: {
     telephone: false,
@@ -32,9 +32,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Mercado LPA",
+    title: "Mercado Pro-família",
     description: "Empreendedorismo e cursos para empreendedores",
-    siteName: "Mercado LPA",
+    siteName: "Mercado Pro-família",
     locale: "pt_BR",
   },
 };

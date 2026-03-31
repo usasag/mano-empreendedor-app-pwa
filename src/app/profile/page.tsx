@@ -680,7 +680,7 @@ export default function ProfilePage() {
                             </Box>
                         )}
                         <Text fontSize="xs" color="fg.muted" mt="3" textAlign="center">
-                            Registrar compras e vendas ajuda a mostrar o impacto do Mercado LPA na comunidade empreendedora!
+                            Registrar compras e vendas ajuda a mostrar o impacto do Mercado Pro-família na comunidade empreendedora!
                         </Text>
                     </MotionBox>
                 )}

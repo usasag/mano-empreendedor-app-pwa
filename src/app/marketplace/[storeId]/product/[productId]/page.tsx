@@ -102,7 +102,7 @@ export default function ProductDetailsPage() {
         const message = encodeURIComponent(
             `Olá! Tenho interesse no produto: *${product.title}*\n` +
             `Preço: R$ ${product.price.toFixed(2).replace(".", ",")}\n\n` +
-            `Vi no Mercado LPA.`
+            `Vi no Mercado Pro-família.`
         );
         window.open(`https://wa.me/${cleanPhone}?text=${message}`, "_blank");
     };
@@ -120,7 +120,7 @@ export default function ProductDetailsPage() {
             <Container py={8}>
                 <Text>Produto não encontrado.</Text>
                 <Link href="/marketplace">
-                    <Button mt={4}>Voltar para o Mercado LPA</Button>
+                    <Button mt={4}>Voltar para o Mercado Pro-família</Button>
                 </Link>
             </Container>
         );

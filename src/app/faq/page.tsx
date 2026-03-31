@@ -16,8 +16,8 @@ const faqData = [
         color: "#3B82F6",
         questions: [
             {
-                q: "O que é o Mercado LPA?",
-                a: "O Mercado LPA é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as Regiões da UDV."
+                q: "O que é o Mercado Pro-família?",
+                a: "O Mercado Pro-família é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as Regiões da UDV."
             },
             {
                 q: "Quem pode usar a plataforma?",

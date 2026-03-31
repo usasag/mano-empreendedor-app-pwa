@@ -29,7 +29,7 @@ const fadeInUp = {
 const features = [
     {
         icon: LuStore,
-        title: "Mercado LPA",
+        title: "Mercado Pro-família",
         description: "Venda seus produtos e serviços para a comunidade da sua região. Apoie empreendedores locais.",
     },
     {
@@ -61,7 +61,7 @@ const features = [
 
 const benefits = [
     "Comunidade unida e colaborativa",
-    "Apoyo para pequenos empreendedores",
+    "Apoio para pequenos empreendedores da UDV",
     "Educação gratuita e de qualidade",
     "Conexão entre núcleos e regiões",
     "Plataforma 100% gratuita",
@@ -129,14 +129,14 @@ export function LandingPage() {
                             >
                                 <Image
                                     src="/pro-familia-logo-light.png"
-                                    alt="Mercado LPA"
+                                    alt="Mercado Pro-família"
                                     h="48px"
                                     objectFit="contain"
                                     _dark={{ display: "none" }}
                                 />
                                 <Image
                                     src="/pro-familia-logo-dark.png"
-                                    alt="Mercado LPA"
+                                    alt="Mercado Pro-família"
                                     h="48px"
                                     objectFit="contain"
                                     display="none"
@@ -150,7 +150,7 @@ export function LandingPage() {
                                 lineHeight="1.1"
                                 mb="16px"
                             >
-                                Mercado LPA
+                                Mercado Pro-família
                             </Text>
                             <Text
                                 fontSize={{ base: "lg", md: "xl" }}
@@ -357,7 +357,7 @@ export function LandingPage() {
                                 Feito pela comunidade, para a comunidade
                             </Text>
                             <Text fontSize="md" color="fg.muted" mb="24px" lineHeight="1.6">
-                                O Mercado LPA nasceu do desejo de fortalecer os laços entre membros da nossa
+                                O Mercado Pro-família nasceu do desejo de fortalecer os laços entre membros da nossa
                                 comunidade, criando oportunidades de crescimento econômico e pessoal para todos.
                             </Text>
 
@@ -472,25 +472,25 @@ export function LandingPage() {
                         <Flex align="center" gap="12px">
                             <Image
                                 src="/pro-familia-logo-light.png"
-                                alt="Mercado LPA"
+                                alt="Mercado Pro-família"
                                 h="32px"
                                 objectFit="contain"
                                 _dark={{ display: "none" }}
                             />
                             <Image
                                 src="/pro-familia-logo-dark.png"
-                                alt="Mercado LPA"
+                                alt="Mercado Pro-família"
                                 h="32px"
                                 objectFit="contain"
                                 display="none"
                                 _dark={{ display: "block" }}
                             />
                             <Text fontWeight="700" color="fg.default">
-                                Mercado LPA
+                                Mercado Pro-família
                             </Text>
                         </Flex>
                         <Text fontSize="sm" color="fg.muted">
-                            © {new Date().getFullYear()} Mercado LPA. Todos os direitos reservados.
+                            © {new Date().getFullYear()} Mercado Pro-família. Todos os direitos reservados.
                         </Text>
                     </Flex>
                 </Box>

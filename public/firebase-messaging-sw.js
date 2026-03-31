@@ -16,7 +16,7 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(function (payload) {
-    const title = payload.notification?.title || "Mercado LPA";
+    const title = payload.notification?.title || "Mercado Pro-família";
     const options = {
         body: payload.notification?.body || "",
         icon: "/icons/icon-192x192.png",

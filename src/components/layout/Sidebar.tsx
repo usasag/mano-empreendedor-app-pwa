@@ -84,7 +84,7 @@ export function Sidebar() {
             <Flex direction="column" align="center" px="12px" mb="32px">
                 <Image
                     src="/pro-familia-logo-light.png"
-                    alt="Mercado LPA"
+                    alt="Mercado Pro-família"
                     w="120px"
                     h="auto"
                     objectFit="contain"
@@ -93,7 +93,7 @@ export function Sidebar() {
                 />
                 <Image
                     src="/pro-familia-logo-dark.png"
-                    alt="Mercado LPA"
+                    alt="Mercado Pro-família"
                     w="120px"
                     h="auto"
                     objectFit="contain"
@@ -102,7 +102,7 @@ export function Sidebar() {
                     _dark={{ display: "block" }}
                 />
                 <Text fontSize="lg" fontWeight="800" color="brand.primary">
-                    Mercado LPA
+                    Mercado Pro-família
                 </Text>
                 <Text fontSize="xs" color="fg.muted" mt="2px">
                     Empreendedorismo & Educação

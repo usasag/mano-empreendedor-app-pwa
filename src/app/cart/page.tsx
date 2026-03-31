@@ -191,7 +191,7 @@ export default function CartPage() {
                             Carrinho vazio
                         </Text>
                         <Text color="fg.muted" mb={6}>
-                            Explore o Mercado LPA e adicione produtos ou cursos ao seu carrinho.
+                            Explore o Mercado Pro-família e adicione produtos ou cursos ao seu carrinho.
                         </Text>
                         <Link href="/marketplace">
                             <Button
@@ -203,7 +203,7 @@ export default function CartPage() {
                                 size="lg"
                             >
                                 <Icon as={LuStore} mr={2} />
-                                Explorar Mercado LPA
+                                Explorar Mercado Pro-família
                             </Button>
                         </Link>
                     </MotionBox>

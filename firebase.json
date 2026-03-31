@@ -29,7 +29,7 @@
       "anonymous": false,
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "Mercado LPA",
+        "oAuthBrandDisplayName": "Mercado Pro-família",
         "supportEmail": "tecnologia@lynxtech.com.br"
       }
     }

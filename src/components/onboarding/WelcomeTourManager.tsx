@@ -169,7 +169,7 @@ export function WelcomeTourManager({ interests, onComplete }: WelcomeTourManager
                     </Flex>
 
                     <Text fontSize="xl" fontWeight="800" mb="2">
-                        Bem-vindo ao Mercado LPA!
+                        Bem-vindo ao Mercado Pro-família!
                     </Text>
 
                     <Text fontSize="sm" color="fg.muted" mb="6" lineHeight="1.6">

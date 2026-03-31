@@ -53,7 +53,7 @@ export function TopBar() {
                         <Flex align="center" gap="8px">
                             <Image
                                 src="/pro-familia-logo-light.png"
-                                alt="Mercado LPA"
+                                alt="Mercado Pro-família"
                                 w="32px"
                                 h="32px"
                                 objectFit="contain"
@@ -61,7 +61,7 @@ export function TopBar() {
                             />
                             <Image
                                 src="/pro-familia-logo-dark.png"
-                                alt="Mercado LPA"
+                                alt="Mercado Pro-família"
                                 w="32px"
                                 h="32px"
                                 objectFit="contain"
@@ -69,7 +69,7 @@ export function TopBar() {
                                 _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="700" color="brand.primary">
-                                Mercado LPA
+                                Mercado Pro-família
                             </Text>
                         </Flex>
                     </Link>

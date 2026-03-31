@@ -97,7 +97,7 @@ export function InstallPrompt() {
                         <Icon as={LuDownload} boxSize="28px" />
                         <Box flex="1">
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Mercado LPA
+                                Instalar Mercado Pro-família
                             </Text>
                             <Text fontSize="xs" opacity={0.85}>
                                 Acesse mais rapido direto da sua tela inicial
@@ -161,7 +161,7 @@ export function InstallPrompt() {
                         <Flex align="center" gap="8px">
                             <Icon as={LuDownload} boxSize="24px" />
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Mercado LPA
+                                Instalar Mercado Pro-família
                             </Text>
                         </Flex>
                         <Box

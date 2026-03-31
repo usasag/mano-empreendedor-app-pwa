@@ -91,7 +91,7 @@ export function MobileMenu() {
                         <Flex direction="column" align="center" px="16px" py="24px" borderBottom="1px solid" borderColor="border.default">
                             <Image
                                 src="/pro-familia-logo-light.png"
-                                alt="Mercado LPA"
+                                alt="Mercado Pro-família"
                                 w="80px"
                                 h="auto"
                                 objectFit="contain"
@@ -100,7 +100,7 @@ export function MobileMenu() {
                             />
                             <Image
                                 src="/pro-familia-logo-dark.png"
-                                alt="Mercado LPA"
+                                alt="Mercado Pro-família"
                                 w="80px"
                                 h="auto"
                                 objectFit="contain"
@@ -109,7 +109,7 @@ export function MobileMenu() {
                                 _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="800" color="brand.primary">
-                                Mercado LPA
+                                Mercado Pro-família
                             </Text>
                             <Text fontSize="xs" color="fg.muted" mt="2px">
                                 Impulsionando o Empreendedorismo

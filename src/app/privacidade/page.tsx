@@ -59,12 +59,11 @@ export default function PrivacidadePage() {
                 <Box bg="bg.surface" borderRadius="20px" p="24px" boxShadow="card">
                     <Flex direction="column" gap="20px">
                         <Section title="1. Introdução">
-```tsx
-                            O Mercado LPA (&quot;nós&quot;, &quot;nosso&quot; ou &quot;Plataforma&quot;) está comprometido em proteger sua privacidade. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos suas informações pessoais quando você utiliza nossa Plataforma, em conformidade com a Lei Geral de Proteção de Dados (LG
+                            O Mercado Pro-família (&quot;nós&quot;, &quot;nosso&quot; ou &quot;Plataforma&quot;) está comprometido em proteger sua privacidade. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos suas informações pessoais quando você utiliza nossa Plataforma, em conformidade com a Lei Geral de Proteção de Dados (LG
                         </Section>
 
                         <Section title="2. Controlador de Dados">
-                            A Plataforma Mercado LPA atua como controladora de dados pessoais para os fins da LGPD. Para questões relacionadas ao tratamento de dados pessoais, você pode entrar em contato através da administração da Plataforma.
+                            A Plataforma Mercado Pro-família atua como controladora de dados pessoais para os fins da LGPD. Para questões relacionadas ao tratamento de dados pessoais, você pode entrar em contato através da administração da Plataforma.
                         </Section>
 
                         <Section title="3. Dados Coletados">
@@ -190,7 +189,7 @@ export default function PrivacidadePage() {
 
                         <Box mt="24px" pt="20px" borderTop="1px solid" borderColor="border.default">
                             <Text fontSize="xs" color="fg.muted" textAlign="center">
-                                Mercado LPA — Plataforma de Empreendedorismo e Educação<br />
+                                Mercado Pro-família — Plataforma de Empreendedorismo e Educação<br />
                                 Em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018)
                             </Text>
                         </Box>

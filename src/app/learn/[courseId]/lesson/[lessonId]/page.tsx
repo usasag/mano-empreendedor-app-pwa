@@ -304,29 +304,32 @@ export default function LessonPage() {
                         </Box>
                     )}
 
-                    {currentLesson.materials?.length > 0 && (
+                    {currentLesson.materials && currentLesson.materials.length > 0 && (
                         <Box bg="bg.surface" p={6} borderRadius="xl" border="1px solid" borderColor="border.default" mb={6}>
                             <Text fontWeight="bold" fontSize="lg" mb={4}>Materiais da Aula</Text>
                             <Flex direction="column" gap={3}>
-                                {currentLesson.materials.map((material) => (
-                                    <Box key={material.id} p={3} border="1px solid" borderColor="border.default" borderRadius="lg">
-                                        <Text fontWeight="600" mb={1}>{material.title}</Text>
-                                        {material.type === "markdown" ? (
-                                            <Text fontSize="sm" color="fg.default" whiteSpace="pre-wrap">{material.markdown || ""}</Text>
-                                        ) : (
-                                            <a href={material.url || "#"} target="_blank" rel="noopener noreferrer">
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    px={4}
-                                                    borderRadius="xl"
-                                                >
-                                                    <Icon as={LuExternalLink} mr={2} /> Abrir material externo
-                                                </Button>
-                                            </a>
-                                        )}
-                                    </Box>
-                                ))}
+                                {currentLesson.materials.map((material, idx) => {
+                                    const mat = typeof material === "string" ? { id: idx.toString(), title: material, type: "external_link" as const, url: material } : material;
+                                    return (
+                                        <Box key={mat.id} p={3} border="1px solid" borderColor="border.default" borderRadius="lg">
+                                            <Text fontWeight="600" mb={1}>{mat.title}</Text>
+                                            {mat.type === "markdown" ? (
+                                                <Text fontSize="sm" color="fg.default" whiteSpace="pre-wrap">{mat.markdown || ""}</Text>
+                                            ) : (
+                                                <a href={mat.url || "#"} target="_blank" rel="noopener noreferrer">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        px={4}
+                                                        borderRadius="xl"
+                                                    >
+                                                        <Icon as={LuExternalLink} mr={2} /> Abrir material externo
+                                                    </Button>
+                                                </a>
+                                            )}
+                                        </Box>
+                                    );
+                                })}
                             </Flex>
                         </Box>
                     )}

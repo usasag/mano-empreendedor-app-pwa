@@ -303,7 +303,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                     ) : null}
 
                     <Text fontSize="xs" color="fg.muted" mt="4" textAlign="center">
-                        Registrar suas compras ajuda a mostrar o impacto do Mercado LPA na comunidade empreendedora!
+                        Registrar suas compras ajuda a mostrar o impacto do Mercado Pro-família na comunidade empreendedora!
                     </Text>
                 </MotionBox>
             </Flex>

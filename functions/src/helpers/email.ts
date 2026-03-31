@@ -2,7 +2,7 @@ import { Resend } from "resend";
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
 const APP_URL = process.env.APP_URL || "https://mercado-profamilia-app.web.app";
-const FROM_EMAIL = "Mercado LPA <onboarding@resend.dev>";
+const FROM_EMAIL = "Mercado Pro-família <onboarding@resend.dev>";
 
 let resend: Resend | null = null;
 
@@ -47,7 +47,7 @@ export async function sendNotificationEmail(params: SendEmailParams): Promise<bo
                     <!-- Header -->
                     <tr>
                         <td style="background:linear-gradient(135deg,#3B82F6 0%,#2563EB 60%,#14B8A6 100%);padding:32px 40px;text-align:center;">
-                            <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;">Mercado LPA</h1>
+                            <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;">Mercado Pro-família</h1>
                         </td>
                     </tr>
                     <!-- Body -->
@@ -72,7 +72,7 @@ export async function sendNotificationEmail(params: SendEmailParams): Promise<bo
                     <tr>
                         <td style="padding:24px 40px;border-top:1px solid #e2e8f0;text-align:center;">
                             <p style="color:#a0aec0;font-size:12px;margin:0 0 8px;">
-                                © ${new Date().getFullYear()} Mercado LPA. Todos os direitos reservados.
+                                © ${new Date().getFullYear()} Mercado Pro-família. Todos os direitos reservados.
                             </p>
                             <a href="${unsubscribeUrl}" style="color:#a0aec0;font-size:12px;text-decoration:underline;">
                                 Gerenciar preferências de notificação

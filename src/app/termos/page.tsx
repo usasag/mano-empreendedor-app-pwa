@@ -59,11 +59,11 @@ export default function TermosPage() {
                 <Box bg="bg.surface" borderRadius="20px" p="24px" boxShadow="card">
                     <Flex direction="column" gap="20px">
                         <Section title="1. Aceitação dos Termos">
-                            Ao acessar e utilizar a plataforma Mercado LPA (&quot;Plataforma&quot;), você concorda com estes Termos de Uso. Se você não concordar com qualquer parte destes termos, não utilize a Plataforma. Estes termos constituem um acordo legal entre você e a Plataforma.
+                            Ao acessar e utilizar a plataforma Mercado Pro-família (&quot;Plataforma&quot;), você concorda com estes Termos de Uso. Se você não concordar com qualquer parte destes termos, não utilize a Plataforma. Estes termos constituem um acordo legal entre você e a Plataforma.
                         </Section>
 
                         <Section title="2. Descrição da Plataforma">
-                            O Mercado LPA é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). A Plataforma oferece:
+                            O Mercado Pro-família é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). A Plataforma oferece:
                             <Bullet>Marketplace regionalizado para compra e venda de produtos entre membros da comunidade</Bullet>
                             <Bullet>Plataforma de cursos online ministrados por instrutores da comunidade</Bullet>
                             <Bullet>Sistema de mentoria para empreendedores</Bullet>
@@ -115,7 +115,7 @@ export default function TermosPage() {
                         </Section>
 
                         <Section title="8. Propriedade Intelectual">
-                            <Bullet>A marca &quot;Mercado LPA&quot; e todos os elementos visuais da Plataforma são de propriedade exclusiva da Plataforma</Bullet>
+                            <Bullet>A marca &quot;Mercado Pro-família&quot; e todos os elementos visuais da Plataforma são de propriedade exclusiva da Plataforma</Bullet>
                             <Bullet>O conteúdo publicado pelos usuários (produtos, cursos, fotos) permanece de propriedade do usuário, que concede à Plataforma licença para exibição</Bullet>
                             <Bullet>O usuário declara possuir os direitos necessários sobre todo o conteúdo que publicar na Plataforma</Bullet>
                         </Section>
@@ -160,7 +160,7 @@ export default function TermosPage() {
 
                         <Box mt="24px" pt="20px" borderTop="1px solid" borderColor="border.default">
                             <Text fontSize="xs" color="fg.muted" textAlign="center">
-                                Mercado LPA — Plataforma de Empreendedorismo e Educação
+                                Mercado Pro-família — Plataforma de Empreendedorismo e Educação
                             </Text>
                         </Box>
                     </Flex>
