@@ -109,9 +109,12 @@ export function MetricsFiltersBar({
                         <Text fontSize="xs" color="fg.muted" mb={1}>Busca</Text>
                         <Input
                             size="sm"
+                            px={4}
                             value={search || ""}
                             onChange={(e) => onSearchChange(e.currentTarget.value)}
                             placeholder="Buscar ação, entidade ou usuário"
+                            borderRadius="xl"
+                            fontSize={4}
                         />
                     </Box>
                 )}

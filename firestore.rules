@@ -26,9 +26,6 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['vendedor', 'administrador'];
     }
 
-    function isValidStatus(status) {
-      return status in ['draft', 'pending_registration', 'pending_review', 'revision', 'approved', 'rejected', 'suspended'];
-    }
 
     // --- Users Collection ---
     match /users/{userId} {
@@ -37,7 +34,13 @@ service cloud.firestore {
       allow create: if isOwner(userId)
                     && request.resource.data.role == 'membro';
 
-      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role)
+      allow update: if (isOwner(userId) 
+                    && (
+                      // Allow role change to instrutor (when user adds instrutor interest)
+                      request.resource.data.role == 'instrutor'
+                      // Or keep existing role
+                      || request.resource.data.role == resource.data.role
+                    ))
                     || isAdmin();
 
       allow delete: if isAdmin();
@@ -92,10 +95,10 @@ service cloud.firestore {
       // Anyone can read courses
       allow read: if true;
 
-      // Authenticated users can create courses — must set status to pending_registration
+      // Authenticated users can create courses
       allow create: if isAuthenticated()
                     && request.resource.data.instructorId == request.auth.uid
-                    && request.resource.data.status == 'pending_registration';
+                    && request.resource.data.status in ['pending_registration', 'pending_review'];
 
       // Course instructor or admin can update
       allow update: if isAuthenticated()
@@ -107,8 +110,17 @@ service cloud.firestore {
                       (resource.data.instructorId == request.auth.uid
                         && resource.data.status in ['draft', 'revision', 'approved']
                         && (
-                          request.resource.data.status in ['pending_review', resource.data.status]
+                          // Can submit for review: draft->pending_review
+                          (resource.data.status == 'draft' && request.resource.data.status == 'pending_review')
+                          // Or stay in same status (save draft)
+                          || request.resource.data.status == resource.data.status
                         )
+                      )
+                      ||
+                      // Instructor can re-submit from pending_review (allow re-submit)
+                      (resource.data.instructorId == request.auth.uid
+                        && resource.data.status == 'pending_review'
+                        && request.resource.data.status == 'pending_review'
                       )
                     );
 
@@ -236,8 +248,8 @@ service cloud.firestore {
 
       // Any authenticated user can write audit logs for tracked events
       // (integrity validated in app layer + admin visibility)
-      allow create: if isAuthenticated();
-      allow update, delete: if isAdmin();
+      allow create, update: if isAuthenticated();
+      allow delete: if isAdmin();
     }
 
     // --- Active Sessions Collection (Realtime Presence) ---
@@ -361,6 +373,37 @@ service cloud.firestore {
     match /{path=**}/registrations/{registrationId} {
       allow read: if isAuthenticated()
                   && resource.data.userId == request.auth.uid;
+    }
+
+    // --- Notifications Collection ---
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAuthenticated()
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);
+      allow delete: if isAdmin();
+    }
+
+    // --- Collection Group Rules ---
+    match /{path=**}/notifications/{notificationId} {
+      allow read: if isAuthenticated()
+                  && resource.data.userId == request.auth.uid;
+    }
+
+    // --- Purchases Collection ---
+    match /purchases/{purchaseId} {
+      allow read: if isAuthenticated()
+                  && (resource.data.buyerId == request.auth.uid 
+                      || resource.data.sellerId == request.auth.uid 
+                      || isAdmin());
+      allow create: if isAuthenticated()
+                    && request.resource.data.buyerId == request.auth.uid;
+      allow update: if isAuthenticated()
+                    && (resource.data.buyerId == request.auth.uid 
+                        || resource.data.sellerId == request.auth.uid 
+                        || isAdmin());
+      allow delete: if isAdmin();
     }
 
     // --- Default Deny ---

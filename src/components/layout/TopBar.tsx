@@ -4,18 +4,17 @@ import { Box, Flex, Text, Image, Icon } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ColorModeButton } from "@/components/ui/color-mode";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { LuShoppingCart } from "react-icons/lu";
 import { useSyncExternalStore } from "react";
-import { useCartStore } from "@/features/cart/store";
+import { useCartStore, useCartCount } from "@/features/cart/store";
 import { MobileMenu } from "./MobileMenu";
-
-const noopSubscribe = () => () => {};
 
 export function TopBar() {
     const pathname = usePathname();
-    const getItemCount = useCartStore((s) => s.getItemCount);
-    const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-    const cartCount = hydrated ? getItemCount() : 0;
+    const itemCount = useCartCount();
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartCount = hydrated ? itemCount : 0;
 
     // Hide on auth pages
     if (
@@ -76,8 +75,9 @@ export function TopBar() {
                     </Link>
                 </Flex>
 
-                {/* Right side: Cart + Dark mode toggle */}
+                {/* Right side: Notifications + Cart + Dark mode toggle */}
                 <Flex align="center" gap="4px">
+                    <NotificationBell />
                     <Link href="/cart">
                         <Box position="relative" p="8px" opacity={cartCount === 0 ? 0.4 : 1}>
                             <Icon

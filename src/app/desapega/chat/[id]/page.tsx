@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Box, Flex, Text, Icon, Button, Input, Image, Circle } from "@chakra-ui/react";
 import { motion } from "framer-motion";
@@ -74,7 +74,15 @@ function groupMessagesByDate(messages: DesapegaChatMessage[]): Map<string, Desap
 
 export default function DesapegaChatPage() {
     const params = useParams();
+    const router = useRouter();
     const { profile } = useAuthStore();
+    
+    // Group chat temporarily disabled - redirect to main page
+    useEffect(() => {
+        router.replace("/desapega");
+    }, [router]);
+    
+    return null; // Temporarily disabled
     const [messages, setMessages] = useState<DesapegaChatMessage[]>([]);
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);

@@ -159,6 +159,12 @@ export const useCartStore = create<CartState>()(
 
 export { generateWhatsAppMessage } from "./utils";
 
+export function useCartCount(): number {
+    const items = useCartStore((s) => s.items);
+    const courseItems = useCartStore((s) => s.courseItems);
+    return items.reduce((total, item) => total + item.quantity, 0) + courseItems.length;
+}
+
 export function openWhatsApp(phone: string, message: string): void {
     const cleanPhone = phone.replace(/\D/g, "");
     const fullPhone = cleanPhone.startsWith("55") ? cleanPhone : `55${cleanPhone}`;

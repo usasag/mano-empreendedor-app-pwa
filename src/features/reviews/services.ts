@@ -11,13 +11,11 @@ import {
     orderBy,
     limit,
     serverTimestamp,
-    increment,
     runTransaction,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Review, ReviewTargetType, ReviewStats } from "@/types/review";
 import type { OwnerRef } from "@/types/user";
-import { removeUndefined } from "@/lib/utils";
 
 const REVIEWS_COLLECTION = "reviews";
 

@@ -2,6 +2,7 @@
 
 # dependencies (npm install)
 /node_modules
+functions/node_modules
 /.pnp
 .pnp.*
 .yarn/*

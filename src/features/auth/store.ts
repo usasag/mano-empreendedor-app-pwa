@@ -12,7 +12,7 @@ import {
     updateProfile,
     type User,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, query, where, getDocs } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import type { UserProfile, UserRole, UDVRegion, UserInterest } from "@/types";
 import { createLogger } from "@/lib/logger";
@@ -26,6 +26,7 @@ interface AuthState {
     loading: boolean;
     error: string | null;
     initialized: boolean;
+    isLoggingOut: boolean;
 
     // Actions
     initialize: () => () => void;
@@ -68,7 +69,26 @@ async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
     const docRef = doc(db, "users", uid);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { uid, ...docSnap.data() } as UserProfile;
+        const profileData = docSnap.data();
+        
+        // Count user's stores
+        let storesCount = 0;
+        try {
+            const storesQuery = query(
+                collection(db, "stores"),
+                where("ownerId", "==", uid)
+            );
+            const storesSnap = await getDocs(storesQuery);
+            storesCount = storesSnap.size;
+        } catch (error) {
+            console.warn("Failed to count stores:", error);
+        }
+
+        return { 
+            uid, 
+            ...profileData,
+            storesCount,
+        } as UserProfile;
     }
     return null;
 }
@@ -114,6 +134,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     loading: true,
     error: null,
     initialized: false,
+    isLoggingOut: false,
 
     initialize: () => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -272,20 +293,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     },
 
     signOut: async () => {
-        set({ loading: true });
+        set({ loading: true, isLoggingOut: true });
         try {
             const current = get();
-            await firebaseSignOut(auth);
-            set({ user: null, profile: null, loading: false });
+            // Call analytics BEFORE unauthenticating
             void analyticsTracker.userLogout({
                 userId: current.user?.uid,
                 userEmail: current.user?.email || undefined,
                 userRole: current.profile?.role,
                 region: current.profile?.region,
             });
+            // Then sign out
+            await firebaseSignOut(auth);
+            set({ user: null, profile: null, loading: false, isLoggingOut: false });
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Erro ao sair";
-            set({ loading: false, error: message });
+            set({ loading: false, error: message, isLoggingOut: false });
         }
     },
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
 import { Box, Flex, Text, Icon, Image, SimpleGrid, Spinner, Badge } from "@chakra-ui/react";
 import { motion } from "framer-motion";
@@ -15,7 +15,7 @@ import {
 import Link from "next/link";
 import { getStore, listStoreProducts } from "@/features/marketplace/services";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
-import { useCartStore } from "@/features/cart/store";
+import { useCartCount } from "@/features/cart/store";
 import { Store, Product } from "@/types/store";
 import { createLogger } from "@/lib/logger";
 import { useAuthStore } from "@/features/auth/store";
@@ -31,7 +31,9 @@ export default function StoreDetailPage() {
     const [store, setStore] = useState<Store | null>(null);
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
-    const cartItemCount = useCartStore((s) => s.getItemCount());
+    const itemCount = useCartCount();
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartItemCount = hydrated ? itemCount : 0;
     const { user, profile } = useAuthStore();
 
     useEffect(() => {

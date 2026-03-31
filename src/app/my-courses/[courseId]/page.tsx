@@ -34,7 +34,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
-import type { Course, CourseModule, Lesson, Enrollment } from "@/types/course";
+import type { Course, CourseModule, Lesson, Enrollment, CourseMaterial } from "@/types";
 import Link from "next/link";
 import { createLogger } from "@/lib/logger";
 import { getCourseEnrollments, approveEnrollment, rejectEnrollment } from "@/features/learn/services";
@@ -70,6 +70,7 @@ export default function CourseEditorPage() {
     const [lessonDesc, setLessonDesc] = useState("");
     const [lessonVideoUrl, setLessonVideoUrl] = useState("");
     const [lessonDuration, setLessonDuration] = useState(0);
+    const [lessonMaterials, setLessonMaterials] = useState("");
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -230,6 +231,12 @@ export default function CourseEditorPage() {
                                     description: lessonDesc,
                                     videoUrl: lessonVideoUrl,
                                     duration: lessonDuration,
+                                    materials: lessonMaterials ? [{
+                                        id: generateId(),
+                                        title: "Material",
+                                        type: "external_link" as const,
+                                        url: lessonMaterials,
+                                    }] : [],
                                 }
                               : l
                       ),
@@ -290,13 +297,13 @@ export default function CourseEditorPage() {
                         {course.title}
                     </Text>
                     <Flex gap={3} flexWrap="wrap">
-                        <Badge colorPalette="whiteAlpha" fontSize="xs">
+                        <Badge colorPalette="whiteAlpha" fontSize="xs" px={2} py={1}>
                             {course.modules.length} modulos
                         </Badge>
-                        <Badge colorPalette="whiteAlpha" fontSize="xs">
+                        <Badge colorPalette="whiteAlpha" fontSize="xs" px={2} py={1}>
                             {totalLessons} aulas
                         </Badge>
-                        <Badge colorPalette="whiteAlpha" fontSize="xs" textTransform="capitalize">
+                        <Badge colorPalette="whiteAlpha" fontSize="xs" textTransform="capitalize" px={2} py={1}>
                             {course.level}
                         </Badge>
                     </Flex>
@@ -326,10 +333,10 @@ export default function CourseEditorPage() {
                                                     <Text fontSize="xs" color="fg.muted">Status: aguardando pagamento</Text>
                                                 </Box>
                                                 <Flex gap={2}>
-                                                    <Button size="sm" colorPalette="green" px={4} borderRadius="xl" onClick={() => handleApproveEnrollment(enrollment.id)}>
+                                                    <Button size="sm" colorPalette="green" px={2} py={1} borderRadius="xl" onClick={() => handleApproveEnrollment(enrollment.id)}>
                                                         Aprovar
                                                     </Button>
-                                                    <Button size="sm" variant="outline" colorPalette="red" px={4} borderRadius="xl" onClick={() => handleRejectEnrollment(enrollment.id)}>
+                                                    <Button size="sm" variant="outline" colorPalette="red" px={2} py={1} borderRadius="xl" onClick={() => handleRejectEnrollment(enrollment.id)}>
                                                         Rejeitar
                                                     </Button>
                                                 </Flex>
@@ -350,6 +357,10 @@ export default function CourseEditorPage() {
                         size="sm"
                         onClick={addModule}
                         loading={saving}
+                        px={2}
+                        py={1}
+                        borderRadius="lg"
+                        mt={12}
                     >
                         <Icon as={LuPlus} mr={2} />
                         Adicionar Modulo
@@ -416,6 +427,8 @@ export default function CourseEditorPage() {
                                                 size="sm"
                                                 fontWeight="600"
                                                 borderRadius="lg"
+                                                px={2}
+                                                py={1}
                                             />
                                             <Input
                                                 value={moduleDesc}
@@ -423,12 +436,14 @@ export default function CourseEditorPage() {
                                                 size="sm"
                                                 placeholder="Descricao do modulo"
                                                 borderRadius="lg"
+                                                px={2}
+                                                py={1}
                                             />
                                             <Flex gap={2}>
-                                                <Button size="xs" bg="purple.600" color="white" _hover={{ bg: "purple.700" }} onClick={() => updateModule(moduleIdx)}>
+                                                <Button size="xs" bg="purple.600" color="white" _hover={{ bg: "purple.700" }} px={2} py={1} onClick={() => updateModule(moduleIdx)}>
                                                     <Icon as={LuSave} mr={2} /> Salvar
                                                 </Button>
-                                                <Button size="xs" variant="outline" onClick={() => setEditingModuleIdx(null)}>
+                                                <Button size="xs" variant="outline" px={2} py={1} onClick={() => setEditingModuleIdx(null)}>
                                                     Cancelar
                                                 </Button>
                                             </Flex>
@@ -481,7 +496,7 @@ export default function CourseEditorPage() {
                                         return (
                                             <Box key={lesson.id}>
                                                 {isEditing ? (
-                                                    <Box px={5} py={4} bg="purple.50">
+                                                    <Box px={5} py={4} bg="bg.panel">
                                                         <Flex direction="column" gap={3}>
                                                             <Input
                                                                 value={lessonTitle}
@@ -489,6 +504,8 @@ export default function CourseEditorPage() {
                                                                 placeholder="Titulo da aula"
                                                                 size="sm"
                                                                 borderRadius="lg"
+                                                                px={2}
+                                                                py={1}
                                                             />
                                                             <Textarea
                                                                 value={lessonDesc}
@@ -497,13 +514,17 @@ export default function CourseEditorPage() {
                                                                 size="sm"
                                                                 borderRadius="lg"
                                                                 rows={2}
+                                                                px={2}
+                                                                py={1}
                                                             />
                                                             <Input
-                                                                value={lessonVideoUrl}
+                                                                value={lessonVideoUrl}  
                                                                 onChange={(e) => setLessonVideoUrl(e.target.value)}
                                                                 placeholder="URL do video (YouTube ou link direto)"
                                                                 size="sm"
                                                                 borderRadius="lg"
+                                                                px={2}
+                                                                py={1}
                                                             />
                                                             <Flex align="center" gap={2}>
                                                                 <Text fontSize="xs" color="fg.muted">Duracao (min):</Text>
@@ -514,13 +535,24 @@ export default function CourseEditorPage() {
                                                                     size="sm"
                                                                     borderRadius="lg"
                                                                     w="100px"
+                                                                    px={2}
+                                                                    py={1}
                                                                 />
                                                             </Flex>
+                                                            <Input
+                                                                value={lessonMaterials}
+                                                                onChange={(e) => setLessonMaterials(e.target.value)}
+                                                                placeholder="Material (URL,PDF,DOC)"
+                                                                size="sm"
+                                                                borderRadius="lg"
+                                                                px={2}
+                                                                py={1}
+                                                            />
                                                             <Flex gap={2}>
-                                                                <Button size="xs" bg="purple.600" color="white" _hover={{ bg: "purple.700" }} onClick={() => updateLesson(moduleIdx, lessonIdx)}>
+                                                                <Button size="xs" bg="purple.600" color="white" _hover={{ bg: "purple.700" }} px={2} py={1} onClick={() => updateLesson(moduleIdx, lessonIdx)}>
                                                                     <Icon as={LuSave} mr={2} /> Salvar
                                                                 </Button>
-                                                                <Button size="xs" variant="outline" onClick={() => setEditingLessonKey(null)}>
+                                                                <Button size="xs" variant="outline" px={2} py={1} onClick={() => setEditingLessonKey(null)}>
                                                                     Cancelar
                                                                 </Button>
                                                             </Flex>
@@ -554,6 +586,9 @@ export default function CourseEditorPage() {
                                                                     setLessonDesc(lesson.description || "");
                                                                     setLessonVideoUrl(lesson.videoUrl || "");
                                                                     setLessonDuration(lesson.duration || 0);
+                                                                    const firstMaterial = lesson.materials?.[0];
+                                                                    const materialUrl = typeof firstMaterial === "string" ? firstMaterial : (firstMaterial as CourseMaterial | undefined)?.url || "";
+                                                                    setLessonMaterials(materialUrl);
                                                                 }}
                                                             >
                                                                 <Icon as={LuPencil} boxSize="14px" />

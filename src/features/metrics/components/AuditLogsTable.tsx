@@ -166,6 +166,7 @@ export function AuditLogsTable({
                     <Input
                         size="sm"
                         minW="220px"
+                        px={4}
                         flex={{ base: "1", md: "0 1 260px" }}
                         placeholder="Buscar"
                         value={filters.search || ""}
@@ -228,6 +229,8 @@ export function AuditLogsTable({
                     onClick={onLoadMore}
                     disabled={!hasMore}
                     loading={loadingMore}
+                    px={4}
+                    borderRadius="xl"
                 >
                     {hasMore ? "Carregar mais" : "Fim dos resultados"}
                 </Button>

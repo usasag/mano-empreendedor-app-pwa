@@ -183,7 +183,7 @@ function RegistrationForm() {
             </Box>
             <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="sm">
                 <Flex direction="column" gap={5}>
-                    <Box>
+                    <Box data-tour="store-name">
                         <Text fontWeight="600" mb={2}>Nome da Loja *</Text>
                         <Input
                             value={regName}
@@ -193,7 +193,7 @@ function RegistrationForm() {
                             borderRadius="lg"
                         />
                     </Box>
-                    <Box>
+                    <Box data-tour="store-goal">
                         <Text fontWeight="600" mb={2}>Qual o objetivo principal da sua loja? *</Text>
                         <Text fontSize="xs" color="fg.muted" mb={2}>
                             Conte-nos sobre o que você pretende vender e como isso pode beneficiar a comunidade.
@@ -207,7 +207,7 @@ function RegistrationForm() {
                             rows={4}
                         />
                     </Box>
-                    <Box>
+                    <Box data-tour="store-categories">
                         <Text fontWeight="600" mb={2}>Categorias de Produtos *</Text>
                         <Text fontSize="xs" color="fg.muted" mb={3}>
                             Selecione as categorias que melhor descrevem o que você pretende vender.
@@ -235,6 +235,7 @@ function RegistrationForm() {
                         size="lg"
                         onClick={handleRegister}
                         loading={submittingReg}
+                        data-tour="store-submit"
                         loadingText="Enviando..."
                         mt={2}
                     >
@@ -360,7 +361,7 @@ function StoreDashboard({
                     <Text color="fg.muted" mb={4} maxW="400px" mx="auto">
                         Sua loja &quot;{store.name}&quot; foi enviada para revisão final de um administrador. Você será notificado quando houver uma atualização.
                     </Text>
-                    <Badge colorPalette="yellow" fontSize="sm" px={4} py={1}>
+                    <Badge colorPalette="yellow" fontSize="16px" px={4} py={3} borderRadius="full">
                         <Icon as={LuClock} mr={2} />
                         Aguardando Revisão Final
                     </Badge>
@@ -463,10 +464,12 @@ function StoreDashboard({
                                 bg="blue.500"
                                 color="white"
                                 p={2}
+                                borderRadius="full"
                                 _hover={{ bg: "blue.600" }}
                                 onClick={handleSubmitForReview}
                                 loading={submittingForReview}
                                 loadingText="Enviando..."
+                                px={4}
                             >
                                 <Icon as={LuSend} mr={2} />
                                 Enviar para Revisão
@@ -537,6 +540,7 @@ function StoreDashboard({
                             px={6}
                             py={4}
                             fontWeight="600"
+                            data-tour="store-products-tab"
                         >
                             Produtos
                         </Button>
@@ -550,6 +554,7 @@ function StoreDashboard({
                             px={6}
                             py={4}
                             fontWeight="600"
+                            data-tour="store-settings-tab"
                         >
                             Configuracoes
                             {!hasWhatsApp && (
@@ -559,106 +564,104 @@ function StoreDashboard({
                     </Flex>
 
                     {/* Tabs Content */}
-                    <Box>
-                        {activeTab === "products" && (
-                            <Box>
-                                <Flex justify="space-between" align="center" mb={6} mt={2}>
-                                    <Text fontSize="lg" fontWeight="bold">
-                                        Seus Produtos ({userProducts.length})
-                                    </Text>
-                                    <Flex gap={2}>
-                                        <Link href="/my-store/metrics">
-                                            <Button size="sm" variant="outline">
-                                                <Icon as={LuChartNoAxesCombined} mr={2} />
-                                                Métricas
-                                            </Button>
-                                        </Link>
-                                        <Link href="/my-store/products/new">
-                                            <Button
-                                                colorPalette="green"
-                                                bg="brand.secondary"
-                                                p={2}
-                                                color="white"
-                                                _hover={{ bg: "brand.secondary.dark" }}
-                                                size="sm"
-                                            >
-                                                <Icon as={LuPlus} mr={2} />
-                                                Adicionar Produto
-                                            </Button>
-                                        </Link>
-                                    </Flex>
-                                </Flex>
-
-                                {userProducts.length === 0 ? (
-                                    <Flex
-                                        direction="column"
-                                        align="center"
-                                        justify="center"
-                                        p={10}
-                                        bg="bg.panel"
-                                        borderRadius="lg"
-                                        border="2px dashed"
-                                        borderColor="border.default"
-                                    >
-                                        <Icon as={LuPackage} boxSize="48px" color="fg.muted" mb={4} />
-                                        <Text color="fg.muted" mb={2} fontWeight="600">
-                                            Nenhum produto cadastrado
-                                        </Text>
-                                        <Text color="fg.muted" mb={4} fontSize="sm">
-                                            Comece adicionando seu primeiro produto a loja.
-                                        </Text>
-                                        <Link href="/my-store/products/new">
-                                            <Button
-                                                colorPalette="blue"
-                                                variant="outline"
-                                                p={2}
-                                            >
-                                                Cadastrar Primeiro Produto
-                                            </Button>
-                                        </Link>
-                                    </Flex>
-                                ) : (
-                                    <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap={6}>
-                                        {userProducts.map((product) => (
-                                            <Box key={product.id} position="relative">
-                                                <ProductCard product={product} />
-                                                <Link href={`/my-store/products/${product.id}`}>
-                                                    <Button
-                                                        position="absolute"
-                                                        top={2}
-                                                        right={2}
-                                                        size="sm"
-                                                        colorPalette="blue"
-                                                        zIndex={2}
-                                                    >
-                                                        <Icon as={LuPencil} mr={2} />
-                                                        Editar
-                                                    </Button>
-                                                </Link>
-                                            </Box>
-                                        ))}
-                                    </SimpleGrid>
+                    <Box display={activeTab === "products" ? "block" : "none"}>
+                        <Flex justify="space-between" align="center" mb={6} mt={2}>
+                            <Text fontSize="lg" fontWeight="bold">
+                                Seus Produtos ({userProducts.length})
+                            </Text>
+                            <Flex gap={2}>
+                                {userProducts.length > 0 && store.status === "approved" && (
+                                    <Link href="/my-store/metrics">
+                                        <Button size="sm" px={4} variant="outline">
+                                            <Icon as={LuChartNoAxesCombined} mr={2} />
+                                            Métricas
+                                        </Button>
+                                    </Link>
                                 )}
-                            </Box>
+                                <Link href="/my-store/products/new">
+                                    <Button
+                                        colorPalette="green"
+                                        bg="brand.secondary"
+                                        p={2}
+                                        color="white"
+                                        _hover={{ bg: "brand.secondary.dark" }}
+                                        size="sm"
+                                        data-tour="add-product-btn"
+                                    >
+                                        <Icon as={LuPlus} mr={2} />
+                                        Adicionar Produto
+                                    </Button>
+                                </Link>
+                            </Flex>
+                        </Flex>
+
+                        {userProducts.length === 0 ? (
+                            <Flex
+                                direction="column"
+                                align="center"
+                                justify="center"
+                                p={10}
+                                bg="bg.panel"
+                                borderRadius="lg"
+                                border="2px dashed"
+                                borderColor="border.default"
+                            >
+                                <Icon as={LuPackage} boxSize="48px" color="fg.muted" mb={4} />
+                                <Text color="fg.muted" mb={2} fontWeight="600">
+                                    Nenhum produto cadastrado
+                                </Text>
+                                <Text color="fg.muted" mb={4} fontSize="sm">
+                                    Comece adicionando seu primeiro produto a loja.
+                                </Text>
+                                <Link href="/my-store/products/new">
+                                    <Button
+                                        colorPalette="blue"
+                                        variant="outline"
+                                        p={2}
+                                    >
+                                        Cadastrar Primeiro Produto
+                                    </Button>
+                                </Link>
+                            </Flex>
+                        ) : (
+                            <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap={6}>
+                                {userProducts.map((product) => (
+                                    <Box key={product.id} position="relative">
+                                        <ProductCard product={product} />
+                                        <Link href={`/my-store/products/${product.id}`}>
+                                            <Button
+                                                position="absolute"
+                                                top={2}
+                                                right={2}
+                                                size="sm"
+                                                colorPalette="blue"
+                                                zIndex={2}
+                                            >
+                                                <Icon as={LuPencil} mr={2} />
+                                                Editar
+                                            </Button>
+                                        </Link>
+                                    </Box>
+                                ))}
+                            </SimpleGrid>
                         )}
-                        {activeTab === "settings" && (
-                            <Box>
-                                <Box mb={6} p={4} bg="blue.50" borderRadius="lg" border="1px solid" borderColor="blue.100">
-                                    <Flex align="center" gap={2} mb={2}>
-                                        <Icon as={FaWhatsapp} color="green.600" />
-                                        <Text fontSize="sm" fontWeight="600" color="blue.800">
-                                            Como funciona o WhatsApp na sua loja
-                                        </Text>
-                                    </Flex>
-                                    <Text fontSize="xs" color="blue.700" lineHeight="1.5">
-                                        Quando um cliente adicionar seus produtos ao carrinho e finalizar o pedido,
-                                        uma mensagem formatada será gerada automaticamente e enviada para o número de WhatsApp
-                                        cadastrado aqui. Certifique-se de que o número esta correto e com DDD.
-                                    </Text>
-                                </Box>
-                                <StoreForm initialData={store} />
-                            </Box>
-                        )}
+                    </Box>
+
+                    <Box display={activeTab === "settings" ? "block" : "none"}>
+                        <Box mb={6} p={4} bg="blue.50" borderRadius="lg" border="1px solid" borderColor="blue.100">
+                            <Flex align="center" gap={2} mb={2}>
+                                <Icon as={FaWhatsapp} color="green.600" />
+                                <Text fontSize="sm" fontWeight="600" color="blue.800">
+                                    Como funciona o WhatsApp na sua loja
+                                </Text>
+                            </Flex>
+                            <Text fontSize="xs" color="blue.700" lineHeight="1.5">
+                                Quando um cliente adicionar seus produtos ao carrinho e finalizar o pedido,
+                                uma mensagem formatada será gerada automaticamente e enviada para o número de WhatsApp
+                                cadastrado aqui. Certifique-se de que o número esta correto e com DDD.
+                            </Text>
+                        </Box>
+                        <StoreForm initialData={store} onSuccess={() => user && fetchUserStores(user.uid)} />
                     </Box>
                 </Box>
             </Container>

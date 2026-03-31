@@ -1,5 +1,7 @@
 export type UserRole = "membro" | "vendedor" | "instrutor" | "moderador" | "administrador";
 
+import type { NotificationPreferences } from "./notification";
+
 export type UDVRegion =
     | "1ª Região"
     | "2ª Região"
@@ -18,7 +20,8 @@ export type UDVRegion =
     | "15ª Região"
     | "16ª Região"
     | "17ª Região"
-    | "18ª Região";
+    | "18ª Região"
+    | "19ª Região";
 
 export type UserInterest = "vendedor" | "comprador" | "instrutor";
 
@@ -48,8 +51,11 @@ export interface UserProfile {
     city?: string;
     interests: UserInterest[];
     badges: string[];
+    storesCount?: number;
     profileComplete: boolean;
     authProvider?: "email" | "google" | string;
+    fcmTokens?: string[];
+    notificationPreferences?: NotificationPreferences;
     createdAt: Date;
     updatedAt: Date;
 }

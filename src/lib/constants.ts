@@ -19,15 +19,95 @@ export const REGIONS: UDVRegion[] = [
     "16ª Região",
     "17ª Região",
     "18ª Região",
+    "19ª Região"
 ];
 
-export const NUCLEOS = [
-    "Estrela Brilhante",
-    "Fortaleza",
-    "Fortaleza do Mestre",
-    "Linha de Tucunacá",
-    "Flor Divina",
-];
+/**
+ * Núcleos organizados por região.
+ * TODO: Preencher os núcleos de cada região conforme informação disponível.
+ */
+export const NUCLEOS_POR_REGIAO: Record<UDVRegion, string[]> = {
+    "1ª Região": [
+        "Núcleo Estrela do Norte",
+    ],
+    "2ª Região": [
+        "Núcleo Águas Claras",
+        "Núcleo Tiuaco",
+    ],
+    "3ª Região": [
+        "Núcleo Rainha das Águas",
+        "Núcleo Mestre Mário Piacentini",
+        "Núcleo Lupunamanta",
+    ],
+    "4ª Região": [
+        "Núcleo Sultão das Matas",
+        "Núcleo Caminho Real",
+        "Núcleo Vento Divino",
+        "Núcleo Coração de Maria"
+    ],
+    "5ª Região": [
+        "Núcleo Fonte de Santana",
+        "Núcleo Janaína",
+    ],
+    "6ª Região": [
+        "Núcleo Mestre Rubens",
+    ],
+    "7ª Região": [
+        "Núcleo Estrela de Belém",
+    ],
+    "8ª Região": [
+        "Núcleo Rei Inca",
+    ],
+    "9ª Região": [
+        "Núcleo Jardim das Flores"
+    ],
+    "10ª Região": [
+        "Núcleo Flor de Maria",
+        "Núcleo Natal",
+        "Núcleo Princesa Mariana",
+    ],
+    "11ª Região": [
+        "Núcleo Estrela Brilhante",
+        "Núcleo Fortaleza",
+        "Núcleo Fortaleza do Mestre",
+        "Núcleo Linha de Tucunacá",
+        "Núcleo Flor Divina",
+        "Núcleo Santa Fé do Cariri",
+        "Núcleo Mestre Sidom",
+        "Núcleo Crato",
+        "Núcleo Jardim Florando"
+    ],
+    "12ª Região": [
+        "Núcleo Flor Encantadora",
+        "Núcleo Menino Rei",
+        "Núcleo Bom Jesus do Amparo",
+    ],
+    "13ª Região": [
+        "Núcleo Mestre Elias"
+    ],
+    "14ª Região": [
+        "Núcleo Jardim Florido",
+        "Núcleo Castelo de Marfim"
+    ],
+    "15ª Região": [],
+    "16ª Região": [],
+    "17ª Região": [
+        "Núcleo João Brandinho",
+    ],
+    "18ª Região": [
+        "Núcleo Luz Boa",
+    ],
+    "19ª Região": [],
+};
+
+/** Lista plana de todos os núcleos (backward compat) */
+export const NUCLEOS = Object.values(NUCLEOS_POR_REGIAO).flat();
+
+/** Retorna os núcleos filtrados pela região selecionada */
+export function getNucleosByRegion(region: UDVRegion | ""): string[] {
+    if (!region) return [];
+    return NUCLEOS_POR_REGIAO[region as UDVRegion] ?? [];
+}
 
 export const INTEREST_OPTIONS: { value: UserInterest; label: string }[] = [
     { value: "comprador", label: "Comprador" },

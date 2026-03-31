@@ -22,6 +22,7 @@ import { useCartStore } from "@/features/cart/store";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
 import { useAuthStore } from "@/features/auth/store";
+import { usePurchasesStore } from "@/features/purchases/store";
 import { ReviewsSection } from "@/features/reviews/components";
 
 const log = createLogger("product-detail");
@@ -79,8 +80,23 @@ export default function ProductDetailsPage() {
         toaster.success({ title: "Produto adicionado ao carrinho!" });
     };
 
+    const { setPendingProduct, resetPrompt } = usePurchasesStore();
+    
     const handleWhatsApp = () => {
         if (!product) return;
+        
+        // Set pending product for tracking
+        if (store) {
+            setPendingProduct(
+                product.id,
+                store.id,
+                store.name,
+                store.ownerId
+            );
+            // Reset prompt state for new product
+            resetPrompt();
+        }
+        
         const phone = store?.whatsappPhone || "";
         const cleanPhone = phone.replace(/\D/g, "");
         const message = encodeURIComponent(

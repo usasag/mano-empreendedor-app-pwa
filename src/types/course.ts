@@ -17,7 +17,7 @@ export interface Lesson {
     videoUrl?: string;
     duration: number;
     order: number;
-    materials: CourseMaterial[];
+    materials?: (CourseMaterial | string)[];
     rating_avg: number;
     rating_count: number;
 }

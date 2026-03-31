@@ -17,9 +17,10 @@ import {
     LuMenu,
     LuLifeBuoy,
     LuChartNoAxesCombined,
+    LuBell,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
-import { useCartStore } from "@/features/cart/store";
+import { useCartCount } from "@/features/cart/store";
 import { useState, useSyncExternalStore } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
 import {
@@ -37,6 +38,7 @@ const mainNavItems = [
     { label: "Recursos", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Tickets", href: "/tickets", icon: LuLifeBuoy },
+    { label: "Notificações", href: "/notifications", icon: LuBell },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
@@ -53,16 +55,14 @@ const adminNavItems = [
     { label: "Métricas", href: "/admin/metrics", icon: LuChartNoAxesCombined },
 ];
 
-const noopSubscribe = () => () => {};
-
 export function MobileMenu() {
     const pathname = usePathname();
     const { profile } = useAuthStore();
-    const getItemCount = useCartStore((s) => s.getItemCount);
+    const itemCount = useCartCount();
     const [open, setOpen] = useState(false);
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartCount = hydrated ? itemCount : 0;
 
-    const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-    const cartCount = hydrated ? getItemCount() : 0;
     const role = profile?.role;
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
     const showInstructor = role === "instrutor" || role === "administrador";

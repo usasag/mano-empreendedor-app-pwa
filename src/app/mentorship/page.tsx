@@ -80,7 +80,7 @@ export default function MentorshipPage() {
                 px={{ base: "20px", md: "32px" }}
                 pt={{ base: "48px", md: "32px" }}
                 pb="60px"
-                borderRadius={{ base: "0 0 24px 24px", md: "0" }}
+                borderRadius={{ base: "0 0 28px 28px", md: "0 0 32px 32px" }}
             >
                 <Flex
                     direction={{ base: "column", md: "row" }}

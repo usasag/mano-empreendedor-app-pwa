@@ -112,11 +112,15 @@ export default function MyCoursesPage() {
     }, [user, authLoading, router]);
 
     useEffect(() => {
-        if (user) {
+        if (!authLoading && user && profile) {
+            if (profile.role !== "instrutor" && profile.role !== "administrador") {
+                router.push("/profile");
+                return;
+            }
             loadCourses();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user]);
+    }, [user, profile, authLoading]);
 
     const loadCourses = async () => {
         if (!user) return;
@@ -331,20 +335,22 @@ export default function MyCoursesPage() {
                             </Text>
                         </Flex>
                         <Flex gap={2}>
-                            <Link href="/my-courses/metrics">
-                                <Button
-                                    bg="whiteAlpha.200"
-                                    color="white"
-                                    px={4}
-                                    py={2}
-                                    borderRadius="lg"
-                                    _hover={{ bg: "whiteAlpha.300" }}
-                                    size="sm"
-                                >
-                                    <Icon as={LuChartNoAxesCombined} mr={2} />
-                                    Métricas
-                                </Button>
-                            </Link>
+                            {courses.length > 0 && (
+                                <Link href="/my-courses/metrics">
+                                    <Button
+                                        bg="whiteAlpha.200"
+                                        color="white"
+                                        px={4}
+                                        py={2}
+                                        borderRadius="lg"
+                                        _hover={{ bg: "whiteAlpha.300" }}
+                                        size="sm"
+                                    >
+                                        <Icon as={LuChartNoAxesCombined} mr={2} />
+                                        Métricas
+                                    </Button>
+                                </Link>
+                            )}
                             <Button
                                 bg="whiteAlpha.200"
                                 color="white"
@@ -364,7 +370,7 @@ export default function MyCoursesPage() {
                         Solicite, crie e gerencie seus cursos para a comunidade.
                     </Text>
                     <Flex mt={3}>
-                        <Badge colorPalette="whiteAlpha" fontSize="xs">
+                        <Badge colorPalette="whiteAlpha" fontSize="xs" p={2} borderRadius="lg">
                             Matrículas pendentes: {totalPendingEnrollments}
                         </Badge>
                     </Flex>
@@ -391,7 +397,7 @@ export default function MyCoursesPage() {
                         </Text>
 
                         <Flex direction="column" gap={4}>
-                            <Box>
+                            <Box data-tour="course-title">
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
                                     Nome do Curso *
                                 </Text>
@@ -406,7 +412,7 @@ export default function MyCoursesPage() {
                                 />
                             </Box>
 
-                            <Box>
+                            <Box data-tour="course-description">
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
                                     Qual o objetivo principal do curso? *
                                 </Text>
@@ -563,6 +569,7 @@ export default function MyCoursesPage() {
                                     px={4}
                                     py={2}
                                     borderRadius="lg"
+                                    data-tour="course-submit"
                                 >
                                     <Icon as={LuSend} mr={2} />
                                     Enviar Solicitação
@@ -809,6 +816,7 @@ export default function MyCoursesPage() {
                             _hover={{ bg: "orange.700" }}
                             size="lg"
                             onClick={() => setShowRegForm(true)}
+                            borderRadius="lg"
                         >
                             <Icon as={LuPlus} mr={2} />
                             Solicitar Primeiro Curso
@@ -836,11 +844,11 @@ export default function MyCoursesPage() {
                                     <Box flex="1" minW="200px">
                                         <Flex align="center" gap={2} mb={1}>
                                             <Text fontWeight="600" fontSize="sm">{course.title}</Text>
-                                            <Badge colorPalette={statusColors[course.status]} fontSize="xs">
+                                            <Badge colorPalette={statusColors[course.status]} fontSize="xs" px={2} borderRadius="lg">
                                                 {statusLabels[course.status]}
                                             </Badge>
                                             {pendingByCourse[course.id] > 0 && (
-                                                <Badge colorPalette="orange" fontSize="xs">
+                                                <Badge colorPalette="orange" fontSize="xs" px={2} borderRadius="lg">
                                                     {pendingByCourse[course.id]} pendente(s)
                                                 </Badge>
                                             )}
@@ -866,7 +874,7 @@ export default function MyCoursesPage() {
                                         {/* View — only if approved */}
                                         {course.status === "approved" && (
                                             <Link href={`/learn/${course.id}`}>
-                                                <Button size="xs" variant="outline">
+                                                <Button size="xs" variant="outline" px={2} py={1}>
                                                     <Icon as={LuEye} mr={2} /> Ver
                                                 </Button>
                                             </Link>
@@ -875,7 +883,7 @@ export default function MyCoursesPage() {
                                         {/* Edit Content — only if draft, revision, or approved */}
                                         {(course.status === "draft" || course.status === "revision" || course.status === "approved") && (
                                             <Link href={`/my-courses/${course.id}`}>
-                                                <Button size="xs" variant="outline" colorPalette="orange">
+                                                <Button size="xs" variant="outline" colorPalette="orange" px={2} py={1}>
                                                     <Icon as={LuPencil} mr={2} /> Editar Conteúdo
                                                 </Button>
                                             </Link>
@@ -895,6 +903,8 @@ export default function MyCoursesPage() {
                                                 size="xs"
                                                 variant="outline"
                                                 onClick={() => handleEdit(course)}
+                                                px={2}
+                                                py={1}
                                             >
                                                 <Icon as={LuPencil} mr={2} /> Editar Informações
                                             </Button>
@@ -908,6 +918,8 @@ export default function MyCoursesPage() {
                                                 color="white"
                                                 _hover={{ bg: "blue.600" }}
                                                 onClick={() => handleSubmitForReview(course.id)}
+                                                px={2}
+                                                py={1}
                                             >
                                                 <Icon as={LuSend} mr={2} />
                                                 Enviar para Revisão

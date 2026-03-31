@@ -3,7 +3,6 @@
 import { Box, Flex, Text, Icon, Image } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import {
     LuHouse,
     LuStore,
@@ -18,12 +17,12 @@ import {
     LuMessageCircle,
     LuLifeBuoy,
     LuChartNoAxesCombined,
+    LuBell,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
-import { useCartStore } from "@/features/cart/store";
+import { useCartCount } from "@/features/cart/store";
+import { useSyncExternalStore } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
-
-const noopSubscribe = () => () => {};
 
 const mainNavItems = [
     { label: "Inicio", href: "/", icon: LuHouse },
@@ -34,6 +33,7 @@ const mainNavItems = [
     { label: "Recursos", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Tickets", href: "/tickets", icon: LuLifeBuoy },
+    { label: "Notificações", href: "/notifications", icon: LuBell },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
@@ -53,10 +53,9 @@ const adminNavItems = [
 export function Sidebar() {
     const pathname = usePathname();
     const { profile } = useAuthStore();
-    const getItemCount = useCartStore((s) => s.getItemCount);
-
-    const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-    const cartCount = hydrated ? getItemCount() : 0;
+    const itemCount = useCartCount();
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartCount = hydrated ? itemCount : 0;
     const role = profile?.role;
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
     const showInstructor = role === "instrutor" || role === "administrador";
@@ -131,6 +130,13 @@ export function Sidebar() {
                                 fontSize="sm"
                                 transition="all 0.15s"
                                 _hover={{ bg: isActive ? "brand.primary/15" : "bg.panel" }}
+                                data-tour={
+                                    item.href === "/marketplace" ? "sidebar-marketplace"
+                                    : item.href === "/learn" ? "sidebar-learn"
+                                    : item.href === "/my-store" ? "sidebar-my-store"
+                                    : item.href === "/my-courses" ? "sidebar-my-courses"
+                                    : undefined
+                                }
                             >
                                 <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
                                 <Text>{item.label}</Text>
@@ -146,6 +152,7 @@ export function Sidebar() {
                         gap="12px"
                         px="12px"
                         py="10px"
+                        data-tour="sidebar-cart"
                         borderRadius="12px"
                         bg={pathname === "/cart" ? "brand.primary/10" : "transparent"}
                         color={pathname === "/cart" ? "brand.primary" : "fg.default"}

@@ -17,11 +17,11 @@ const faqData = [
         questions: [
             {
                 q: "O que é o Mercado LPA?",
-                a: "O Mercado LPA é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as regiões do Brasil."
+                a: "O Mercado LPA é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as Regiões da UDV."
             },
             {
                 q: "Quem pode usar a plataforma?",
-                a: "A plataforma é destinada exclusivamente a membros da União do Vegetal (UDV). Para se cadastrar, você precisa ser membro da comunidade e ter pelo menos 18 anos."
+                a: "A plataforma é destinada exclusivamente a membros da União do Vegetal (UDV) e seus familiares próximos. Para se cadastrar, você precisa ser membro da UDV ou familiar próximo e ter pelo menos 18 anos."
             },
             {
                 q: "A plataforma é gratuita?",
@@ -36,7 +36,7 @@ const faqData = [
         questions: [
             {
                 q: "Como me tornar um vendedor?",
-                a: "Durante o cadastro, selecione 'Vendedor' como interesse. Após criar sua conta, você poderá cadastrar sua loja em 'Minhas Lojas' no menu do perfil. Sua loja passará por aprovação antes de ficar visível."
+                a: "Durante o cadastro, selecione 'Vendedor' como interesse. Caso não tenha selecionado durante o cadastro, você poderá selecionar na edição do seu perfil, na aba \"Editar Perfil\". Após criar sua conta, você poderá cadastrar sua loja em 'Minhas Lojas' no menu do perfil. Sua loja passará por aprovação antes de ficar visível."
             },
             {
                 q: "Como faço para comprar produtos?",
@@ -48,7 +48,7 @@ const faqData = [
             },
             {
                 q: "Posso vender produtos de qualquer tipo?",
-                a: "Você pode vender produtos que estejam de acordo com a legislação brasileira e os Termos de Uso da plataforma. Produtos ilegais, ofensivos ou que violem direitos de terceiros não são permitidos."
+                a: "Você pode vender produtos que estejam de acordo com a legislação brasileira e os Termos de Uso da plataforma. Produtos ilegais, ofensivos, que violem direitos de terceiros, ou que não estejam alinhados com a prática da UDV também não são permitidos."
             }
         ]
     },
@@ -59,11 +59,11 @@ const faqData = [
         questions: [
             {
                 q: "Como me tornar um instrutor?",
-                a: "Durante o cadastro, selecione 'Instrutor' como interesse. Após a aprovação, você poderá criar cursos em 'Meus Cursos' no menu do perfil."
+                a: "Durante o cadastro, selecione 'Instrutor' como interesse. Caso não tenha selecionado durante o cadastro, você poderá selecionar na edição do seu perfil, na aba \"Editar Perfil\". Após a aprovação, você poderá criar cursos em 'Meus Cursos' no menu do perfil."
             },
             {
                 q: "Os cursos são gratuitos?",
-                a: "A definição de preço é feita pelo instrutor. Alguns cursos podem ser gratuitos, outros pagos. Verifique as informações do curso antes de se inscrever."
+                a: "A definição de preço é feita pelo instrutor. Alguns cursos podem ser gratuitos, outros pagos. Os cursos oferecidos pela Casa da União são sempre gratuitos. Verifique as informações do curso antes de se inscrever."
             },
             {
                 q: "Como funcionam as inscrições?",

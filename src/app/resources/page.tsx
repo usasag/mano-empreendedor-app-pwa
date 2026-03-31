@@ -41,7 +41,7 @@ export default function ResourcesPage() {
                 title: "Download iniciado!",
                 description: `Baixando "${resourceName}"...`,
             });
-        } catch (error) {
+        } catch {
             toaster.error({
                 title: "Erro no download",
                 description: "Não foi possível baixar o recurso. Tente novamente.",

@@ -143,7 +143,7 @@ export default function HomePage() {
   ];
 
   return (
-    <Box as="main" aria-label="Página inicial">
+    <Box as="main" minH="100dvh" bg="bg.canvas" pb="80px" aria-label="Página inicial">
       {/* Hero Section */}
       <MotionBox
         initial={{ opacity: 0 }}

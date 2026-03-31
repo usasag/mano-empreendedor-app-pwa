@@ -274,7 +274,7 @@ export default function CartPage() {
                                 )}
 
                                 {productsItemCount > 0 && (
-                                    <Box mb={3}>
+                                    <Box mt={coursesItemCount > 0 ? 0 : "48px"} mb={3}>
                                         <Text fontSize="sm" fontWeight="700" color="fg.muted">Produtos ({productsItemCount})</Text>
                                     </Box>
                                 )}

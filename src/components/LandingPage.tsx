@@ -212,7 +212,8 @@ export function LandingPage() {
                                     size="sm"
                                     onClick={handleGoogleSignIn}
                                     loading={loading}
-                                    _hover={{ bg: "whiteAlpha.100" }}
+                                    bg="white"
+                                    _hover={{ bg: "whiteAlpha.800" }}
                                     p="8px"
                                 >
                                     <Icon as={FcGoogle} boxSize="24px" />

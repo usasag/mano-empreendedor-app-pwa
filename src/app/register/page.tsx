@@ -22,7 +22,7 @@ import {
 import { useAuthStore, type SignUpData } from "@/features/auth/store";
 import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
-import { REGIONS, NUCLEOS, INTEREST_OPTIONS } from "@/lib/constants";
+import { REGIONS, getNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
@@ -410,7 +410,7 @@ export default function RegisterPage() {
                                 <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={loadingStates}>
                                 <NativeSelectField
                                     value={selectedRegion}
-                                    onChange={(e) => setSelectedRegion(e.currentTarget.value as UDVRegion)}
+                                    onChange={(e) => { setSelectedRegion(e.currentTarget.value as UDVRegion); setNucleo(""); }}
                                     fontSize="sm"
                                     bg="transparent"
                                     border="none"
@@ -438,7 +438,7 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={!selectedRegion}>
                                 <NativeSelectField
                                     value={nucleo}
                                     onChange={(e) => setNucleo(e.currentTarget.value)}
@@ -446,8 +446,8 @@ export default function RegisterPage() {
                                     bg="transparent"
                                     border="none"
                                 >
-                                    <option value="">Selecione seu núcleo</option>
-                                    {NUCLEOS.map((n) => (
+                                    <option value="">{!selectedRegion ? "Selecione uma região primeiro" : "Selecione seu núcleo"}</option>
+                                    {getNucleosByRegion(selectedRegion).map((n) => (
                                         <option key={n} value={n}>{n}</option>
                                     ))}
                                 </NativeSelectField>

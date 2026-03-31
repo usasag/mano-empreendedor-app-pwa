@@ -1,5 +1,15 @@
 {
-  "projects": {},
-  "targets": {},
+  "projects": {
+    "default": "mercado-profamilia-app"
+  },
+  "targets": {
+    "mercado-profamilia-app": {
+      "hosting": {
+        "default": [
+          "mercado-profamilia-app"
+        ]
+      }
+    }
+  },
   "etags": {}
 }

@@ -229,7 +229,7 @@ export default function AdminMetricsPage() {
                             </Text>
                         )}
                         <Button px={4} borderRadius="xl" onClick={() => void refetch()}>
-                            <Icon as={LuRefreshCw} mr={2} /> Tentar novamente
+                            <Icon as={LuRefreshCw} mr={2} px={4} /> Tentar novamente
                         </Button>
                     </Box>
                 ) : data ? (

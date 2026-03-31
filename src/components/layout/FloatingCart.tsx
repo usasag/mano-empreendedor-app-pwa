@@ -4,19 +4,14 @@ import { Box, Flex, Icon } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { LuShoppingCart } from "react-icons/lu";
-import { useEffect, useState } from "react";
-import { useCartStore } from "@/features/cart/store";
+import { useSyncExternalStore } from "react";
+import { useCartStore, useCartCount } from "@/features/cart/store";
 
 export function FloatingCart() {
     const pathname = usePathname();
-    const [mounted, setMounted] = useState(false);
-    const getItemCount = useCartStore((s) => s.getItemCount);
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
-
-    const cartCount = mounted ? getItemCount() : 0;
+    const itemCount = useCartCount();
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartCount = hydrated ? itemCount : 0;
 
     // Hide on auth pages, cart page itself, or when cart is empty
     if (

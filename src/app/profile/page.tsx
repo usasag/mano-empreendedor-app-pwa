@@ -15,9 +15,12 @@ import {
     LuX,
     LuShieldCheck,
     LuShoppingCart,
+    LuShoppingBag,
     LuCircleHelp,
     LuFileText,
     LuLifeBuoy,
+    LuBell,
+    LuHistory,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -25,10 +28,11 @@ import { useEffect, useState } from "react";
 import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { updateProfile } from "firebase/auth";
-import { REGIONS, NUCLEOS, INTEREST_OPTIONS } from "@/lib/constants";
+import { REGIONS, getNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import type { UDVRegion, UserInterest } from "@/types";
 import { getUserEnrollments } from "@/features/learn/services";
+import { PurchaseHistory } from "@/features/purchases/components/PurchaseHistory";
 import Link from "next/link";
 import { createLogger } from "@/lib/logger";
 import Image from "next/image";
@@ -106,6 +110,7 @@ export default function ProfilePage() {
     const [mounted, setMounted] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [historyExpanded, setHistoryExpanded] = useState(false);
 
     // Edit form state
     const [editName, setEditName] = useState("");
@@ -116,6 +121,15 @@ export default function ProfilePage() {
 
     // Real stats
     const [enrollmentCount, setEnrollmentCount] = useState(0);
+    
+    // Check if user has any transaction history (is buyer or seller)
+    const showHistory = mounted && profile && (
+        profile.role === "vendedor" || 
+        profile.role === "instrutor" || 
+        profile.role === "administrador" ||
+        profile.interests?.includes("vendedor") ||
+        profile.interests?.includes("comprador")
+    );
 
     useEffect(() => {
         const timer = setTimeout(() => setMounted(true), 0);
@@ -175,14 +189,27 @@ export default function ProfilePage() {
             await updateProfile(user, { displayName: editName });
 
             const docRef = doc(db, "users", user.uid);
-            await updateDoc(docRef, {
+            
+            // Check if adding instrutor interest - need to also update role
+            const hadInstructorBefore = profile?.interests?.includes("instrutor");
+            const hasInstructorNow = editInterests.includes("instrutor");
+            const shouldBecomeInstructor = !hadInstructorBefore && hasInstructorNow;
+            
+            const updateData: Record<string, unknown> = {
                 displayName: editName,
                 phone: editPhone,
                 region: editRegion,
                 nucleo_local: editNucleo,
                 interests: editInterests,
                 updatedAt: serverTimestamp(),
-            });
+            };
+            
+            // If becoming an instructor, also update role
+            if (shouldBecomeInstructor) {
+                updateData.role = "instrutor";
+            }
+
+            await updateDoc(docRef, updateData);
 
             useAuthStore.setState((state) => ({
                 profile: state.profile
@@ -193,16 +220,26 @@ export default function ProfilePage() {
                           region: editRegion,
                           nucleo_local: editNucleo,
                           interests: editInterests,
+                          role: shouldBecomeInstructor ? "instrutor" : state.profile.role,
                       }
                     : null,
             }));
 
             setIsEditing(false);
 
-            // If user just added "vendedor" interest and didn't have it before, suggest store registration
+            // If user just added "vendedor" interest and didn't have it before
             const hadSellerBefore = profile?.interests?.includes("vendedor");
             const hasSellerNow = editInterests.includes("vendedor");
-            if (!hadSellerBefore && hasSellerNow) {
+
+            // If user just added "instrutor" interest - redirect to my-courses
+            if (shouldBecomeInstructor) {
+                toaster.success({
+                    title: "Perfil atualizado!",
+                    description: "Agora você pode criar e gerenciar seus cursos em Meus Cursos.",
+                });
+                router.push("/my-courses");
+            } else if (!hadSellerBefore && hasSellerNow) {
+                // If user just added "vendedor" interest - redirect to my-store
                 toaster.success({
                     title: "Perfil atualizado!",
                     description: "Agora você pode solicitar a abertura da sua loja em Minhas Lojas.",
@@ -399,9 +436,10 @@ export default function ProfilePage() {
                                 <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     value={editRegion}
-                                    onChange={(e) =>
-                                        setEditRegion(e.currentTarget.value as UDVRegion)
-                                    }
+                                    onChange={(e) => {
+                                        setEditRegion(e.currentTarget.value as UDVRegion);
+                                        setEditNucleo("");
+                                    }}
                                 >
                                     {REGIONS.map((r) => (
                                         <option key={r} value={r}>
@@ -422,7 +460,7 @@ export default function ProfilePage() {
                                     onChange={(e) => setEditNucleo(e.currentTarget.value)}
                                 >
                                     <option value="">Selecione seu núcleo</option>
-                                    {NUCLEOS.map((n) => (
+                                    {getNucleosByRegion(editRegion).map((n) => (
                                         <option key={n} value={n}>
                                             {n}
                                         </option>
@@ -511,12 +549,16 @@ export default function ProfilePage() {
                             <Text fontWeight="800" fontSize="lg" color="fg.default">{enrollmentCount}</Text>
                             <Text fontSize="xs" color="fg.muted">Cursos</Text>
                         </Flex>
-                        <Box w="1px" bg="border.default" aria-hidden="true" />
-                        <Flex direction="column" align="center" gap="4px">
-                            <Icon as={LuStar} boxSize="24px" color="#F59E0B" aria-hidden="true" />
-                            <Text fontWeight="800" fontSize="lg" color="fg.default">{profile?.badges?.length || 0}</Text>
-                            <Text fontSize="xs" color="fg.muted">Badges</Text>
-                        </Flex>
+                        {mounted && profile && (profile.role === "vendedor" || profile.role === "administrador" || profile.interests?.includes("vendedor")) && (
+                            <>
+                                <Box w="1px" bg="border.default" aria-hidden="true" />
+                                <Flex direction="column" align="center" gap="4px">
+                                    <Icon as={LuShoppingBag} boxSize="24px" color="#10B981" aria-hidden="true" />
+                                    <Text fontWeight="800" fontSize="lg" color="fg.default">{profile.storesCount || 0}</Text>
+                                    <Text fontSize="xs" color="fg.muted">Lojas</Text>
+                                </Flex>
+                            </>
+                        )}
                     </Flex>
                 </MotionBox>
             </Box>
@@ -555,51 +597,97 @@ export default function ProfilePage() {
                                 href="/cart"
                             />
                         </Box>
+                        <Box role="listitem">
+                            <MenuItem
+                                icon={LuBell}
+                                label="Notificações"
+                                desc="Preferências de e-mail e push"
+                                color="#8B5CF6"
+                                href="/profile/notifications"
+                            />
+                        </Box>
                     </Flex>
                 </MotionBox>
 
-                <MotionBox {...fadeInUp} transition={{ delay: 0.25 }} mt="20px">
-                    <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
-                        Meus Espacos
-                    </Text>
-                    <Flex direction="column" gap="6px" role="list">
-                        {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor")) && (
-                            <Box role="listitem">
-                                <MenuItem
-                                    icon={LuStore}
-                                    label="Minhas Lojas"
-                                    desc="Gerenciar suas lojas"
-                                    color="#10B981"
-                                    href="/my-store"
-                                />
-                            </Box>
-                        )}
-                        <Box role="listitem">
-                            <MenuItem
-                                icon={LuBookOpen}
-                                label="Meus Cursos"
-                                desc="Gerenciar cursos como instrutor"
-                                color="#8B5CF6"
-                                href="/my-courses"
+                {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor") || profile?.role === "instrutor") && (
+                    <MotionBox {...fadeInUp} transition={{ delay: 0.25 }} mt="20px">
+                        <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
+                            Meus Espaços
+                        </Text>
+                        <Flex direction="column" gap="6px" role="list">
+                            {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor")) && (
+                                <Box role="listitem">
+                                    <MenuItem
+                                        icon={LuStore}
+                                        label="Minhas Lojas"
+                                        desc="Gerenciar suas lojas"
+                                        color="#10B981"
+                                        href="/my-store"
+                                    />
+                                </Box>
+                            )}
+                            {mounted && (profile?.role === "instrutor" || profile?.role === "administrador") && (
+                                <Box role="listitem">
+                                    <MenuItem
+                                        icon={LuBookOpen}
+                                        label="Meus Cursos"
+                                        desc="Gerenciar cursos como instrutor"
+                                        color="#8B5CF6"
+                                        href="/my-courses"
+                                    />
+                                </Box>
+                            )}
+                            {mounted && profile?.role === "administrador" && (
+                                <Box role="listitem">
+                                    <MenuItem
+                                        icon={LuShieldCheck}
+                                        label="Painel Admin"
+                                        desc="Gerenciar plataforma"
+                                        color="#EF4444"
+                                        href="/admin"
+                                    />
+                                </Box>
+                            )}
+                        </Flex>
+                    </MotionBox>
+                )}
+
+                {showHistory && (
+                    <MotionBox {...fadeInUp} transition={{ delay: 0.28 }} mt="20px">
+                        <Flex 
+                            align="center" 
+                            gap="2" 
+                            mb="3"
+                            cursor="pointer"
+                            onClick={() => setHistoryExpanded(!historyExpanded)}
+                            _hover={{ opacity: 0.8 }}
+                        >
+                            <Icon as={LuHistory} boxSize="16px" color="fg.muted" />
+                            <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" flex="1">
+                                Histórico de Transações
+                            </Text>
+                            <Icon 
+                                as={historyExpanded ? LuChevronRight : LuChevronRight} 
+                                boxSize="16px" 
+                                color="fg.muted"
+                                transform={historyExpanded ? "rotate(90deg)" : "rotate(0deg)"}
+                                transition="transform 0.2s"
                             />
-                        </Box>
-                        {mounted && profile?.role === "administrador" && (
-                            <Box role="listitem">
-                                <MenuItem
-                                    icon={LuShieldCheck}
-                                    label="Painel Admin"
-                                    desc="Gerenciar plataforma"
-                                    color="#EF4444"
-                                    href="/admin"
-                                />
+                        </Flex>
+                        {historyExpanded && (
+                            <Box bg="bg.panel" borderRadius="lg" p="4" border="1px solid" borderColor="border.default">
+                                <PurchaseHistory />
                             </Box>
                         )}
-                    </Flex>
-                </MotionBox>
+                        <Text fontSize="xs" color="fg.muted" mt="3" textAlign="center">
+                            Registrar compras e vendas ajuda a mostrar o impacto do Mercado LPA na comunidade empreendedora!
+                        </Text>
+                    </MotionBox>
+                )}
 
                 <MotionBox {...fadeInUp} transition={{ delay: 0.3 }} mt="20px">
                     <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
-                        Acoes
+                        Ações
                     </Text>
                     <Flex direction="column" gap="6px" role="list">
                         <Box role="listitem">

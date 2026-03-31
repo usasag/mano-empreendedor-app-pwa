@@ -334,19 +334,20 @@ export default function CourseDetailsPage() {
                                                     {materialCount > 0 && (
                                                         <Box px={12} pb={3}>
                                                             <Flex gap={2} wrap="wrap">
-                                                                {lesson.materials.slice(0, 3).map((material) => (
-                                                                    material.type === "external_link" ? (
-                                                                        <Link key={material.id} href={material.url || "#"} target="_blank" rel="noopener noreferrer">
+                                                                {lesson.materials?.slice(0, 3).map((material, idx) => {
+                                                                    const mat = typeof material === "string" ? { id: idx.toString(), title: material, type: "external_link" as const, url: material } : material;
+                                                                    return mat.type === "external_link" ? (
+                                                                        <Link key={mat.id} href={mat.url || "#"} target="_blank" rel="noopener noreferrer">
                                                                             <Badge colorPalette="cyan" px={2} py={1} borderRadius="full">
-                                                                                <Icon as={LuExternalLink} mr={1} /> {material.title}
+                                                                                <Icon as={LuExternalLink} mr={1} /> {mat.title}
                                                                             </Badge>
                                                                         </Link>
                                                                     ) : (
-                                                                        <Badge key={material.id} colorPalette="gray" px={2} py={1} borderRadius="full">
-                                                                            {material.title}
+                                                                        <Badge key={mat.id} colorPalette="gray" px={2} py={1} borderRadius="full">
+                                                                            {mat.title}
                                                                         </Badge>
-                                                                    )
-                                                                ))}
+                                                                    );
+                                                                })}
                                                             </Flex>
                                                         </Box>
                                                     )}

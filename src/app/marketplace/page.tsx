@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Box, Flex, Text, Icon, Input, SimpleGrid, Spinner, Image } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
@@ -10,7 +10,7 @@ import {
     LuStar,
 } from "react-icons/lu";
 import { useMarketplaceStore } from "@/features/marketplace/store";
-import { useCartStore } from "@/features/cart/store";
+import { useCartCount } from "@/features/cart/store";
 import { StoreCard } from "@/features/marketplace/components/StoreCard";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
 import { REGIONS, CATEGORIES } from "@/lib/constants";
@@ -43,7 +43,9 @@ export default function MarketplacePage() {
         setSearchFilter,
     } = useMarketplaceStore();
 
-    const cartItemCount = useCartStore((s) => s.getItemCount());
+    const itemCount = useCartCount();
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartItemCount = hydrated ? itemCount : 0;
 
     const [searchInput, setSearchInput] = useState("");
     const [activeTab, setActiveTab] = useState<"products" | "stores">("products");
@@ -124,6 +126,7 @@ export default function MarketplacePage() {
                     px="14px"
                     align="center"
                     gap="10px"
+                    data-tour="marketplace-search"
                 >
                     <Icon as={LuSearch} boxSize="20px" opacity={0.7} />
                     <Input
@@ -142,7 +145,7 @@ export default function MarketplacePage() {
             </MotionBox>
 
             {/* Filters */}
-            <Box px={{ base: "16px", md: "16px" }} mt="-24px" position="relative" zIndex={1}>
+            <Box px={{ base: "16px", md: "16px" }} mt="-24px" position="relative" zIndex={1} data-tour="marketplace-filters">
                 <Box bg="bg.surface" borderRadius="20px" p="16px" boxShadow="card">
                     <Flex gap="12px" direction={{ base: "column", md: "row" }}>
                         <Box flex="1">

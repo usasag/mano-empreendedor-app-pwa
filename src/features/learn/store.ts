@@ -3,7 +3,6 @@ import { Course, Enrollment } from "@/types/course";
 import {
     listCourses,
     getCourse,
-    getEnrollment,
     getUserEnrollments,
     enrollCourse,
     updateLessonProgress,
