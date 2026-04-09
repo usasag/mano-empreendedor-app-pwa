@@ -92,7 +92,7 @@ export const registerCourse = async (
         categories: data.categories,
         description: "",
         modules: [],
-        status: "pending_review" as CourseStatus,
+        status: "pending_registration" as CourseStatus,
         level: "Iniciante" as const,
         tags: [],
         enrollmentCount: 0,

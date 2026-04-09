@@ -91,7 +91,7 @@ export default function CourseEditorPage() {
             const docRef = doc(db, "courses", courseId);
             const snap = await getDoc(docRef);
             if (snap.exists()) {
-                const data = { id: snap.id, ...snap.data() } as Course;
+                const data = { ...snap.data(), id: snap.id } as Course;
                 // Verify ownership
                 if (data.instructorId !== user?.uid) {
                     toaster.error({ title: "Você não tem permissão para editar este curso." });

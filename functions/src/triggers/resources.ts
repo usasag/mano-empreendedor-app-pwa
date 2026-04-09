@@ -28,6 +28,7 @@ export const onResourceCreated = onDocumentCreated(
                 message: `"${resourceTitle}"${resourceCategory ? ` (${resourceCategory})` : ""} foi adicionado à biblioteca de recursos.`,
                 link: `/resources`,
                 metadata: { resourceId: event.params.resourceId, resourceTitle },
+                dedupeKey: `resource:${event.params.resourceId}:created`,
             });
         }
     }

@@ -10,5 +10,6 @@ export interface NotificationPayload {
     message: string;
     link?: string;
     metadata?: Record<string, string>;
+    dedupeKey?: string;
 }
 export declare function createDefaultPreferences(): NotificationPreferences;

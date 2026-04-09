@@ -19,7 +19,7 @@ import {
 import Link from "next/link";
 import { useNotificationStore } from "@/features/notifications/store";
 import { useAuthStore } from "@/features/auth/store";
-import { NOTIFICATION_TYPE_LABELS } from "@/types/notification";
+import { NOTIFICATION_TYPE_LABELS, NOTIFICATION_TYPE_THEMES } from "@/types/notification";
 import type { AppNotification, NotificationType } from "@/types/notification";
 
 const MotionBox = motion.create(Box);
@@ -73,6 +73,7 @@ function NotificationCard({
 }) {
     const typeLabel = NOTIFICATION_TYPE_LABELS[notification.type] || notification.type;
     const IconComp = TYPE_ICONS[notification.type] || LuBell;
+    const theme = NOTIFICATION_TYPE_THEMES[notification.type as NotificationType];
 
     return (
         <MotionBox
@@ -92,13 +93,13 @@ function NotificationCard({
                     transition="box-shadow 0.2s"
                     cursor="pointer"
                     borderLeft="4px solid"
-                    borderLeftColor={notification.read ? "transparent" : "brand.primary"}
+                    borderLeftColor={notification.read ? "transparent" : theme.dotBg}
                 >
                     <Flex
                         w="40px"
                         h="40px"
                         borderRadius="12px"
-                        bg={notification.read ? "bg.panel" : "brand.primary/10"}
+                        bg={notification.read ? "bg.panel" : theme.softBg}
                         align="center"
                         justify="center"
                         flexShrink={0}
@@ -106,12 +107,12 @@ function NotificationCard({
                         <Icon
                             as={IconComp}
                             boxSize="20px"
-                            color={notification.read ? "fg.muted" : "brand.primary"}
+                            color={notification.read ? "fg.muted" : theme.accent}
                         />
                     </Flex>
                     <Box flex="1" minW={0}>
                         <Flex align="center" gap="2" mb="1">
-                            <Text fontSize="xs" color="brand.primary" fontWeight="600">
+                            <Text fontSize="xs" color={theme.accent} fontWeight="600">
                                 {typeLabel}
                             </Text>
                             <Text fontSize="xs" color="fg.muted">
@@ -131,7 +132,7 @@ function NotificationCard({
                             w="8px"
                             h="8px"
                             borderRadius="full"
-                            bg="brand.primary"
+                            bg={theme.dotBg}
                             flexShrink={0}
                             mt="2"
                         />

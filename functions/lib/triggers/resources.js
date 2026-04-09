@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 "use strict";
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
@@ -58,6 +59,7 @@ exports.onResourceCreated = (0, firestore_1.onDocumentCreated)({ document: "reso
             message: `"${resourceTitle}"${resourceCategory ? ` (${resourceCategory})` : ""} foi adicionado à biblioteca de recursos.`,
             link: `/resources`,
             metadata: { resourceId: event.params.resourceId, resourceTitle },
+            dedupeKey: `resource:${event.params.resourceId}:created`,
         });
     }
 });

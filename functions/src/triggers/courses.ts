@@ -27,6 +27,7 @@ export const onCourseWrite = onDocumentUpdated(
                 message: `Seu curso "${courseTitle}" foi aprovado e já está disponível para matrículas.`,
                 link: `/learn/${event.params.courseId}`,
                 metadata: { courseId: event.params.courseId, courseTitle },
+                dedupeKey: `course:${event.params.courseId}:approved`,
             });
         } else if (statusAfter === "rejected") {
             const comment = after.adminComment ? ` Motivo: ${after.adminComment}` : "";
@@ -37,6 +38,7 @@ export const onCourseWrite = onDocumentUpdated(
                 message: `Seu curso "${courseTitle}" foi rejeitado.${comment}`,
                 link: `/my-courses`,
                 metadata: { courseId: event.params.courseId, courseTitle },
+                dedupeKey: `course:${event.params.courseId}:rejected:${statusBefore || "unknown"}`,
             });
         }
     }

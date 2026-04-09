@@ -25,6 +25,7 @@ exports.onCourseWrite = (0, firestore_1.onDocumentUpdated)({ document: "courses/
             message: `Seu curso "${courseTitle}" foi aprovado e já está disponível para matrículas.`,
             link: `/learn/${event.params.courseId}`,
             metadata: { courseId: event.params.courseId, courseTitle },
+            dedupeKey: `course:${event.params.courseId}:approved`,
         });
     }
     else if (statusAfter === "rejected") {
@@ -36,6 +37,7 @@ exports.onCourseWrite = (0, firestore_1.onDocumentUpdated)({ document: "courses/
             message: `Seu curso "${courseTitle}" foi rejeitado.${comment}`,
             link: `/my-courses`,
             metadata: { courseId: event.params.courseId, courseTitle },
+            dedupeKey: `course:${event.params.courseId}:rejected:${statusBefore || "unknown"}`,
         });
     }
 });

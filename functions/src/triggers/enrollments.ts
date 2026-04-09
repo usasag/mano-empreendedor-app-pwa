@@ -33,6 +33,7 @@ export const onEnrollmentCreated = onDocumentCreated(
             message: `${studentName} solicitou matrícula no curso "${courseTitle}". Aprove ou rejeite a solicitação.`,
             link: `/my-courses/${courseId}`,
             metadata: { courseId, enrollmentId: event.params.enrollmentId, courseTitle },
+            dedupeKey: `enrollment:${event.params.enrollmentId}:created`,
         });
     }
 );
@@ -67,6 +68,7 @@ export const onEnrollmentUpdated = onDocumentUpdated(
                 message: `Sua matrícula no curso "${courseTitle}" foi aprovada. Você já pode acessar o conteúdo.`,
                 link: `/learn/${courseId}`,
                 metadata: { courseId, courseTitle },
+                dedupeKey: `enrollment:${enrollmentId}:approved`,
             });
         } else if (statusAfter === "rejected") {
             await dispatchNotification({
@@ -76,6 +78,7 @@ export const onEnrollmentUpdated = onDocumentUpdated(
                 message: `Sua solicitação de matrícula no curso "${courseTitle}" foi rejeitada.`,
                 link: `/learn/${courseId}`,
                 metadata: { courseId, courseTitle },
+                dedupeKey: `enrollment:${enrollmentId}:rejected`,
             });
         }
     }

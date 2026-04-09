@@ -65,9 +65,9 @@ service cloud.firestore {
                       // Admin can do anything
                       isAdmin()
                       ||
-                      // Owner can update when store is in draft/revision/approved
+                      // Owner can update while store is pending_registration/draft/revision/approved
                       (resource.data.ownerId == request.auth.uid
-                        && resource.data.status in ['draft', 'revision', 'approved']
+                        && resource.data.status in ['pending_registration', 'draft', 'revision', 'approved']
                         && (
                           // Owner can set status to pending_review (submit for review)
                           request.resource.data.status in ['pending_review', resource.data.status]
@@ -82,7 +82,7 @@ service cloud.firestore {
       match /products/{productId} {
         allow read: if true;
         allow create: if isAuthenticated()
-                      && get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid;
+                      && (get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid || isAdmin());
         allow update: if isAuthenticated()
                       && (get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid || isAdmin());
         allow delete: if isAuthenticated()
@@ -377,7 +377,8 @@ service cloud.firestore {
 
     // --- Notifications Collection ---
     match /notifications/{notificationId} {
-      allow read: if isAuthenticated();
+      allow read: if isAdmin()
+                  || (isAuthenticated() && resource.data.userId == request.auth.uid);
       allow create: if isAdmin();
       allow update: if isAuthenticated()
                     && resource.data.userId == request.auth.uid

@@ -12,6 +12,10 @@ interface ActorContext {
     region?: UDVRegion;
 }
 
+function hasActorIdentity(actor?: ActorContext): boolean {
+    return Boolean(actor?.userId);
+}
+
 function withActor(params: AnalyticsEventParams, actor?: ActorContext): AnalyticsEventParams {
     return {
         ...params,
@@ -44,7 +48,7 @@ async function trackAndAudit(options: {
         });
     }
 
-    if (!options.audit) return;
+    if (!options.audit || !hasActorIdentity(options.actor)) return;
 
     try {
         await logger.audit({
@@ -78,6 +82,10 @@ export const analyticsTracker = {
 
     async marketingAttribution(pathname: string, source: UTMSource, medium?: string, campaign?: string, actor?: ActorContext) {
         await trackEvent("page_view", withActor({ pathname, source, medium, campaign }, actor));
+
+        if (!hasActorIdentity(actor)) {
+            return;
+        }
 
         const logger = createLogger("analytics.marketing");
         await logger.audit({

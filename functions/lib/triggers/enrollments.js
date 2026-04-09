@@ -63,6 +63,7 @@ exports.onEnrollmentCreated = (0, firestore_1.onDocumentCreated)({ document: "co
         message: `${studentName} solicitou matrícula no curso "${courseTitle}". Aprove ou rejeite a solicitação.`,
         link: `/my-courses/${courseId}`,
         metadata: { courseId, enrollmentId: event.params.enrollmentId, courseTitle },
+        dedupeKey: `enrollment:${event.params.enrollmentId}:created`,
     });
 });
 exports.onEnrollmentUpdated = (0, firestore_1.onDocumentUpdated)({ document: "courses/{courseId}/enrollments/{enrollmentId}", secrets: [secrets_1.RESEND_API_KEY] }, async (event) => {
@@ -91,6 +92,7 @@ exports.onEnrollmentUpdated = (0, firestore_1.onDocumentUpdated)({ document: "co
             message: `Sua matrícula no curso "${courseTitle}" foi aprovada. Você já pode acessar o conteúdo.`,
             link: `/learn/${courseId}`,
             metadata: { courseId, courseTitle },
+            dedupeKey: `enrollment:${enrollmentId}:approved`,
         });
     }
     else if (statusAfter === "rejected") {
@@ -101,6 +103,7 @@ exports.onEnrollmentUpdated = (0, firestore_1.onDocumentUpdated)({ document: "co
             message: `Sua solicitação de matrícula no curso "${courseTitle}" foi rejeitada.`,
             link: `/learn/${courseId}`,
             metadata: { courseId, courseTitle },
+            dedupeKey: `enrollment:${enrollmentId}:rejected`,
         });
     }
 });

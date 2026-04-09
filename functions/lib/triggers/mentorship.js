@@ -19,6 +19,7 @@ exports.onMentorshipRequestCreated = (0, firestore_1.onDocumentCreated)({ docume
         message: `${menteeName} solicitou sua mentoria. Confira os detalhes e responda.`,
         link: `/mentorship/my-requests`,
         metadata: { requestId: event.params.requestId, menteeName },
+        dedupeKey: `mentorship:${event.params.requestId}:created`,
     });
 });
 exports.onMentorshipRequestUpdated = (0, firestore_1.onDocumentUpdated)({ document: "mentorship_requests/{requestId}", secrets: [secrets_1.RESEND_API_KEY] }, async (event) => {
@@ -42,6 +43,7 @@ exports.onMentorshipRequestUpdated = (0, firestore_1.onDocumentUpdated)({ docume
             message: `${mentorName} aceitou seu pedido de mentoria. Entre em contato para alinhar os próximos passos.`,
             link: `/mentorship/my-requests`,
             metadata: { requestId: event.params.requestId, mentorName },
+            dedupeKey: `mentorship:${event.params.requestId}:accepted`,
         });
     }
     else if (statusAfter === "rejected") {
@@ -52,6 +54,7 @@ exports.onMentorshipRequestUpdated = (0, firestore_1.onDocumentUpdated)({ docume
             message: `${mentorName} não pôde aceitar seu pedido de mentoria no momento.`,
             link: `/mentorship`,
             metadata: { requestId: event.params.requestId, mentorName },
+            dedupeKey: `mentorship:${event.params.requestId}:rejected`,
         });
     }
 });

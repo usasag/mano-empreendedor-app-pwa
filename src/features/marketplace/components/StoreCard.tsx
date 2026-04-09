@@ -79,9 +79,9 @@ export function StoreCard({ store }: StoreCardProps) {
                             </Flex>
                         </Box>
                         {store.rating_avg > 0 && (
-                            <Flex align="center" gap="2px" bg="orange.50" px="6px" py="2px" borderRadius="lg" flexShrink={0}>
+                            <Flex align="center" gap="2px" bg="bg.panel" px="6px" py="2px" borderRadius="lg" flexShrink={0}>
                                 <Icon as={LuStar} boxSize="14px" color="orange.400" />
-                                <Text fontSize="xs" fontWeight="700" color="orange.600">
+                                <Text fontSize="xs" fontWeight="700" color="fg.default">
                                     {store.rating_avg.toFixed(1)}
                                 </Text>
                             </Flex>

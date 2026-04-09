@@ -21,6 +21,7 @@ export const onTicketCreated = onDocumentCreated(
             message: `${requesterName} abriu um chamado: "${title}"`,
             link: `/admin`,
             metadata: { ticketId: event.params.ticketId, requesterName },
+            dedupeKey: `ticket:${event.params.ticketId}:created`,
         });
     }
 );
@@ -58,6 +59,7 @@ export const onTicketUpdated = onDocumentUpdated(
             message: `Seu chamado foi atualizado para: ${label}`,
             link: `/tickets`,
             metadata: { ticketId: event.params.ticketId, status: statusAfter },
+            dedupeKey: `ticket:${event.params.ticketId}:status:${statusAfter}`,
         });
     }
 );
@@ -92,6 +94,7 @@ export const onTicketMessageCreated = onDocumentCreated(
                 message: `${authorName} respondeu no chamado "${ticketTitle}"`,
                 link: `/tickets`,
                 metadata: { ticketId, authorName },
+                dedupeKey: `ticket:${ticketId}:message:${event.params.messageId}`,
             });
         } else {
             const adminIds = await getAdminUserIds();
@@ -102,6 +105,7 @@ export const onTicketMessageCreated = onDocumentCreated(
                     message: `${authorName} respondeu no chamado "${ticketTitle}"`,
                     link: `/admin`,
                     metadata: { ticketId, authorName },
+                    dedupeKey: `ticket:${ticketId}:message:${event.params.messageId}`,
                 });
             }
         }

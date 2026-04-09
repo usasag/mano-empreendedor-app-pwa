@@ -19,9 +19,25 @@
       "**/.*",
       "**/node_modules/**"
     ],
-    "responseHeader": [
-      "Strict-Transport-Security",
-      "max-age=31536000; includeSubDomains"
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Strict-Transport-Security",
+            "value": "max-age=31536000; includeSubDomains"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "function": {
+          "functionId": "ssrmercadoprofamiliaapp",
+          "region": "us-central1"
+        }
+      }
     ]
   },
   "auth": {
@@ -29,8 +45,8 @@
       "anonymous": false,
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "Mercado Pro-família",
-        "supportEmail": "tecnologia@lynxtech.com.br"
+        "oAuthBrandDisplayName": "Mercado Pró-Familia",
+        "supportEmail": "[EMAIL_ADDRESS]"
       }
     }
   }

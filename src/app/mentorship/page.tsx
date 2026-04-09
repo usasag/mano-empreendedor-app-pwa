@@ -116,7 +116,7 @@ export default function MentorshipPage() {
                             <BecomeMentorModal
                                 userId={user.uid}
                                 userDisplayName={profile.displayName}
-                                userPhotoURL={profile.photoURL}
+                                userPhotoURL={profile.photoURL || user.photoURL || undefined}
                                 userRegion={profile.region}
                             />
                         )}
@@ -129,6 +129,7 @@ export default function MentorshipPage() {
                                 borderRadius="12px"
                                 cursor="default"
                                 _hover={{ bg: "whiteAlpha.300" }}
+                                p={3}
                             >
                                 <Icon as={LuUsers} mr="6px" />
                                 Você é Mentor
@@ -200,6 +201,7 @@ export default function MentorshipPage() {
                             <MentorCard
                                 key={mentor.id}
                                 mentor={mentor}
+                                currentUserId={user?.uid}
                                 onRequestClick={(m) => setSelectedMentor(m)}
                             />
                         ))}

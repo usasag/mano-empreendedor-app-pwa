@@ -3,7 +3,7 @@
 import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button, Spinner } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuFileText, LuDownload, LuSearch } from "react-icons/lu";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { RESOURCE_CATEGORIES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
@@ -28,6 +28,8 @@ export default function ResourcesPage() {
         loadingResources,
     } = useResourcesStore();
 
+    const [downloadingResourceId, setDownloadingResourceId] = useState<string | null>(null);
+
     useEffect(() => {
         fetchResources();
     }, [fetchResources]);
@@ -35,6 +37,7 @@ export default function ResourcesPage() {
     const filteredResources = getFilteredResources();
 
     const handleDownload = async (resourceId: string, resourceName: string) => {
+        setDownloadingResourceId(resourceId);
         try {
             await downloadResourceById(resourceId, resourceName);
             toaster.success({
@@ -46,6 +49,8 @@ export default function ResourcesPage() {
                 title: "Erro no download",
                 description: "Não foi possível baixar o recurso. Tente novamente.",
             });
+        } finally {
+            setDownloadingResourceId(null);
         }
     };
 
@@ -169,6 +174,8 @@ export default function ResourcesPage() {
                                 w="100%"
                                 onClick={() => handleDownload(resource.id, resource.title)}
                                 size="sm"
+                                loading={downloadingResourceId === resource.id}
+                                disabled={downloadingResourceId === resource.id}
                             >
                                 <Icon as={LuDownload} mr="2px" />
                                 Baixar Agora

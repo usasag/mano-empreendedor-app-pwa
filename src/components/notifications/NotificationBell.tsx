@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Flex, Text, Icon, Button, Spinner } from "@chakra-ui/react";
-import { LuBell, LuCheck, LuCheckCheck } from "react-icons/lu";
+import { LuBell, LuCheckCheck } from "react-icons/lu";
 import Link from "next/link";
 import { useNotificationStore } from "@/features/notifications/store";
 import { useAuthStore } from "@/features/auth/store";
@@ -13,7 +13,7 @@ import {
     PopoverHeader,
     PopoverBody,
 } from "@/components/ui/popover";
-import { NOTIFICATION_TYPE_LABELS } from "@/types/notification";
+import { NOTIFICATION_TYPE_LABELS, NOTIFICATION_TYPE_THEMES } from "@/types/notification";
 import type { AppNotification } from "@/types/notification";
 
 function formatRelativeTime(date: Date): string {
@@ -38,6 +38,7 @@ function NotificationItem({
     onRead: (id: string) => void;
 }) {
     const typeLabel = NOTIFICATION_TYPE_LABELS[notification.type] || notification.type;
+    const theme = NOTIFICATION_TYPE_THEMES[notification.type];
 
     return (
         <Flex
@@ -47,7 +48,7 @@ function NotificationItem({
             gap="3"
             align="flex-start"
             cursor="pointer"
-            bg={notification.read ? "transparent" : "brand.primary/5"}
+            bg={notification.read ? "transparent" : theme.softBg}
             _hover={{ bg: "bg.panel" }}
             borderBottom="1px solid"
             borderColor="border.default"
@@ -58,12 +59,12 @@ function NotificationItem({
                     w="8px"
                     h="8px"
                     borderRadius="full"
-                    bg={notification.read ? "transparent" : "brand.primary"}
+                    bg={notification.read ? "transparent" : theme.dotBg}
                     mt="1.5"
                     flexShrink={0}
                 />
                 <Box flex="1" minW={0}>
-                    <Text fontSize="xs" color="brand.primary" fontWeight="600" mb="0.5">
+                    <Text fontSize="xs" color={theme.accent} fontWeight="600" mb="0.5">
                         {typeLabel}
                     </Text>
                     <Text
@@ -102,12 +103,14 @@ export function NotificationBell() {
         );
     }
 
+    const showUnread = unreadCount > 0;
+
     return (
         <PopoverRoot positioning={{ placement: "bottom-end" }}>
             <PopoverTrigger asChild>
                 <Box position="relative" p="8px" cursor="pointer">
                     <Icon as={LuBell} boxSize="22px" color="fg.default" />
-                    {unreadCount > 0 && (
+                    {showUnread && (
                         <Flex
                             position="absolute"
                             top="2px"

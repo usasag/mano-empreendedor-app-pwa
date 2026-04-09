@@ -91,6 +91,7 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
     const pathname = usePathname();
     const [targetRect, setTargetRect] = useState<Rect | null>(null);
     const [ready, setReady] = useState(false);
+    const [targetNotFound, setTargetNotFound] = useState(false);
     const retryRef = useRef(0);
     const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -110,37 +111,6 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
     const isFirst = step === 0;
     const isLast = step === steps.length - 1;
 
-    const needsNavigation = currentStep?.route && pathname !== currentStep.route;
-
-    useEffect(() => {
-        setReady(false);
-        setTargetRect(null);
-        retryRef.current = 0;
-        if (timerRef.current) clearTimeout(timerRef.current);
-
-        // If step requires a different route, navigate there
-        if (needsNavigation) {
-            router.push(currentStep.route!);
-            return;
-        }
-
-        // We're on the right page — keep retrying until the target element appears
-        const tryFind = () => {
-            retryRef.current++;
-            if (findTarget()) {
-                timerRef.current = setTimeout(() => setReady(true), 350);
-            } else if (retryRef.current < 15) {
-                timerRef.current = setTimeout(tryFind, 250);
-            }
-        };
-
-        timerRef.current = setTimeout(tryFind, 150);
-
-        return () => {
-            if (timerRef.current) clearTimeout(timerRef.current);
-        };
-    }, [step, pathname]);
-
     const findTarget = useCallback(() => {
         if (!currentStep) return false;
         const rect = getTargetRect(currentStep.target);
@@ -152,6 +122,43 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
         }
         return false;
     }, [currentStep]);
+
+    const needsNavigation = currentStep?.route && pathname !== currentStep.route;
+
+    useEffect(() => {
+        retryRef.current = 0;
+        if (timerRef.current) clearTimeout(timerRef.current);
+
+        timerRef.current = setTimeout(() => {
+            setReady(false);
+            setTargetNotFound(false);
+            setTargetRect(null);
+
+            // If step requires a different route, navigate there
+            if (needsNavigation) {
+                router.push(currentStep.route!);
+                return;
+            }
+
+            // We're on the right page — keep retrying until the target element appears
+            const tryFind = () => {
+                retryRef.current++;
+                if (findTarget()) {
+                    timerRef.current = setTimeout(() => setReady(true), 350);
+                } else if (retryRef.current < 15) {
+                    timerRef.current = setTimeout(tryFind, 250);
+                } else {
+                    setTargetNotFound(true);
+                }
+            };
+
+            timerRef.current = setTimeout(tryFind, 150);
+        }, 0);
+
+        return () => {
+            if (timerRef.current) clearTimeout(timerRef.current);
+        };
+    }, [step, pathname, currentStep?.route, findTarget, needsNavigation, router]);
 
     // Re-find on resize
     useEffect(() => {
@@ -194,8 +201,15 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
                 <Box bg="bg.surface" borderRadius="16px" p="6" textAlign="center" boxShadow="xl">
                     <Icon as={LuSparkles} boxSize="24px" color="brand.primary" mb="2" />
                     <Text fontSize="sm" fontWeight="600" color="fg.default">
-                        {needsNavigation ? "Indo até a página..." : "Preparando..."}
+                        {targetNotFound
+                            ? "Não conseguimos encontrar o elemento do tour nesta tela."
+                            : (needsNavigation ? "Indo até a página..." : "Preparando...")}
                     </Text>
+                    {targetNotFound && (
+                        <Button mt="3" size="sm" colorPalette="blue" onClick={handleSkip}>
+                            Pular este tour
+                        </Button>
+                    )}
                 </Box>
             </Flex>
         );

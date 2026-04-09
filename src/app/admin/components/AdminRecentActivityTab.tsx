@@ -48,6 +48,121 @@ interface AdminRecentActivityTabProps {
 
 const PAGE_SIZE = 12;
 
+const ACTION_LABELS: Record<string, string> = {
+    STORE_CREATED: "Cadastro de loja",
+    STORE_APPROVED: "Aprovação de loja",
+    STORE_REJECTED: "Rejeição de loja",
+    STORE_REVISION_REQUESTED: "Solicitação de revisão de loja",
+    STORE_STATUS_UPDATED: "Atualização de status da loja",
+    COURSE_CREATED: "Cadastro de curso",
+    COURSE_APPROVED: "Aprovação de curso",
+    COURSE_REJECTED: "Rejeição de curso",
+    COURSE_REVISION_REQUESTED: "Solicitação de revisão de curso",
+    COURSE_STATUS_UPDATED: "Atualização de status do curso",
+    PRODUCT_CREATED: "Cadastro de produto",
+    PRODUCT_APPROVED: "Aprovação de produto",
+    PRODUCT_REJECTED: "Rejeição de produto",
+    PRODUCT_STATUS_UPDATED: "Atualização de status do produto",
+    ENROLLMENT_CREATED: "Solicitação de matrícula",
+    ENROLLMENT_APPROVED: "Matrícula aprovada",
+    ENROLLMENT_REJECTED: "Matrícula rejeitada",
+    MENTORSHIP_REQUEST_CREATED: "Solicitação de mentoria",
+    MENTORSHIP_REQUEST_ACCEPTED: "Mentoria aceita",
+    MENTORSHIP_REQUEST_REJECTED: "Mentoria rejeitada",
+    TICKET_CREATED: "Abertura de ticket",
+    TICKET_STATUS_UPDATED: "Atualização de ticket",
+    TICKET_MESSAGE_CREATED: "Mensagem em ticket",
+    EVENT_CREATED: "Cadastro de evento",
+    EVENT_UPDATED: "Atualização de evento",
+    EVENT_DELETED: "Remoção de evento",
+    RESOURCE_CREATED: "Cadastro de recurso",
+    RESOURCE_UPDATED: "Atualização de recurso",
+    RESOURCE_DELETED: "Remoção de recurso",
+    ROLE_CHANGED: "Mudança de função",
+    NEW_REVIEW: "Nova avaliação",
+    PURCHASE_INTENT: "Intenção de compra",
+};
+
+const ENTITY_LABELS: Record<string, string> = {
+    store: "Loja",
+    stores: "Lojas",
+    product: "Produto",
+    products: "Produtos",
+    course: "Curso",
+    courses: "Cursos",
+    user: "Usuário",
+    users: "Usuários",
+    ticket: "Ticket",
+    support_ticket: "Ticket de suporte",
+    event: "Evento",
+    events: "Eventos",
+    resource: "Recurso",
+    resources: "Recursos",
+    mentor: "Mentor",
+    mentors: "Mentores",
+    mentorship_request: "Solicitação de mentoria",
+    mentorship_requests: "Solicitações de mentoria",
+    review: "Avaliação",
+    reviews: "Avaliações",
+    purchase: "Compra",
+    purchases: "Compras",
+    enrollment: "Matrícula",
+    enrollments: "Matrículas",
+};
+
+const SOURCE_LABELS: Record<string, string> = {
+    admin: "Painel administrativo",
+    system: "Sistema",
+    app: "Aplicativo",
+    web: "Web",
+    mobile: "Mobile",
+    "marketplace.register": "Registro em marketplace",
+    "marketplace.review": "Revisão em marketplace",
+    "marketplace.product": "Gestão de produto no marketplace",
+    "course.register": "Registro de curso",
+    "course.review": "Revisão de curso",
+    "mentorship.request": "Solicitação de mentoria",
+    "support.ticket": "Atendimento de suporte",
+};
+
+function toTitlePtBr(raw: string): string {
+    const spaced = raw
+        .replace(/([a-z])([A-Z])/g, "$1 $2")
+        .replace(/[._-]+/g, " ")
+        .trim()
+        .toLowerCase();
+    if (!spaced) return "-";
+    return spaced.replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function actionLabel(action: string): string {
+    if (!action) return "-";
+    return ACTION_LABELS[action] || toTitlePtBr(action);
+}
+
+function entityLabel(entity: string): string {
+    if (!entity) return "-";
+    return ENTITY_LABELS[entity] || toTitlePtBr(entity);
+}
+
+function sourceLabel(source?: string): string {
+    if (!source) return "-";
+    if (SOURCE_LABELS[source]) return SOURCE_LABELS[source];
+    if (source.startsWith("marketplace.")) {
+        return `Marketplace (${toTitlePtBr(source.replace("marketplace.", ""))})`;
+    }
+    if (source.startsWith("course.")) {
+        return `Cursos (${toTitlePtBr(source.replace("course.", ""))})`;
+    }
+    if (source.startsWith("mentorship.")) {
+        return `Mentoria (${toTitlePtBr(source.replace("mentorship.", ""))})`;
+    }
+    if (source.startsWith("support.")) {
+        return `Suporte (${toTitlePtBr(source.replace("support.", ""))})`;
+    }
+    return toTitlePtBr(source);
+}
+
 function normalizeStatus(raw?: string) {
     if (!raw) return undefined;
     const value = raw.toLowerCase();
@@ -98,6 +213,15 @@ function withinPeriod(date: Date | null, periodDays: number) {
     return diff <= periodDays * 24 * 60 * 60 * 1000;
 }
 
+function isApprovalLike(item: AdminActivityItem) {
+    const action = item.action || "";
+    const status = normalizeStatus(item.toStatus || item.status);
+    if (action.includes("APPROVED") || status === "approved") return "approved" as const;
+    if (action.includes("REJECTED") || status === "rejected") return "rejected" as const;
+    if (action.includes("REVISION") || status === "revision") return "revision" as const;
+    return null;
+}
+
 function csvEscape(value: unknown) {
     const text = String(value ?? "");
     return `"${text.replace(/"/g, '""')}"`;
@@ -126,15 +250,15 @@ function buildExportRows(items: AdminActivityItem[]) {
         ["id", "acao", "entidade", "entidade_id", "entidade_nome", "status_anterior", "status_novo", "justificativa", "ator", "origem", "data_hora"],
         ...items.map((item) => [
             item.id,
-            item.action,
-            item.entityType,
+            actionLabel(item.action),
+            entityLabel(item.entityType),
             item.entityId,
             item.entityName || "",
             mapStatusLabel(item.fromStatus),
             mapStatusLabel(item.toStatus || item.status),
             item.reason || "",
             item.actor || "",
-            item.source || "",
+            sourceLabel(item.source),
             formatDateTime(item.timestamp || null),
         ]),
     ];
@@ -186,8 +310,8 @@ function ActivityList({
                                     </Badge>
                                 )}
                             </Flex>
-                            <Text fontSize="xs" color="fg.muted" mb={1}>Ação: {item.action} | Entidade: {item.entityType}</Text>
-                            <Text fontSize="xs" color="fg.muted" mb={1}>Por: {item.actor || "Sistema"} | Origem: {item.source || "-"}</Text>
+                            <Text fontSize="xs" color="fg.muted" mb={1}>Ação: {actionLabel(item.action)} | Entidade: {entityLabel(item.entityType)}</Text>
+                            <Text fontSize="xs" color="fg.muted" mb={1}>Por: {item.actor || "Sistema"} | Origem: {sourceLabel(item.source)}</Text>
                             <Text fontSize="xs" color="fg.muted" mb={item.reason ? 1 : 0}>Data/hora: {formatDateTime(item.timestamp || null)}</Text>
                             {item.reason && <Text fontSize="sm" color="red.600">Justificativa: {item.reason}</Text>}
                             {(item.fromStatus || item.toStatus) && (
@@ -266,33 +390,36 @@ export function AdminRecentActivityTab({
         [activities, periodDays, actionFilter, entityFilter]
     );
 
-    const recent24h = useMemo(() => {
-        const last24h = (item: AdminActivityItem) => {
-            const date = normalizeDate(item.timestamp);
-            return withinPeriod(date, 1);
-        };
+    const periodSummary = useMemo(() => {
+        const inPeriod = (item: AdminActivityItem) => withinPeriod(normalizeDate(item.timestamp), periodDays);
+        const approvalsCount = approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "approved").length;
+        const rejectionsCount = approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "rejected").length;
+        const revisionsCount = approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "revision").length;
+        const registrationsCount = activities.filter(inPeriod).length;
 
-        const approvals24h = approvalsAndRejections.filter((item) => last24h(item) && normalizeStatus(item.status) === "approved").length;
-        const rejections24h = approvalsAndRejections.filter((item) => last24h(item) && normalizeStatus(item.status) === "rejected").length;
-        const revisions24h = approvalsAndRejections.filter((item) => last24h(item) && normalizeStatus(item.status) === "revision").length;
-        const registrations24h = activities.filter(last24h).length;
+        return { approvalsCount, rejectionsCount, revisionsCount, registrationsCount };
+    }, [approvalsAndRejections, activities, periodDays]);
 
-        return { approvals24h, rejections24h, revisions24h, registrations24h };
-    }, [approvalsAndRejections, activities]);
+    const periodLabel = useMemo(() => {
+        if (periodDays === 7) return "7d";
+        if (periodDays === 30) return "30d";
+        if (periodDays === 90) return "90d";
+        return `${periodDays}d`;
+    }, [periodDays]);
 
     return (
         <Flex direction="column" gap={4}>
             <SimpleGrid columns={{ base: 2, lg: 4 }} gap={3}>
-                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Aprovações (24h)</Text><Text fontSize="2xl" fontWeight="800" color="green.500">{recent24h.approvals24h}</Text></Box>
-                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Rejeições (24h)</Text><Text fontSize="2xl" fontWeight="800" color="red.500">{recent24h.rejections24h}</Text></Box>
-                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Revisões (24h)</Text><Text fontSize="2xl" fontWeight="800" color="orange.500">{recent24h.revisions24h}</Text></Box>
-                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Solicitações/Cadastros (24h)</Text><Text fontSize="2xl" fontWeight="800">{recent24h.registrations24h}</Text></Box>
+                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Aprovações ({periodLabel})</Text><Text fontSize="2xl" fontWeight="800" color="green.500">{periodSummary.approvalsCount}</Text></Box>
+                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Rejeições ({periodLabel})</Text><Text fontSize="2xl" fontWeight="800" color="red.500">{periodSummary.rejectionsCount}</Text></Box>
+                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Revisões ({periodLabel})</Text><Text fontSize="2xl" fontWeight="800" color="orange.500">{periodSummary.revisionsCount}</Text></Box>
+                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Solicitações/Cadastros ({periodLabel})</Text><Text fontSize="2xl" fontWeight="800">{periodSummary.registrationsCount}</Text></Box>
             </SimpleGrid>
 
             <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
-                <Flex direction={{ base: "column", xl: "row" }} gap={3} justify="space-between">
+                <Flex direction={{ base: "column", xl: "row" }} gap={3} justify="space-between" align={{ base: "stretch", xl: "center" }}>
                     <Flex direction={{ base: "column", md: "row" }} gap={3}>
-                        <Box minW={{ md: "180px" }}>
+                        <Box minW={{ md: "200px" }}>
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField value={String(periodDays)} onChange={(e) => onPeriodDaysChange(Number(e.currentTarget.value) as 7 | 30 | 90)}>
                                     <option value="7">Últimos 7 dias</option>
@@ -301,29 +428,29 @@ export function AdminRecentActivityTab({
                                 </NativeSelectField>
                             </NativeSelectRoot>
                         </Box>
-                        <Box minW={{ md: "280px" }}>
+                        <Box minW={{ md: "320px" }}>
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField value={actionFilter} onChange={(e) => onActionFilterChange(e.currentTarget.value)}>
                                     <option value="">Todas as ações</option>
                                     {actionOptions.map((action) => (
-                                        <option key={action} value={action}>{action}</option>
+                                        <option key={action} value={action}>{actionLabel(action)}</option>
                                     ))}
                                 </NativeSelectField>
                             </NativeSelectRoot>
                         </Box>
-                        <Box minW={{ md: "220px" }}>
+                        <Box minW={{ md: "260px" }}>
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField value={entityFilter} onChange={(e) => onEntityFilterChange(e.currentTarget.value)}>
                                     <option value="">Todas as entidades</option>
                                     {entityOptions.map((entity) => (
-                                        <option key={entity} value={entity}>{entity}</option>
+                                        <option key={entity} value={entity}>{entityLabel(entity)}</option>
                                     ))}
                                 </NativeSelectField>
                             </NativeSelectRoot>
                         </Box>
                     </Flex>
 
-                    <Flex gap={2}>
+                    <Flex gap={2} wrap="wrap" justify={{ base: "stretch", xl: "flex-end" }}>
                         <Button size="sm" variant="outline" px={4} borderRadius="xl" onClick={() => downloadCsv(`atividade-recente-aprovacoes-${Date.now()}.csv`, buildExportRows(filteredApprovals))}>
                             <Icon as={LuDownload} mr={2} /> Exportar aprovações
                         </Button>
@@ -364,15 +491,15 @@ export function AdminRecentActivityTab({
                     <DrawerBody px={6} py={4}>
                         {!selectedItem ? null : (
                             <Flex direction="column" gap={3}>
-                                <Text fontSize="sm"><strong>Ação:</strong> {selectedItem.action}</Text>
-                                <Text fontSize="sm"><strong>Entidade:</strong> {selectedItem.entityType}</Text>
+                                <Text fontSize="sm"><strong>Ação:</strong> {actionLabel(selectedItem.action)}</Text>
+                                <Text fontSize="sm"><strong>Entidade:</strong> {entityLabel(selectedItem.entityType)}</Text>
                                 <Text fontSize="sm"><strong>ID:</strong> {selectedItem.entityId}</Text>
                                 <Text fontSize="sm"><strong>Nome:</strong> {selectedItem.entityName || "-"}</Text>
                                 <Text fontSize="sm"><strong>Status:</strong> {mapStatusLabel(selectedItem.toStatus || selectedItem.status)}</Text>
                                 <Text fontSize="sm"><strong>Status anterior:</strong> {mapStatusLabel(selectedItem.fromStatus)}</Text>
                                 <Text fontSize="sm"><strong>Justificativa:</strong> {selectedItem.reason || "-"}</Text>
                                 <Text fontSize="sm"><strong>Por:</strong> {selectedItem.actor || "Sistema"}</Text>
-                                <Text fontSize="sm"><strong>Origem:</strong> {selectedItem.source || "-"}</Text>
+                                <Text fontSize="sm"><strong>Origem:</strong> {sourceLabel(selectedItem.source)}</Text>
                                 <Text fontSize="sm"><strong>Data/hora:</strong> {formatDateTime(selectedItem.timestamp || null)}</Text>
                                 <Box>
                                     <Text fontSize="sm" fontWeight="700" mb={1}>Metadata (payload bruto)</Text>

@@ -64,6 +64,7 @@ exports.onProductWrite = (0, firestore_1.onDocumentUpdated)({ document: "stores/
             message: `Seu produto "${productTitle}" foi aprovado e já está visível no mercado.`,
             link: `/marketplace/${storeId}/product/${event.params.productId}`,
             metadata: { storeId, productId: event.params.productId, productTitle },
+            dedupeKey: `product:${event.params.productId}:approved`,
         });
     }
     else if (statusAfter === "rejected") {
@@ -74,6 +75,7 @@ exports.onProductWrite = (0, firestore_1.onDocumentUpdated)({ document: "stores/
             message: `Seu produto "${productTitle}" foi rejeitado pela moderação.`,
             link: `/my-store`,
             metadata: { storeId, productId: event.params.productId, productTitle },
+            dedupeKey: `product:${event.params.productId}:rejected:${statusBefore || "unknown"}`,
         });
     }
 });

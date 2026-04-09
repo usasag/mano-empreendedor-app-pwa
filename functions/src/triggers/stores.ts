@@ -27,6 +27,7 @@ export const onStoreWrite = onDocumentUpdated(
                 message: `Sua loja "${storeName}" foi aprovada e já está visível no mercado.`,
                 link: `/marketplace/${event.params.storeId}`,
                 metadata: { storeId: event.params.storeId, storeName },
+                dedupeKey: `store:${event.params.storeId}:approved`,
             });
         } else if (statusAfter === "rejected") {
             const comment = after.adminComment ? ` Motivo: ${after.adminComment}` : "";
@@ -37,6 +38,7 @@ export const onStoreWrite = onDocumentUpdated(
                 message: `Sua loja "${storeName}" foi rejeitada.${comment}`,
                 link: `/my-store`,
                 metadata: { storeId: event.params.storeId, storeName },
+                dedupeKey: `store:${event.params.storeId}:rejected:${statusBefore || "unknown"}`,
             });
         }
     }

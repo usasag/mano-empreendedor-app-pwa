@@ -113,7 +113,12 @@ export default function MyCoursesPage() {
 
     useEffect(() => {
         if (!authLoading && user && profile) {
-            if (profile.role !== "instrutor" && profile.role !== "administrador") {
+            const canAccessInstructorArea =
+                profile.role === "instrutor"
+                || profile.role === "administrador"
+                || profile.interests?.includes("instrutor");
+
+            if (!canAccessInstructorArea) {
                 router.push("/profile");
                 return;
             }
@@ -132,7 +137,7 @@ export default function MyCoursesPage() {
                 orderBy("createdAt", "desc")
             );
             const snap = await getDocs(q);
-            const loadedCourses = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Course[];
+            const loadedCourses = snap.docs.map((d) => ({ ...d.data(), id: d.id })) as Course[];
             setCourses(loadedCourses);
 
             const pendingEntries = await Promise.all(
@@ -755,8 +760,9 @@ export default function MyCoursesPage() {
                                 <ImageUpload
                                     label="Imagem de Capa"
                                     description="Arraste ou clique para enviar a capa do curso"
-                                    path={`courses/${editingCourse.id}/cover`}
+                                    path={`courses/${user?.uid}/cover`}
                                     currentImage={editCoverImage || undefined}
+                                    enableEditor
                                     onImageUploaded={(url) => setEditCoverImage(url)}
                                 />
                             </Box>

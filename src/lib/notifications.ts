@@ -1,13 +1,18 @@
 "use client";
 
 import { getToken, onMessage, getMessaging } from "firebase/messaging";
-import { doc, updateDoc, arrayUnion, arrayRemove, onSnapshot, query, collection, where, orderBy, limit, writeBatch, getDocs } from "firebase/firestore";
+import { doc, updateDoc, arrayRemove, onSnapshot, query, collection, where, orderBy, limit, writeBatch, getDocs, getDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { createLogger } from "./logger";
 import type { AppNotification } from "@/types/notification";
 
 const log = createLogger("fcm");
 const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY || "";
+const MAX_FCM_TOKENS_PER_USER = 5;
+
+function tokenStorageKey(userId: string): string {
+    return `fcm_current_token:${userId}`;
+}
 
 let messagingInstance: ReturnType<typeof getMessaging> | null = null;
 
@@ -46,11 +51,32 @@ export async function requestNotificationPermission(userId: string): Promise<str
             return null;
         }
 
-        // Save token to user document
+        // Save token to user document (dedupe + limit + stale token cleanup for this device)
         const userRef = doc(db, "users", userId);
-        await updateDoc(userRef, {
-            fcmTokens: arrayUnion(token),
-        });
+        const userSnap = await getDoc(userRef);
+        const existingTokensRaw = userSnap.exists() ? userSnap.data()?.fcmTokens : [];
+        const existingTokens = Array.isArray(existingTokensRaw)
+            ? existingTokensRaw.filter((t): t is string => typeof t === "string" && t.length > 0)
+            : [];
+
+        const previousToken = typeof window !== "undefined"
+            ? window.localStorage.getItem(tokenStorageKey(userId))
+            : null;
+
+        const normalized = [
+            token,
+            ...existingTokens.filter((t) => t !== token && t !== previousToken),
+        ].slice(0, MAX_FCM_TOKENS_PER_USER);
+
+        if (userSnap.exists()) {
+            await updateDoc(userRef, {
+                fcmTokens: normalized,
+            });
+        }
+
+        if (typeof window !== "undefined") {
+            window.localStorage.setItem(tokenStorageKey(userId), token);
+        }
 
         log.info("FCM token registered");
         return token;
@@ -69,6 +95,9 @@ export async function removeFCMToken(userId: string, token: string): Promise<voi
         await updateDoc(userRef, {
             fcmTokens: arrayRemove(token),
         });
+        if (typeof window !== "undefined") {
+            window.localStorage.removeItem(tokenStorageKey(userId));
+        }
     } catch (error) {
         log.error("Failed to remove FCM token:", error);
     }

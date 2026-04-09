@@ -25,6 +25,15 @@ const emptyForm = {
     url: "",
 };
 
+const DRIVE_FILE_ID_REGEX = /\/file\/d\/([a-zA-Z0-9_-]+)/;
+const DRIVE_OPEN_ID_REGEX = /[?&]id=([a-zA-Z0-9_-]+)/;
+
+function isGoogleDrivePublicUrl(url: string): boolean {
+    const value = url.trim();
+    if (!value) return false;
+    return DRIVE_FILE_ID_REGEX.test(value) || DRIVE_OPEN_ID_REGEX.test(value);
+}
+
 export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: AdminResourcesTabProps) {
     const [open, setOpen] = useState(false);
     const [editingResource, setEditingResource] = useState<Resource | null>(null);
@@ -57,7 +66,11 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
             url: form.url.trim(),
         };
 
-        if (!payload.title || !payload.description || !payload.category || !payload.type) {
+        if (!payload.title || !payload.description || !payload.category || !payload.type || !payload.url) {
+            return;
+        }
+
+        if (!isGoogleDrivePublicUrl(payload.url)) {
             return;
         }
 
@@ -70,6 +83,14 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
         setOpen(false);
         setEditingResource(null);
         setForm(emptyForm);
+    };
+
+    const handleCategoryChange = (value: string) => {
+        setForm((prev) => ({ ...prev, category: value }));
+    };
+
+    const handleTypeChange = (value: string) => {
+        setForm((prev) => ({ ...prev, type: value }));
     };
 
     return (
@@ -127,11 +148,17 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
                     </DialogHeader>
                     <DialogBody px={6} py={4}>
                         <Flex direction="column" gap={3}>
-                            <Input placeholder="Título" value={form.title} onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))} borderRadius="lg" />
-                            <Textarea placeholder="Descrição" value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} borderRadius="lg" rows={4} />
+                            <Input placeholder="Título" p={3} border="1px solid" borderColor="border.default" value={form.title} onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))} borderRadius="lg" />
+                            <Textarea placeholder="Descrição" p={3} border="1px solid" borderColor="border.default" value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} borderRadius="lg" rows={4} />
                             <Flex gap={2} direction={{ base: "column", md: "row" }}>
                                 <NativeSelectRoot>
-                                    <NativeSelectField value={form.category} onChange={(e) => setForm((prev) => ({ ...prev, category: e.currentTarget.value }))}>
+                                    <NativeSelectField
+                                        value={form.category}
+                                        onChange={(e) => {
+                                            const value = e.target.value;
+                                            handleCategoryChange(value);
+                                        }}
+                                    >
                                         <option value="">Selecione a categoria</option>
                                         {RESOURCE_CATEGORIES.map((category) => (
                                             <option key={category} value={category}>{category}</option>
@@ -139,21 +166,38 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
                                     </NativeSelectField>
                                 </NativeSelectRoot>
                                 <NativeSelectRoot>
-                                    <NativeSelectField value={form.type} onChange={(e) => setForm((prev) => ({ ...prev, type: e.currentTarget.value }))}>
+                                    <NativeSelectField
+                                        value={form.type}
+                                        onChange={(e) => {
+                                            const value = e.target.value;
+                                            handleTypeChange(value);
+                                        }}
+                                    >
                                         {fileTypes.map((type) => (
                                             <option key={type} value={type}>{type}</option>
                                         ))}
                                     </NativeSelectField>
                                 </NativeSelectRoot>
                             </Flex>
-                            <Input placeholder="URL do arquivo (opcional)" value={form.url} onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))} borderRadius="lg" />
+                            <Input placeholder="URL pública do Google Drive (obrigatória)" p={3} border="1px solid" borderColor="border.default" value={form.url} onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))} borderRadius="lg" />
+                            <Text fontSize="xs" color="fg.muted">
+                                Use um link público do Google Drive (file/d/... ou open?id=...).
+                            </Text>
                         </Flex>
                     </DialogBody>
                     <DialogFooter p={6} pt={4} gap={3}>
                         <Button variant="outline" px={4} borderRadius="xl" onClick={() => setOpen(false)}>
                             Cancelar
                         </Button>
-                        <Button bg="brand.primary" color="white" _hover={{ bg: "brand.primary.dark" }} px={4} borderRadius="xl" onClick={handleSave}>
+                        <Button
+                            bg="brand.primary"
+                            color="white"
+                            _hover={{ bg: "brand.primary.dark" }}
+                            px={4}
+                            borderRadius="xl"
+                            onClick={handleSave}
+                            disabled={!form.title.trim() || !form.description.trim() || !form.category || !form.type || !isGoogleDrivePublicUrl(form.url)}
+                        >
                             Salvar
                         </Button>
                     </DialogFooter>

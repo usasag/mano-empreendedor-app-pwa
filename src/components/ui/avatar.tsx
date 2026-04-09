@@ -19,12 +19,13 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
   function Avatar(props, ref) {
     const { name, src, srcSet, loading, icon, fallback, children, ...rest } =
       props
+    const safeSrc = typeof src === "string" && src.trim().length > 0 ? src : undefined
     return (
       <ChakraAvatar.Root ref={ref} {...rest}>
         <ChakraAvatar.Fallback name={name}>
           {icon || fallback}
         </ChakraAvatar.Fallback>
-        <ChakraAvatar.Image src={src} srcSet={srcSet} loading={loading} />
+        {safeSrc ? <ChakraAvatar.Image src={safeSrc} srcSet={srcSet} loading={loading} /> : null}
         {children}
       </ChakraAvatar.Root>
     )

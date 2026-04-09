@@ -39,6 +39,7 @@ export const onEventCreated = onDocumentCreated(
                 message: `${eventTitle}${dateStr ? ` em ${dateStr}` : ""}${eventRegion ? ` (${eventRegion})` : ""}. Confira os detalhes!`,
                 link: `/events`,
                 metadata: { eventId: event.params.eventId, eventTitle },
+                dedupeKey: `event:${event.params.eventId}:created`,
             });
         }
     }

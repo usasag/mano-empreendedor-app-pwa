@@ -25,6 +25,7 @@ exports.onStoreWrite = (0, firestore_1.onDocumentUpdated)({ document: "stores/{s
             message: `Sua loja "${storeName}" foi aprovada e já está visível no mercado.`,
             link: `/marketplace/${event.params.storeId}`,
             metadata: { storeId: event.params.storeId, storeName },
+            dedupeKey: `store:${event.params.storeId}:approved`,
         });
     }
     else if (statusAfter === "rejected") {
@@ -36,6 +37,7 @@ exports.onStoreWrite = (0, firestore_1.onDocumentUpdated)({ document: "stores/{s
             message: `Sua loja "${storeName}" foi rejeitada.${comment}`,
             link: `/my-store`,
             metadata: { storeId: event.params.storeId, storeName },
+            dedupeKey: `store:${event.params.storeId}:rejected:${statusBefore || "unknown"}`,
         });
     }
 });

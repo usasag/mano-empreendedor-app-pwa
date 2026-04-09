@@ -69,7 +69,7 @@ export default function StoreDetailPage() {
                 <Icon as={LuStore} boxSize="64px" color="fg.muted" opacity={0.3} />
                 <Text fontSize="xl" fontWeight="700" color="fg.default">Loja não encontrada</Text>
                 <Link href="/marketplace">
-                    <Text color="brand.primary" fontWeight="600">Voltar ao Mercado Pro-família</Text>
+                    <Text color="brand.primary" fontWeight="600">Voltar ao Mercado Pró-Familia</Text>
                 </Link>
             </Flex>
         );
@@ -139,10 +139,10 @@ export default function StoreDetailPage() {
                         </Flex>
                     </Box>
                     {store.rating_avg > 0 && (
-                        <Flex align="center" gap="4px" bg="orange.50" px="10px" py="4px" borderRadius="lg">
+                        <Flex align="center" gap="4px" bg="bg.panel" px="10px" py="4px" borderRadius="lg">
                             <Icon as={LuStar} boxSize="16px" color="orange.400" />
-                            <Text fontWeight="700" color="orange.600">{store.rating_avg.toFixed(1)}</Text>
-                            <Text fontSize="xs" color="orange.500">({store.rating_count})</Text>
+                            <Text fontWeight="700" color="fg.default">{store.rating_avg.toFixed(1)}</Text>
+                            <Text fontSize="xs" color="fg.muted">({store.rating_count})</Text>
                         </Flex>
                     )}
                 </Flex>

@@ -1,5 +1,3 @@
-import { Timestamp } from "firebase/firestore";
-
 export type NotificationType =
     | "store_approved"
     | "store_rejected"
@@ -67,6 +65,48 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
     resource_created: "Novo recurso",
     role_changed: "Função alterada",
     new_review: "Nova avaliação",
+};
+
+export interface NotificationTheme {
+    accent: string;
+    softBg: string;
+    dotBg: string;
+    border: string;
+}
+
+export const NOTIFICATION_TYPE_THEMES: Record<NotificationType, NotificationTheme> = {
+    // Loja / marketplace (azul)
+    store_approved: { accent: "blue.600", softBg: "blue.50", dotBg: "blue.500", border: "blue.200" },
+    store_rejected: { accent: "blue.600", softBg: "blue.50", dotBg: "blue.500", border: "blue.200" },
+    product_approved: { accent: "blue.600", softBg: "blue.50", dotBg: "blue.500", border: "blue.200" },
+    product_rejected: { accent: "blue.600", softBg: "blue.50", dotBg: "blue.500", border: "blue.200" },
+
+    // Cursos (lilas)
+    course_approved: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
+    course_rejected: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
+    enrollment_created: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
+    enrollment_approved: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
+    enrollment_rejected: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
+
+    // Mentoria
+    mentorship_request_received: { accent: "cyan.700", softBg: "cyan.50", dotBg: "cyan.500", border: "cyan.200" },
+    mentorship_request_accepted: { accent: "cyan.700", softBg: "cyan.50", dotBg: "cyan.500", border: "cyan.200" },
+    mentorship_request_rejected: { accent: "cyan.700", softBg: "cyan.50", dotBg: "cyan.500", border: "cyan.200" },
+
+    // Tickets (laranja)
+    ticket_created: { accent: "orange.600", softBg: "orange.50", dotBg: "orange.500", border: "orange.200" },
+    ticket_message: { accent: "orange.600", softBg: "orange.50", dotBg: "orange.500", border: "orange.200" },
+    ticket_status_changed: { accent: "orange.600", softBg: "orange.50", dotBg: "orange.500", border: "orange.200" },
+
+    // Recursos (verde-agua)
+    resource_created: { accent: "teal.700", softBg: "teal.50", dotBg: "teal.500", border: "teal.200" },
+
+    // Administrativo (vermelho)
+    role_changed: { accent: "red.600", softBg: "red.50", dotBg: "red.500", border: "red.200" },
+
+    // Geral
+    event_created: { accent: "indigo.600", softBg: "indigo.50", dotBg: "indigo.500", border: "indigo.200" },
+    new_review: { accent: "yellow.700", softBg: "yellow.50", dotBg: "yellow.500", border: "yellow.200" },
 };
 
 export function createDefaultPreferences(): NotificationPreferences {

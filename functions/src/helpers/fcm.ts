@@ -10,6 +10,10 @@ interface SendPushResult {
     invalidTokens: string[];
 }
 
+function uniqueStrings(values: string[]): string[] {
+    return Array.from(new Set(values.filter((v) => typeof v === "string" && v.length > 0)));
+}
+
 export async function sendPushNotification(
     userId: string,
     payload: NotificationPayload
@@ -19,8 +23,15 @@ export async function sendPushNotification(
     const userDoc = await db.collection("users").doc(userId).get();
     if (!userDoc.exists) return result;
 
-    const tokens: string[] = userDoc.data()?.fcmTokens || [];
+    const rawTokens: string[] = userDoc.data()?.fcmTokens || [];
+    const tokens = uniqueStrings(rawTokens);
     if (tokens.length === 0) return result;
+
+    if (tokens.length !== rawTokens.length) {
+        await db.collection("users").doc(userId).update({
+            fcmTokens: tokens,
+        });
+    }
 
     const message: admin.messaging.MulticastMessage = {
         tokens,

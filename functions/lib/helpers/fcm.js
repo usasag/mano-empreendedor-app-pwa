@@ -37,14 +37,23 @@ exports.sendPushNotification = sendPushNotification;
 const admin = __importStar(require("firebase-admin"));
 const db = admin.firestore();
 const messaging = admin.messaging();
+function uniqueStrings(values) {
+    return Array.from(new Set(values.filter((v) => typeof v === "string" && v.length > 0)));
+}
 async function sendPushNotification(userId, payload) {
     const result = { success: 0, failure: 0, invalidTokens: [] };
     const userDoc = await db.collection("users").doc(userId).get();
     if (!userDoc.exists)
         return result;
-    const tokens = userDoc.data()?.fcmTokens || [];
+    const rawTokens = userDoc.data()?.fcmTokens || [];
+    const tokens = uniqueStrings(rawTokens);
     if (tokens.length === 0)
         return result;
+    if (tokens.length !== rawTokens.length) {
+        await db.collection("users").doc(userId).update({
+            fcmTokens: tokens,
+        });
+    }
     const message = {
         tokens,
         notification: {

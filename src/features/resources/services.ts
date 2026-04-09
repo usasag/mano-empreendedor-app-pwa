@@ -64,10 +64,53 @@ export const deleteResource = async (resourceId: string): Promise<void> => {
     await deleteDoc(docRef);
 };
 
-export const downloadResource = async (resourceId: string): Promise<string> => {
+export interface ResourceDownloadInfo {
+    url: string;
+    fallbackFileName: string;
+}
+
+function extensionFromType(type: string | undefined): string {
+    const normalized = (type || "").trim().toLowerCase();
+    if (!normalized) return "bin";
+    if (normalized === "xls") return "xlsx";
+    if (normalized === "doc") return "docx";
+    if (normalized === "ppt") return "pptx";
+    return normalized;
+}
+
+function sanitizeFileName(name: string): string {
+    return (name || "recurso")
+        .replace(/[^a-zA-Z0-9._-]+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 120) || "recurso";
+}
+
+function ensureExt(fileName: string, ext: string): string {
+    const safeExt = ext.replace(/^\.+/, "");
+    if (!safeExt) return fileName;
+    const suffix = `.${safeExt.toLowerCase()}`;
+    if (fileName.toLowerCase().endsWith(suffix)) return fileName;
+    return `${fileName}.${safeExt}`;
+}
+
+export const downloadResource = async (resourceId: string): Promise<ResourceDownloadInfo> => {
     const resource = await getResource(resourceId);
     if (!resource) {
         throw new Error("Resource not found");
     }
-    return resource.url || `#resource-${resourceId}`;
+
+    const ext = extensionFromType(resource.type);
+    const fallbackFileName = ensureExt(sanitizeFileName(resource.title), ext);
+    const updatedAt =
+        typeof resource.updatedAt === "object" && resource.updatedAt !== null && "toDate" in (resource.updatedAt as object)
+            ? (resource.updatedAt as { toDate: () => Date }).toDate().getTime()
+            : Date.now();
+
+    const encodedName = encodeURIComponent(fallbackFileName);
+
+    return {
+        url: `/api/resources/${resourceId}/download?v=${updatedAt}&name=${encodedName}`,
+        fallbackFileName,
+    };
 };

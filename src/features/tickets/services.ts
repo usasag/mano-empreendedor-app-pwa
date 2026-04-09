@@ -141,6 +141,11 @@ export const updateTicketStatus = async (
 ): Promise<void> => {
     const ticketRef = doc(db, TICKETS_COLLECTION, ticketId);
 
+    const currentSnap = await getDoc(ticketRef);
+    const currentStatus = currentSnap.exists()
+        ? (currentSnap.data().status as TicketStatus | undefined)
+        : undefined;
+
     await updateDoc(
         ticketRef,
         removeUndefined({
@@ -152,4 +157,16 @@ export const updateTicketStatus = async (
             lastMessageAt: serverTimestamp(),
         })
     );
+
+    // Friendly automatic acknowledgement when admin picks up the ticket.
+    if (status === "em_analise" && currentStatus !== "em_analise") {
+        await addDoc(collection(db, TICKET_MESSAGES_COLLECTION), {
+            ticketId,
+            authorId: admin?.uid || "admin-system",
+            authorName: admin?.displayName || "Equipe de Suporte",
+            authorType: "administracao" as TicketMessageAuthorType,
+            message: "Recebemos seu chamado e ele já está em análise. Nossa equipe retornará o mais breve possível com orientações.",
+            createdAt: serverTimestamp(),
+        });
+    }
 };

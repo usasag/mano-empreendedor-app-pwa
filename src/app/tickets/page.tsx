@@ -59,7 +59,7 @@ const categoryOptions: { value: TicketCategory; label: string }[] = [
 
 const priorityOptions: { value: TicketPriority; label: string }[] = [
     { value: "baixa", label: "Baixa" },
-    { value: "media", label: "Média" },
+    { value: "média", label: "Média" },
     { value: "alta", label: "Alta" },
     { value: "urgente", label: "Urgente" },
 ];
@@ -113,7 +113,7 @@ const formatDate = (value: unknown): string => {
 const renderMessageBubble = (message: TicketMessage, currentUserId: string) => {
     const isMine = message.authorId === currentUserId;
     const isAdmin = message.authorType === "administracao";
-    const bg = isAdmin ? "red.50" : isMine ? "brand.primary" : "bg.panel";
+    const bg = isAdmin ? "bg.panel" : isMine ? "brand.primary" : "bg.panel";
     const color = isMine ? "white" : "fg.default";
 
     return (
@@ -125,8 +125,8 @@ const renderMessageBubble = (message: TicketMessage, currentUserId: string) => {
                 borderRadius="14px"
                 px="12px"
                 py="10px"
-                border={isAdmin ? "1px solid" : "none"}
-                borderColor={isAdmin ? "red.100" : "transparent"}
+                border="1px solid"
+                borderColor={isMine ? "transparent" : "border.default"}
             >
                 <Text fontSize="xs" opacity={0.8} mb="4px">
                     {message.authorName} - {formatDate(message.createdAt)}
@@ -160,9 +160,9 @@ export default function TicketsPage() {
 
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
-    const [category, setCategory] = useState<TicketCategory>("suporte_loja");
-    const [priority, setPriority] = useState<TicketPriority>("media");
-    const [context, setContext] = useState<TicketContext>("geral");
+    const [category, setCategory] = useState<TicketCategory | "">("");
+    const [priority, setPriority] = useState<TicketPriority | "">("");
+    const [context, setContext] = useState<TicketContext | "">("");
     const [creating, setCreating] = useState(false);
 
     const [messageText, setMessageText] = useState("");
@@ -203,8 +203,8 @@ export default function TicketsPage() {
 
     const handleCreateTicket = async () => {
         if (!user || !profile) return;
-        if (!title.trim() || !description.trim()) {
-            toaster.error({ title: "Preencha título e descrição." });
+        if (!title.trim() || !description.trim() || !category || !priority || !context) {
+            toaster.error({ title: "Preencha título, descrição e selecione categoria, prioridade e contexto." });
             return;
         }
 
@@ -213,9 +213,9 @@ export default function TicketsPage() {
             const ticketId = await createSupportTicket({
                 title: title.trim(),
                 description: description.trim(),
-                category,
-                priority,
-                context,
+                category: category as TicketCategory,
+                priority: priority as TicketPriority,
+                context: context as TicketContext,
                 requesterId: user.uid,
                 requesterName: profile.displayName || user.displayName || "Usuário",
                 requesterEmail: profile.email || user.email || "",
@@ -224,9 +224,9 @@ export default function TicketsPage() {
 
             setTitle("");
             setDescription("");
-            setCategory("suporte_loja");
-            setPriority("media");
-            setContext("geral");
+            setCategory("");
+            setPriority("");
+            setContext("");
             toaster.success({ title: "Ticket criado com sucesso." });
 
             await fetchRequesterTickets(user.uid);
@@ -445,9 +445,9 @@ export default function TicketsPage() {
                                 paddingX={3}
                                 paddingY={2}
                             />
-                            <Flex gap="10px" direction={{ base: "column", md: "row" }}>
-                                <Box flex="1">
-                                    <NativeSelectRoot size="sm">
+                            <Flex gap="10px" direction={{ base: "column", xl: "row" }} wrap="wrap">
+                                <Box flex="1" minW={{ base: "100%", md: "280px" }}>
+                                    <NativeSelectRoot size="sm" w="full">
                                         <NativeSelectField
                                             value={category}
                                             onChange={(e) => setCategory(e.currentTarget.value as TicketCategory)}
@@ -455,16 +455,17 @@ export default function TicketsPage() {
                                             paddingY={1}
                                             borderRadius="lg"
                                         >
-                                            {categoryOptions.map((option) => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
+                                        <option value="" disabled>Selecione a categoria do ticket</option>
+                                        {categoryOptions.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                                {option.label}
                                                 </option>
                                             ))}
                                         </NativeSelectField>
                                     </NativeSelectRoot>
                                 </Box>
-                                <Box flex="1">
-                                    <NativeSelectRoot size="sm">
+                                <Box flex="1" minW={{ base: "100%", md: "260px" }}>
+                                    <NativeSelectRoot size="sm" w="full">
                                         <NativeSelectField
                                             value={priority}
                                             onChange={(e) => setPriority(e.currentTarget.value as TicketPriority)}
@@ -472,26 +473,28 @@ export default function TicketsPage() {
                                             paddingY={1}
                                             borderRadius="lg"
                                         >
-                                            {priorityOptions.map((option) => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
+                                        <option value="" disabled>Selecione a prioridade</option>
+                                        {priorityOptions.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                                {option.label}
                                                 </option>
                                             ))}
                                         </NativeSelectField>
                                     </NativeSelectRoot>
                                 </Box>
-                                <Box flex="1">
-                                    <NativeSelectRoot size="sm">
+                                <Box flex="1" minW={{ base: "100%", md: "280px" }}>
+                                    <NativeSelectRoot size="sm" w="full">
                                         <NativeSelectField
                                             value={context}
                                             onChange={(e) => setContext(e.currentTarget.value as TicketContext)}
                                             paddingX={3}
                                             paddingY={1}
-                                            borderRadius="lg"
-                                        >
-                                            {contextOptions.map((option) => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
+                                        borderRadius="lg"
+                                    >
+                                        <option value="" disabled>Selecione o contexto</option>
+                                        {contextOptions.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                                {option.label}
                                                 </option>
                                             ))}
                                         </NativeSelectField>
@@ -645,7 +648,7 @@ export default function TicketsPage() {
                             </Flex>
 
                             <Button mt="8px" size="sm" variant="ghost" paddingX={3} borderRadius="lg" onClick={clearSelectedTicket}>
-                                Fechar visualizacao
+                                Fechar visualização
                             </Button>
                         </>
                     )}

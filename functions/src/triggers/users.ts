@@ -34,6 +34,7 @@ export const onUserUpdated = onDocumentUpdated(
             message: `Sua função no aplicativo foi alterada de "${labelBefore}" para "${labelAfter}".`,
             link: `/profile`,
             metadata: { previousRole: roleBefore, newRole: roleAfter },
+            dedupeKey: `role:${roleBefore}->${roleAfter}`,
         });
     }
 );

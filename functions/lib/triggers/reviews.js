@@ -102,5 +102,6 @@ exports.onReviewCreated = (0, firestore_1.onDocumentCreated)({ document: "review
         message: `${authorName} avaliou sua ${targetLabel} com ${stars} (${rating}/5).`,
         link: targetType === "course" ? `/learn/${targetId}` : `/marketplace`,
         metadata: { targetId, targetType, rating: String(rating), authorName },
+        dedupeKey: `review:${event.params.reviewId}`,
     });
 });

@@ -20,6 +20,7 @@ export const onMentorshipRequestCreated = onDocumentCreated(
             message: `${menteeName} solicitou sua mentoria. Confira os detalhes e responda.`,
             link: `/mentorship/my-requests`,
             metadata: { requestId: event.params.requestId, menteeName },
+            dedupeKey: `mentorship:${event.params.requestId}:created`,
         });
     }
 );
@@ -50,6 +51,7 @@ export const onMentorshipRequestUpdated = onDocumentUpdated(
                 message: `${mentorName} aceitou seu pedido de mentoria. Entre em contato para alinhar os próximos passos.`,
                 link: `/mentorship/my-requests`,
                 metadata: { requestId: event.params.requestId, mentorName },
+                dedupeKey: `mentorship:${event.params.requestId}:accepted`,
             });
         } else if (statusAfter === "rejected") {
             await dispatchNotification({
@@ -59,6 +61,7 @@ export const onMentorshipRequestUpdated = onDocumentUpdated(
                 message: `${mentorName} não pôde aceitar seu pedido de mentoria no momento.`,
                 link: `/mentorship`,
                 metadata: { requestId: event.params.requestId, mentorName },
+                dedupeKey: `mentorship:${event.params.requestId}:rejected`,
             });
         }
     }

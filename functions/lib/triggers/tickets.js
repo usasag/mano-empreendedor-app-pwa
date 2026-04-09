@@ -53,6 +53,7 @@ exports.onTicketCreated = (0, firestore_1.onDocumentCreated)({ document: "suppor
         message: `${requesterName} abriu um chamado: "${title}"`,
         link: `/admin`,
         metadata: { ticketId: event.params.ticketId, requesterName },
+        dedupeKey: `ticket:${event.params.ticketId}:created`,
     });
 });
 exports.onTicketUpdated = (0, firestore_1.onDocumentUpdated)({ document: "support_tickets/{ticketId}", secrets: [secrets_1.RESEND_API_KEY] }, async (event) => {
@@ -82,6 +83,7 @@ exports.onTicketUpdated = (0, firestore_1.onDocumentUpdated)({ document: "suppor
         message: `Seu chamado foi atualizado para: ${label}`,
         link: `/tickets`,
         metadata: { ticketId: event.params.ticketId, status: statusAfter },
+        dedupeKey: `ticket:${event.params.ticketId}:status:${statusAfter}`,
     });
 });
 exports.onTicketMessageCreated = (0, firestore_1.onDocumentCreated)({ document: "ticket_messages/{messageId}", secrets: [secrets_1.RESEND_API_KEY] }, async (event) => {
@@ -109,6 +111,7 @@ exports.onTicketMessageCreated = (0, firestore_1.onDocumentCreated)({ document: 
             message: `${authorName} respondeu no chamado "${ticketTitle}"`,
             link: `/tickets`,
             metadata: { ticketId, authorName },
+            dedupeKey: `ticket:${ticketId}:message:${event.params.messageId}`,
         });
     }
     else {
@@ -120,6 +123,7 @@ exports.onTicketMessageCreated = (0, firestore_1.onDocumentCreated)({ document: 
                 message: `${authorName} respondeu no chamado "${ticketTitle}"`,
                 link: `/admin`,
                 metadata: { ticketId, authorName },
+                dedupeKey: `ticket:${ticketId}:message:${event.params.messageId}`,
             });
         }
     }

@@ -48,9 +48,8 @@ import {
     listAllMentors,
     listAllMentorshipRequests,
     toggleMentorActive,
-    updateMentorshipRequestStatus,
 } from "@/features/mentorship/services";
-import { collection, getDocs, query, orderBy, limit, doc, updateDoc, startAfter, QueryDocumentSnapshot } from "firebase/firestore";
+import { collection, getDocs, query, orderBy, limit, doc, updateDoc, startAfter, QueryDocumentSnapshot, arrayUnion } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
 import type { Store, Product } from "@/types/store";
@@ -60,7 +59,7 @@ import type { UserProfile } from "@/types/user";
 import type { SupportTicket, TicketStatus } from "@/types/ticket";
 import type { Event } from "@/types/event";
 import type { Resource } from "@/types/resource";
-import type { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types/mentorship";
+import type { MentorProfile, MentorshipRequest } from "@/types/mentorship";
 import { createLogger } from "@/lib/logger";
 import { useColorMode } from "@/components/ui/color-mode";
 import { IconType } from "react-icons/lib";
@@ -472,6 +471,24 @@ function AdminPageInner() {
     const handleUserRole = async (uid: string, role: string) => {
         try {
             const docRef = doc(db, "users", uid);
+
+            if (role === "vendedor" || role === "instrutor") {
+                await updateDoc(docRef, {
+                    interests: arrayUnion(role),
+                });
+                setUsers((prev) =>
+                    prev.map((u) => {
+                        if (u.uid !== uid) return u;
+                        const interests = u.interests || [];
+                        return interests.includes(role)
+                            ? u
+                            : { ...u, interests: [...interests, role] };
+                    })
+                );
+                toaster.success({ title: `${role === "vendedor" ? "Vendedor" : "Instrutor"} adicionado aos interesses do usuário.` });
+                return;
+            }
+
             await updateDoc(docRef, { role });
             setUsers((prev) =>
                 prev.map((u) => (u.uid === uid ? { ...u, role: role as UserProfile["role"] } : u))
@@ -609,19 +626,6 @@ function AdminPageInner() {
         } catch (err) {
             log.error("Failed to toggle mentor status:", err);
             toaster.error({ title: "Erro ao atualizar status do mentor." });
-        }
-    };
-
-    const handleMentorshipRequestStatus = async (requestId: string, status: MentorshipStatus) => {
-        try {
-            await updateMentorshipRequestStatus(requestId, status);
-            setMentorshipRequests((prev) => prev.map((request) => (
-                request.id === requestId ? { ...request, status } : request
-            )));
-            toaster.success({ title: "Status da solicitação atualizado." });
-        } catch (err) {
-            log.error("Failed to update mentorship request:", err);
-            toaster.error({ title: "Erro ao atualizar solicitação de mentoria." });
         }
     };
 
@@ -813,7 +817,7 @@ function AdminPageInner() {
                 </Container>
             </Box>
 
-            <Container maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
+            <Container maxW="container.2xl" mt="-30px" position="relative" zIndex={1}>
                 {/* Comment Modal (inline) */}
                 {commentTarget && (
                     <Box bg="bg.surface" borderRadius="xl" boxShadow="md" p={5} mb={4} border="2px solid" borderColor="orange.200">
@@ -879,129 +883,128 @@ function AdminPageInner() {
                             />
                         </Box>
 
-                        <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" overflow="hidden" flex="1" w="full">
-                        <Box px={4} py={3} borderBottom="1px solid" borderColor="border.default" bg="bg.panel">
-                            <Flex gap={3} align="center" wrap="wrap">
-                                <Box position="relative" flex="1" minW={{ base: "full", md: "320px" }}>
-                                    <Icon as={LuSearch} position="absolute" left={3} top="50%" transform="translateY(-50%)" color="fg.muted" boxSize="18px" />
-                                    <Input
-                                        pl={10}
-                                        placeholder="Buscar..."
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                        borderRadius="xl"
-                                        bg="bg.surface"
-                                    />
-                                </Box>
-                                <Button variant="outline" size="sm" px={4} borderRadius="xl" onClick={loadData} loading={loadingData}>
-                                    Atualizar
-                                </Button>
-                            </Flex>
-                        </Box>
+                        <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" overflow="visible" flex="1" w="full">
+                            <Box px={4} py={3} borderBottom="1px solid" borderColor="border.default" bg="bg.panel">
+                                <Flex gap={3} align="center" wrap="wrap">
+                                    <Box position="relative" flex="1" minW={{ base: "full", md: "320px" }}>
+                                        <Icon as={LuSearch} position="absolute" left={3} top="50%" transform="translateY(-50%)" color="fg.muted" boxSize="18px" />
+                                        <Input
+                                            pl={10}
+                                            placeholder="Buscar..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                            borderRadius="xl"
+                                            bg="bg.surface"
+                                        />
+                                    </Box>
+                                    <Button variant="outline" size="sm" px={4} borderRadius="xl" onClick={loadData} loading={loadingData}>
+                                        Atualizar
+                                    </Button>
+                                </Flex>
+                            </Box>
 
-                        {/* ===== REGISTRATIONS TAB ===== */}
-                        {activeTab === "registrations" && (
-                            <AdminRegistrationsTab
-                                registrations={registrations}
-                                onStoreAction={handleStoreAction}
-                                onCourseAction={handleCourseAction}
-                            />
-                        )}
+                            {/* ===== REGISTRATIONS TAB ===== */}
+                            {activeTab === "registrations" && (
+                                <AdminRegistrationsTab
+                                    registrations={registrations}
+                                    onStoreAction={handleStoreAction}
+                                    onCourseAction={handleCourseAction}
+                                />
+                            )}
 
-                        {/* ===== REVIEWS TAB ===== */}
-                        {activeTab === "reviews" && (
-                            <AdminReviewsTab
-                                reviews={reviews}
-                                onStoreAction={handleStoreAction}
-                                onCourseAction={handleCourseAction}
-                                onRequestRevision={setCommentTarget}
-                            />
-                        )}
+                            {/* ===== REVIEWS TAB ===== */}
+                            {activeTab === "reviews" && (
+                                <AdminReviewsTab
+                                    reviews={reviews}
+                                    onStoreAction={handleStoreAction}
+                                    onCourseAction={handleCourseAction}
+                                    onRequestRevision={setCommentTarget}
+                                />
+                            )}
 
-                        {/* ===== STORES TAB ===== */}
-                        {activeTab === "stores" && (
-                            <AdminStoresTab stores={filteredStores} onStoreAction={handleStoreAction} />
-                        )}
+                            {/* ===== STORES TAB ===== */}
+                            {activeTab === "stores" && (
+                                <AdminStoresTab stores={filteredStores} onStoreAction={handleStoreAction} />
+                            )}
 
-                        {/* ===== COURSES TAB ===== */}
-                        {activeTab === "courses" && (
-                            <AdminCoursesTab courses={filteredCourses} onCourseAction={handleCourseAction} />
-                        )}
+                            {/* ===== COURSES TAB ===== */}
+                            {activeTab === "courses" && (
+                                <AdminCoursesTab courses={filteredCourses} onCourseAction={handleCourseAction} />
+                            )}
 
-                        {/* ===== PRODUCTS TAB ===== */}
-                        {activeTab === "products" && (
-                            <AdminProductsTab products={filteredProducts} onProductStatus={handleProductStatus} />
-                        )}
+                            {/* ===== PRODUCTS TAB ===== */}
+                            {activeTab === "products" && (
+                                <AdminProductsTab products={filteredProducts} onProductStatus={handleProductStatus} />
+                            )}
 
-                        {/* ===== TICKETS TAB ===== */}
-                        {activeTab === "tickets" && (
-                            <AdminTicketsTab
-                                tickets={filteredTickets}
-                                onUpdateStatus={handleTicketStatus}
-                                onReply={handleTicketReply}
-                            />
-                        )}
+                            {/* ===== TICKETS TAB ===== */}
+                            {activeTab === "tickets" && (
+                                <AdminTicketsTab
+                                    tickets={filteredTickets}
+                                    onUpdateStatus={handleTicketStatus}
+                                    onReply={handleTicketReply}
+                                />
+                            )}
 
-                        {/* ===== EVENTS TAB ===== */}
-                        {activeTab === "events" && (
-                            <AdminEventsTab
-                                events={filteredEvents}
-                                onCreate={handleCreateEvent}
-                                onUpdate={handleUpdateEvent}
-                                onDelete={handleDeleteEvent}
-                                onFetchRegistrations={handleFetchEventRegistrations}
-                            />
-                        )}
+                            {/* ===== EVENTS TAB ===== */}
+                            {activeTab === "events" && (
+                                <AdminEventsTab
+                                    events={filteredEvents}
+                                    onCreate={handleCreateEvent}
+                                    onUpdate={handleUpdateEvent}
+                                    onDelete={handleDeleteEvent}
+                                    onFetchRegistrations={handleFetchEventRegistrations}
+                                />
+                            )}
 
-                        {/* ===== RESOURCES TAB ===== */}
-                        {activeTab === "resources" && (
-                            <AdminResourcesTab
-                                resources={filteredResources}
-                                onCreate={handleCreateResource}
-                                onUpdate={handleUpdateResource}
-                                onDelete={handleDeleteResource}
-                            />
-                        )}
+                            {/* ===== RESOURCES TAB ===== */}
+                            {activeTab === "resources" && (
+                                <AdminResourcesTab
+                                    resources={filteredResources}
+                                    onCreate={handleCreateResource}
+                                    onUpdate={handleUpdateResource}
+                                    onDelete={handleDeleteResource}
+                                />
+                            )}
 
-                        {/* ===== MENTORSHIPS TAB ===== */}
-                        {activeTab === "mentorships" && (
-                            <AdminMentorshipsTab
-                                mentors={filteredMentors}
-                                requests={filteredMentorshipRequests}
-                                onToggleMentorActive={handleToggleMentorActive}
-                                onUpdateRequestStatus={handleMentorshipRequestStatus}
-                            />
-                        )}
+                            {/* ===== MENTORSHIPS TAB ===== */}
+                            {activeTab === "mentorships" && (
+                                <AdminMentorshipsTab
+                                    mentors={filteredMentors}
+                                    requests={filteredMentorshipRequests}
+                                    onToggleMentorActive={handleToggleMentorActive}
+                                />
+                            )}
 
-                        {/* ===== RECENT ACTIVITY TAB ===== */}
-                        {activeTab === "recent_activity" && (
-                            <AdminRecentActivityTab
-                                activities={recentActivities}
-                                approvalsAndRejections={approvalActivities}
-                                periodDays={activityPeriodDays}
-                                actionFilter={activityActionFilter}
-                                entityFilter={activityEntityFilter}
-                                approvalPage={activityApprovalPage}
-                                activityPage={activityGeneralPage}
-                                onPeriodDaysChange={handleActivityPeriodChange}
-                                onActionFilterChange={handleActivityActionChange}
-                                onEntityFilterChange={handleActivityEntityChange}
-                                onApprovalPageChange={handleActivityApprovalPageChange}
-                                onActivityPageChange={handleActivityGeneralPageChange}
-                            />
-                        )}
+                            {/* ===== RECENT ACTIVITY TAB ===== */}
+                            {activeTab === "recent_activity" && (
+                                <AdminRecentActivityTab
+                                    activities={recentActivities}
+                                    approvalsAndRejections={approvalActivities}
+                                    periodDays={activityPeriodDays}
+                                    actionFilter={activityActionFilter}
+                                    entityFilter={activityEntityFilter}
+                                    approvalPage={activityApprovalPage}
+                                    activityPage={activityGeneralPage}
+                                    onPeriodDaysChange={handleActivityPeriodChange}
+                                    onActionFilterChange={handleActivityActionChange}
+                                    onEntityFilterChange={handleActivityEntityChange}
+                                    onApprovalPageChange={handleActivityApprovalPageChange}
+                                    onActivityPageChange={handleActivityGeneralPageChange}
+                                />
+                            )}
 
-                        {/* ===== USERS TAB ===== */}
-                        {activeTab === "users" && (
-                            <AdminUsersTab
-                                users={filteredUsers}
-                                hasMoreUsers={hasMoreUsers}
-                                loadingMoreUsers={loadingMoreUsers}
-                                showLoadMore={!searchTerm}
-                                onUserRole={handleUserRole}
-                                onLoadMoreUsers={loadMoreUsers}
-                            />
-                        )}
+                            {/* ===== USERS TAB ===== */}
+                            {activeTab === "users" && (
+                                <AdminUsersTab
+                                    users={filteredUsers}
+                                    hasMoreUsers={hasMoreUsers}
+                                    loadingMoreUsers={loadingMoreUsers}
+                                    showLoadMore={!searchTerm}
+                                    onUserRole={handleUserRole}
+                                    onLoadMoreUsers={loadMoreUsers}
+                                />
+                            )}
                         </Box>
                     </Flex>
                 )}

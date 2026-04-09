@@ -94,7 +94,7 @@ export const getStore = async (storeId: string): Promise<Store | null> => {
     const docRef = doc(db, STORES_COLLECTION, storeId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Store;
+        return { ...docSnap.data(), id: docSnap.id } as Store;
     }
     return null;
 };
@@ -109,7 +109,7 @@ export const getStoreByOwner = async (ownerId: string): Promise<Store | null> =>
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
         const docSnap = querySnapshot.docs[0];
-        return { id: docSnap.id, ...docSnap.data() } as Store;
+        return { ...docSnap.data(), id: docSnap.id } as Store;
     }
     return null;
 };
@@ -124,8 +124,8 @@ export const getStoresByOwner = async (ownerId: string): Promise<Store[]> => {
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((d) => ({
-        id: d.id,
         ...d.data(),
+        id: d.id,
     })) as Store[];
 };
 
@@ -151,8 +151,8 @@ export const listStores = async (
     const q = query(collection(db, STORES_COLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
         ...doc.data(),
+        id: doc.id,
     })) as Store[];
 };
 
@@ -164,8 +164,8 @@ export const listAllStores = async (limitCount: number = 50): Promise<Store[]> =
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
         ...doc.data(),
+        id: doc.id,
     })) as Store[];
 };
 

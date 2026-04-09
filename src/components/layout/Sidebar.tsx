@@ -21,11 +21,12 @@ import {
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useCartCount } from "@/features/cart/store";
+import { useNotificationStore } from "@/features/notifications/store";
 import { useSyncExternalStore } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
 
 const mainNavItems = [
-    { label: "Inicio", href: "/", icon: LuHouse },
+    { label: "Início", href: "/", icon: LuHouse },
     { label: "Mercado", href: "/marketplace", icon: LuStore },
     { label: "Bazar do Desapego", href: "/desapega", icon: LuMessageCircle },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
@@ -54,11 +55,12 @@ export function Sidebar() {
     const pathname = usePathname();
     const { profile } = useAuthStore();
     const itemCount = useCartCount();
+    const unreadCount = useNotificationStore((s) => s.unreadCount);
     const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
     const cartCount = hydrated ? itemCount : 0;
     const role = profile?.role;
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
-    const showInstructor = role === "instrutor" || role === "administrador";
+    const showInstructor = role === "instrutor" || role === "administrador" || profile?.interests?.includes("instrutor");
     const showAdmin = role === "administrador";
 
     return (
@@ -84,7 +86,7 @@ export function Sidebar() {
             <Flex direction="column" align="center" px="12px" mb="32px">
                 <Image
                     src="/pro-familia-logo-light.png"
-                    alt="Mercado Pro-família"
+                    alt="Mercado Pró-Familia"
                     w="120px"
                     h="auto"
                     objectFit="contain"
@@ -93,7 +95,7 @@ export function Sidebar() {
                 />
                 <Image
                     src="/pro-familia-logo-dark.png"
-                    alt="Mercado Pro-família"
+                    alt="Mercado Pró-Familia"
                     w="120px"
                     h="auto"
                     objectFit="contain"
@@ -102,7 +104,7 @@ export function Sidebar() {
                     _dark={{ display: "block" }}
                 />
                 <Text fontSize="lg" fontWeight="800" color="brand.primary">
-                    Mercado Pro-família
+                    Mercado Pró-Familia
                 </Text>
                 <Text fontSize="xs" color="fg.muted" mt="2px">
                     Empreendedorismo & Educação
@@ -140,6 +142,23 @@ export function Sidebar() {
                             >
                                 <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
                                 <Text>{item.label}</Text>
+                                {item.href === "/notifications" && unreadCount > 0 && (
+                                    <Flex
+                                        ml="auto"
+                                        minW="18px"
+                                        h="18px"
+                                        px="6px"
+                                        borderRadius="full"
+                                        bg="red.500"
+                                        color="white"
+                                        fontSize="10px"
+                                        fontWeight="700"
+                                        align="center"
+                                        justify="center"
+                                    >
+                                        {unreadCount > 9 ? "9+" : unreadCount}
+                                    </Flex>
+                                )}
                             </Flex>
                         </Link>
                     );
@@ -243,6 +262,7 @@ export function Sidebar() {
                                         fontSize="sm"
                                         transition="all 0.15s"
                                         _hover={{ bg: isActive ? "purple.100" : "bg.panel" }}
+                                        data-tour={item.href === "/my-courses" ? "sidebar-my-courses" : undefined}
                                     >
                                         <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
                                         <Text>{item.label}</Text>

@@ -67,6 +67,7 @@ exports.onEventCreated = (0, firestore_1.onDocumentCreated)({ document: "events/
             message: `${eventTitle}${dateStr ? ` em ${dateStr}` : ""}${eventRegion ? ` (${eventRegion})` : ""}. Confira os detalhes!`,
             link: `/events`,
             metadata: { eventId: event.params.eventId, eventTitle },
+            dedupeKey: `event:${event.params.eventId}:created`,
         });
     }
 });
