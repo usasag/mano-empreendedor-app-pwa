@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Box, Flex, Text, Button, Icon, Image } from "@chakra-ui/react";
+import { Box, Flex, Text, Button, Icon } from "@chakra-ui/react";
 import { LuSparkles, LuStore, LuShoppingCart, LuBookOpen, LuArrowRight } from "react-icons/lu";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -66,7 +66,8 @@ export function WelcomeTourManager({ interests, onComplete }: WelcomeTourManager
         });
 
     useEffect(() => {
-        setIsReady(true);
+        const timeout = setTimeout(() => setIsReady(true), 0);
+        return () => clearTimeout(timeout);
     }, []);
 
     useEffect(() => {
@@ -169,7 +170,7 @@ export function WelcomeTourManager({ interests, onComplete }: WelcomeTourManager
                     </Flex>
 
                     <Text fontSize="xl" fontWeight="800" mb="2">
-                        Bem-vindo ao Mercado Pro-família!
+                        Bem-vindo ao Mercado Pró-Familia!
                     </Text>
 
                     <Text fontSize="sm" color="fg.muted" mb="6" lineHeight="1.6">

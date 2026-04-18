@@ -250,6 +250,7 @@ export default function LessonPage() {
                             variant="outline"
                             disabled={!prevLessonId}
                             onClick={() => prevLessonId && router.push(`/learn/${courseId}/lesson/${prevLessonId}`)}
+                            px={2}
                         >
                             <Icon as={MdArrowBack} mr={2} />
                             Anterior
@@ -266,6 +267,7 @@ export default function LessonPage() {
                                             toaster.success({ title: "Aula marcada como concluída!" });
                                         }
                                     }}
+                                    px={2}
                                 >
                                     <Icon as={MdCheckCircle} mr={2} />
                                     Concluir
@@ -278,6 +280,7 @@ export default function LessonPage() {
                                 _hover={{ bg: "brand.primary.dark" }}
                                 onClick={handleComplete}
                             disabled={!nextLessonId && isLessonCompleted}
+                            px={2}
                         >
                                 {nextLessonId ? (
                                     <>

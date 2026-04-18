@@ -13,6 +13,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed-data.ts",
+    "create:cdu-admin": "tsx scripts/create-cdu-global-admin.ts",
     "backfill:mentorship-timestamps": "tsx scripts/backfill-mentorship-timestamps.ts",
     "test-firebase": "tsx scripts/test-firebase.ts",
     "cleanup-sessions": "tsx scripts/cleanup-active-sessions.ts",

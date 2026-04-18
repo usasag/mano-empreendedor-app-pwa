@@ -68,7 +68,11 @@ export const listMentors = async (
     const constraints: QueryConstraint[] = [where("isActive", "==", true)];
 
     if (region) {
-        constraints.push(where("region", "==", region));
+        if (region === "Global") {
+            constraints.push(where("region", "in", ["Global", ""]));
+        } else {
+            constraints.push(where("region", "in", [region, "Global"]));
+        }
     }
 
     if (expertise) {

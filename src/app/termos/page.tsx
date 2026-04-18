@@ -59,11 +59,11 @@ export default function TermosPage() {
                 <Box bg="bg.surface" borderRadius="20px" p="24px" boxShadow="card">
                     <Flex direction="column" gap="20px">
                         <Section title="1. Aceitação dos Termos">
-                            Ao acessar e utilizar a plataforma Mercado Pro-família (&quot;Plataforma&quot;), você concorda com estes Termos de Uso. Se você não concordar com qualquer parte destes termos, não utilize a Plataforma. Estes termos constituem um acordo legal entre você e a Plataforma.
+                            Ao acessar e utilizar a plataforma Mercado Pró-Familia (&quot;Plataforma&quot;), você concorda com estes Termos de Uso. Se você não concordar com qualquer parte destes termos, não utilize a Plataforma. Estes termos constituem um acordo legal entre você e a Plataforma.
                         </Section>
 
                         <Section title="2. Descrição da Plataforma">
-                            O Mercado Pro-família é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). A Plataforma oferece:
+                            O Mercado Pró-Familia é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). A Plataforma oferece:
                             <Bullet>Marketplace regionalizado para compra e venda de produtos entre membros da comunidade</Bullet>
                             <Bullet>Plataforma de cursos online ministrados por instrutores da comunidade</Bullet>
                             <Bullet>Sistema de mentoria para empreendedores</Bullet>
@@ -73,8 +73,8 @@ export default function TermosPage() {
 
                         <Section title="3. Elegibilidade">
                             Para utilizar a Plataforma, você deve:
-                            <Bullet>Ser membro da União do Vegetal (UDV)</Bullet>
-                            <Bullet>Ter pelo menos 18 anos de idade ou autorização dos responsáveis</Bullet>
+                            <Bullet>Ser sócio ou frequentador da União do Vegetal</Bullet>
+                            <Bullet>Ter pelo menos 18 anos de idade ou autorização legal dos responsáveis</Bullet>
                             <Bullet>Fornecer informações verdadeiras e precisas durante o cadastro</Bullet>
                             <Bullet>Manter suas informações de cadastro atualizadas</Bullet>
                         </Section>
@@ -95,6 +95,7 @@ export default function TermosPage() {
                             <Bullet>Respeitar os demais usuários e manter conduta ética nas interações</Bullet>
                             <Bullet>Não tentar burlar os sistemas de segurança da Plataforma</Bullet>
                             <Bullet>Reportar conteúdo impróprio ou violações dos Termos à administração</Bullet>
+                            <Bullet>Não publicar quaisquer conteúdos que vão contra os princípios éticos, morais e doutrinários da União do Vegetal.</Bullet>
                         </Section>
 
                         <Section title="6. Responsabilidades dos Vendedores">
@@ -103,6 +104,7 @@ export default function TermosPage() {
                             <Bullet>As informações dos produtos (preço, descrição, fotos) devem ser verdadeiras e precisas</Bullet>
                             <Bullet>O atendimento aos compradores deve ser realizado de forma cordial e profissional</Bullet>
                             <Bullet>O WhatsApp informado deve estar ativo para recebimento de pedidos</Bullet>
+                            <Bullet>A Plataforma não permitirá a oferta ou comercialização de quaisquer produtos ou substâncias ilegais, bem como aqueles legais mas de qualquer teor alcoólico, tabaco e congêneres, que possam causar dependência química ou malefícios à saúde dos usuários, atendendo assim aos princípios da UDV.</Bullet>
                             <Bullet>A Plataforma não intermediará pagamentos nem será responsável por transações entre usuários</Bullet>
                         </Section>
 
@@ -112,10 +114,11 @@ export default function TermosPage() {
                             <Bullet>As informações do curso devem ser claras e precisas</Bullet>
                             <Bullet>O material didático não deve violar direitos autorais de terceiros</Bullet>
                             <Bullet>O instrutor é responsável pela qualidade e adequação do conteúdo oferecido</Bullet>
+                            <Bullet>Cursos, palestras e mentorias ofertadas devem obedecer rigorosamente aos princípios éticos, regimentais e estatutários contidos nos documentos da UDV</Bullet>
                         </Section>
 
                         <Section title="8. Propriedade Intelectual">
-                            <Bullet>A marca &quot;Mercado Pro-família&quot; e todos os elementos visuais da Plataforma são de propriedade exclusiva da Plataforma</Bullet>
+                            <Bullet>A marca &quot;Mercado Pró-Familia&quot; e todos os elementos visuais da Plataforma são de propriedade exclusiva da Plataforma</Bullet>
                             <Bullet>O conteúdo publicado pelos usuários (produtos, cursos, fotos) permanece de propriedade do usuário, que concede à Plataforma licença para exibição</Bullet>
                             <Bullet>O usuário declara possuir os direitos necessários sobre todo o conteúdo que publicar na Plataforma</Bullet>
                         </Section>
@@ -129,38 +132,38 @@ export default function TermosPage() {
                         <Section title="10. Avaliações e Reputação">
                             <Bullet>Usuários podem avaliar lojas, produtos, cursos e mentores</Bullet>
                             <Bullet>As avaliações devem ser honestas e baseadas em experiências reais</Bullet>
-                            <Bullet>A Platforma pode remover avaliações consideradas ofensivas ou fraudulentas</Bullet>
+                            <Bullet>A Plataforma pode remover avaliações consideradas ofensivas ou fraudulentas</Bullet>
                             <Bullet>A reputação do usuário é calculada com base nas avaliações recebidas</Bullet>
                         </Section>
 
                         <Section title="11. Modificações dos Termos">
-                            A Platforma pode modificar estes Termos a qualquer momento. As alterações serão comunicadas através da Platforma. O uso continuado da Platforma após as alterações constitui aceitação dos novos termos.
+                            A Plataforma pode modificar estes Termos a qualquer momento. As alterações serão comunicadas através da Plataforma. O uso continuado da Plataforma após as alterações constitui aceitação dos novos termos.
                         </Section>
 
                         <Section title="12. Limitação de Responsabilidade">
-                            <Bullet>A Platforma não se responsabiliza por transações realizadas entre usuários</Bullet>
-                            <Bullet>A Platforma não garante a qualidade dos produtos e serviços oferecidos pelos usuários</Bullet>
-                            <Bullet>A Platforma não se responsabiliza por danos indiretos, incidentais ou consequentes decorrentes do uso da Platforma</Bullet>
-                            <Bullet>A Platforma atua como intermediário e não como parte nas transações entre usuários</Bullet>
+                            <Bullet>A Plataforma não se responsabiliza por transações realizadas entre usuários</Bullet>
+                            <Bullet>A Plataforma não garante a qualidade dos produtos e serviços oferecidos pelos usuários</Bullet>
+                            <Bullet>A Plataforma não se responsabiliza por danos indiretos, incidentais ou consequentes decorrentes do uso da Plataforma</Bullet>
+                            <Bullet>A Plataforma atua como intermediário e não como parte nas transações entre usuários</Bullet>
                         </Section>
 
                         <Section title="13. Encerramento">
                             <Bullet>Você pode encerrar sua conta a qualquer momento entrando em contato com o suporte</Bullet>
-                            <Bullet>A Platforma pode suspender ou encerrar contas que violem estes Termos</Bullet>
+                            <Bullet>A Plataforma pode suspender ou encerrar contas que violem estes Termos</Bullet>
                             <Bullet>Após o encerramento, seus dados serão tratados conforme nossa Política de Privacidade</Bullet>
                         </Section>
 
                         <Section title="14. Lei Aplicável e Foro">
-                            Estes Termos são regidos pelas leis da República Federativa do Brasil. Para dirimir quaisquer controvérsias decorrentes destes Termos, fica eleito o foro da comarca de São Paulo/SP.
+                            Estes Termos são regidos pelas leis da República Federativa do Brasil. Para dirimir quaisquer controvérsias decorrentes destes Termos, fica eleito o foro da comarca de Fortaleza/CE.
                         </Section>
 
                         <Section title="15. Contato">
-                            Para dúvidas sobre estes Termos de Uso, entre em contato através da administração da Platforma.
+                            Para dúvidas sobre estes Termos de Uso, entre em contato através da administração da Plataforma.
                         </Section>
 
                         <Box mt="24px" pt="20px" borderTop="1px solid" borderColor="border.default">
                             <Text fontSize="xs" color="fg.muted" textAlign="center">
-                                Mercado Pro-família — Plataforma de Empreendedorismo e Educação
+                                Mercado Pró-Familia — Plataforma de Empreendedorismo e Educação
                             </Text>
                         </Box>
                     </Flex>

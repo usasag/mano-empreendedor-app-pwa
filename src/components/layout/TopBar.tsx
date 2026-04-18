@@ -7,7 +7,7 @@ import { ColorModeButton } from "@/components/ui/color-mode";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { LuShoppingCart } from "react-icons/lu";
 import { useSyncExternalStore } from "react";
-import { useCartStore, useCartCount } from "@/features/cart/store";
+import { useCartCount } from "@/features/cart/store";
 import { MobileMenu } from "./MobileMenu";
 
 export function TopBar() {
@@ -53,7 +53,7 @@ export function TopBar() {
                         <Flex align="center" gap="8px">
                             <Image
                                 src="/pro-familia-logo-light.png"
-                                alt="Mercado Pro-família"
+                                alt="Mercado Pró-Familia"
                                 w="32px"
                                 h="32px"
                                 objectFit="contain"
@@ -61,7 +61,7 @@ export function TopBar() {
                             />
                             <Image
                                 src="/pro-familia-logo-dark.png"
-                                alt="Mercado Pro-família"
+                                alt="Mercado Pró-Familia"
                                 w="32px"
                                 h="32px"
                                 objectFit="contain"
@@ -69,7 +69,7 @@ export function TopBar() {
                                 _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="700" color="brand.primary">
-                                Mercado Pro-família
+                                Mercado Pró-Familia
                             </Text>
                         </Flex>
                     </Link>

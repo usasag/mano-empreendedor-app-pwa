@@ -3,7 +3,7 @@
 import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button, Spinner } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuCalendar, LuMapPin, LuSearch } from "react-icons/lu";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { REGIONS, EVENT_CATEGORIES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
@@ -21,6 +21,7 @@ export default function EventsPage() {
     const user = useAuthStore((state) => state.user);
     const {
         fetchEvents,
+        events,
         getFilteredEvents,
         regionFilter,
         categoryFilter,
@@ -29,12 +30,22 @@ export default function EventsPage() {
         setCategoryFilter,
         setSearchFilter,
         registerUserForEvent,
+        fetchUserRegistrations,
+        isUserRegisteredForEvent,
         loadingEvents,
+        loadingRegistrations,
     } = useEventsStore();
+    const [pendingEventId, setPendingEventId] = useState<string | null>(null);
 
     useEffect(() => {
         fetchEvents();
     }, [fetchEvents]);
+
+    useEffect(() => {
+        if (!user?.uid) return;
+        if (!events.length) return;
+        fetchUserRegistrations(user.uid);
+    }, [user?.uid, events.length, fetchUserRegistrations]);
 
     const filteredEvents = getFilteredEvents();
 
@@ -47,7 +58,16 @@ export default function EventsPage() {
             return;
         }
 
+        if (isUserRegisteredForEvent(eventId)) {
+            toaster.info({
+                title: "Você já está inscrito",
+                description: `Sua inscrição em "${eventName}" já está confirmada.`,
+            });
+            return;
+        }
+
         try {
+            setPendingEventId(eventId);
             await registerUserForEvent(user.uid, eventId, eventName);
             toaster.success({
                 title: "Inscrição realizada!",
@@ -58,6 +78,8 @@ export default function EventsPage() {
                 title: "Erro na inscrição",
                 description: "Não foi possível completar sua inscrição. Tente novamente.",
             });
+        } finally {
+            setPendingEventId(null);
         }
     };
 
@@ -187,10 +209,22 @@ export default function EventsPage() {
                                 <Button
                                     w="100%"
                                     colorPalette="blue"
+                                    variant={isUserRegisteredForEvent(event.id) ? "outline" : "solid"}
+                                    disabled={
+                                        isUserRegisteredForEvent(event.id) ||
+                                        (pendingEventId === event.id) ||
+                                        loadingRegistrations
+                                    }
+                                    loading={pendingEventId === event.id}
                                     onClick={() => handleRegister(event.id, event.title)}
                                 >
-                                    Inscrever-se
+                                    {isUserRegisteredForEvent(event.id) ? "Inscrito" : "Inscrever-se"}
                                 </Button>
+                                {isUserRegisteredForEvent(event.id) && (
+                                    <Text mt="8px" fontSize="sm" color="green.600" fontWeight="600">
+                                        Sua inscrição está confirmada.
+                                    </Text>
+                                )}
                             </Box>
                         </MotionBox>
                     ))}

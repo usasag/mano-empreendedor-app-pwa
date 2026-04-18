@@ -25,6 +25,8 @@ import { toaster } from "@/components/ui/toaster";
 import { REGIONS, getNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { isOutsideBrazilRegion } from "@/lib/constants";
 
 const MotionBox = motion.create(Box);
 
@@ -56,6 +58,8 @@ export default function RegisterPage() {
     const [selectedCity, setSelectedCity] = useState("");
     const [loadingStates, setLoadingStates] = useState(true);
     const [loadingCities, setLoadingCities] = useState(false);
+    const [outsideBrazil, setOutsideBrazil] = useState(false);
+    const [outsideBrazilLocation, setOutsideBrazilLocation] = useState("");
 
     useEffect(() => {
         fetchStates()
@@ -95,7 +99,15 @@ export default function RegisterPage() {
     };
 
     const onFinalSubmit = async () => {
-        if (!step1Data || !selectedRegion || !selectedState || !selectedCity) return;
+        if (!step1Data || !selectedRegion) return;
+        if (outsideBrazil && !outsideBrazilLocation.trim()) {
+            toaster.error({ title: "Informe onde você mora (cidade, estado, país)." });
+            return;
+        }
+        if (!outsideBrazil && (!selectedState || !selectedCity)) {
+            toaster.error({ title: "Selecione estado e cidade." });
+            return;
+        }
 
         const data: SignUpData = {
             email: step1Data.email,
@@ -104,9 +116,11 @@ export default function RegisterPage() {
             phone: step1Data.phone,
             region: selectedRegion,
             nucleo_local: nucleo,
-            state: selectedState.sigla,
-            stateName: selectedState.nome,
-            city: selectedCity,
+            state: outsideBrazil ? "" : (selectedState?.sigla || ""),
+            stateName: outsideBrazil ? "" : (selectedState?.nome || ""),
+            city: outsideBrazil ? "" : selectedCity,
+            outsideBrazil,
+            outsideBrazilLocation: outsideBrazil ? outsideBrazilLocation.trim() : "",
             interests: selectedInterests,
         };
 
@@ -410,7 +424,18 @@ export default function RegisterPage() {
                                 <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={loadingStates}>
                                 <NativeSelectField
                                     value={selectedRegion}
-                                    onChange={(e) => { setSelectedRegion(e.currentTarget.value as UDVRegion); setNucleo(""); }}
+                                    onChange={(e) => {
+                                        const nextRegion = e.currentTarget.value as UDVRegion;
+                                        const autoOutside = isOutsideBrazilRegion(nextRegion);
+                                        setSelectedRegion(nextRegion);
+                                        setNucleo("");
+                                        if (autoOutside) {
+                                            setOutsideBrazil(true);
+                                            setSelectedState(null);
+                                            setSelectedCity("");
+                                            setCities([]);
+                                        }
+                                    }}
                                     fontSize="sm"
                                     bg="transparent"
                                     border="none"
@@ -455,8 +480,56 @@ export default function RegisterPage() {
                             </Flex>
                         </Box>
 
-                        {/* State Dropdown */}
+                        {/* Outside Brazil toggle + State/Location */}
                         <Box mb="14px">
+                            <Checkbox
+                                checked={outsideBrazil}
+                                onCheckedChange={(e) => {
+                                    const checked = Boolean(e.checked);
+                                    setOutsideBrazil(checked);
+                                    if (checked) {
+                                        setSelectedState(null);
+                                        setSelectedCity("");
+                                        setCities([]);
+                                    } else {
+                                        setOutsideBrazilLocation("");
+                                    }
+                                }}
+                                mb="10px"
+                            >
+                                Não moro no Brasil
+                            </Checkbox>
+
+                            {outsideBrazil ? (
+                                <>
+                                    <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
+                                        Onde você mora?
+                                    </Text>
+                                    <Flex
+                                        align="center"
+                                        bg="bg.panel"
+                                        borderRadius="14px"
+                                        border="1.5px solid"
+                                        borderColor={outsideBrazilLocation ? "brand.secondary" : "border.default"}
+                                        px="14px"
+                                    >
+                                        <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
+                                        <Input
+                                            value={outsideBrazilLocation}
+                                            onChange={(e) => setOutsideBrazilLocation(e.target.value)}
+                                            placeholder="Onde você mora? (cidade, estado, país)"
+                                            border="none"
+                                            bg="transparent"
+                                            py="13px"
+                                            px="0"
+                                            _focus={{ outline: "none", boxShadow: "none" }}
+                                            _placeholder={{ color: "fg.muted" }}
+                                            color="fg.default"
+                                        />
+                                    </Flex>
+                                </>
+                            ) : (
+                                <>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
                                 Estado
                             </Text>
@@ -490,9 +563,12 @@ export default function RegisterPage() {
                                 </NativeSelectField>
                                 </NativeSelectRoot>
                             </Flex>
+                                </>
+                            )}
                         </Box>
 
                         {/* City Dropdown */}
+                        {!outsideBrazil && (
                         <Box mb="14px">
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
                                 Cidade
@@ -524,6 +600,7 @@ export default function RegisterPage() {
                                 </NativeSelectRoot>
                             </Flex>
                         </Box>
+                        )}
 
                         {/* Interest Chips */}
                         <Box mb="20px">
@@ -580,10 +657,10 @@ export default function RegisterPage() {
                                 py="15px"
                                 borderRadius="14px"
                                 fontWeight="700"
-                                opacity={!selectedRegion || !selectedState || !selectedCity ? 0.6 : 1}
+                                opacity={!selectedRegion || (!outsideBrazil && (!selectedState || !selectedCity)) || (outsideBrazil && !outsideBrazilLocation.trim()) ? 0.6 : 1}
                                 _hover={{ opacity: 0.9 }}
                                 loading={loading}
-                                disabled={!selectedRegion || !selectedState || !selectedCity || loading}
+                                disabled={!selectedRegion || (!outsideBrazil && (!selectedState || !selectedCity)) || (outsideBrazil && !outsideBrazilLocation.trim()) || loading}
                             >
                                 {!loading && "Criar Conta"}
                             </Button>

@@ -63,7 +63,7 @@ export default function MarketplacePage() {
     }, [searchInput, regionFilter, categoryFilter, fetchMarketData, setSearchFilter]);
 
     return (
-        <Box as="main" aria-label="Mercado Pro-família">
+        <Box as="main" aria-label="Mercado Pró-Familia">
             {/* Header */}
             <MotionBox
                 initial={{ opacity: 0 }}
@@ -80,7 +80,7 @@ export default function MarketplacePage() {
                     <Flex align="center" gap="12px">
                         <Image
                             src="https://placehold.co/80x80/2563EB/white?text=MLPA"
-                            alt="Mercado Pro-família"
+                            alt="Mercado Pró-Familia"
                             w="48px"
                             h="48px"
                             borderRadius="12px"
@@ -88,7 +88,7 @@ export default function MarketplacePage() {
                         />
                         <Box>
                             <Text as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900">
-                                Mercado Pro-família
+                                Mercado Pró-Familia
                             </Text>
                             <Text fontSize="sm" opacity={0.85}>
                                 Explore produtos e lojas da comunidade

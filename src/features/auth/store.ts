@@ -49,6 +49,8 @@ export interface SignUpData {
     state?: string;
     stateName?: string;
     city?: string;
+    outsideBrazil?: boolean;
+    outsideBrazilLocation?: string;
     interests: UserInterest[];
 }
 
@@ -60,6 +62,8 @@ export interface CompleteProfileData {
     state?: string;
     stateName?: string;
     city?: string;
+    outsideBrazil?: boolean;
+    outsideBrazilLocation?: string;
     interests: UserInterest[];
 }
 
@@ -109,6 +113,8 @@ async function createUserProfile(
         state: data.state || "",
         stateName: data.stateName || "",
         city: data.city || "",
+        outsideBrazil: data.outsideBrazil || false,
+        outsideBrazilLocation: data.outsideBrazilLocation || "",
         interests: data.interests || [],
         badges: [],
         profileComplete: data.profileComplete ?? false,
@@ -196,6 +202,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 state: data.state,
                 stateName: data.stateName,
                 city: data.city,
+                outsideBrazil: data.outsideBrazil,
+                outsideBrazilLocation: data.outsideBrazilLocation,
                 interests: data.interests,
                 profileComplete: true,
                 authProvider: "email",
@@ -270,6 +278,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 state: data.state,
                 stateName: data.stateName,
                 city: data.city,
+                outsideBrazil: data.outsideBrazil,
+                outsideBrazilLocation: data.outsideBrazilLocation,
                 interests: data.interests,
                 profileComplete: true,
                 updatedAt: serverTimestamp(),

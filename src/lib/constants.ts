@@ -1,6 +1,7 @@
 import { UDVRegion, UserInterest } from "@/types";
 
 export const REGIONS: UDVRegion[] = [
+    "Global",
     "1ª Região",
     "2ª Região",
     "3ª Região",
@@ -22,11 +23,21 @@ export const REGIONS: UDVRegion[] = [
     "19ª Região"
 ];
 
+export const OUTSIDE_BRAZIL_REGIONS: UDVRegion[] = ["18ª Região", "19ª Região"];
+
+export function isOutsideBrazilRegion(region: UDVRegion | ""): boolean {
+    if (!region) return false;
+    return OUTSIDE_BRAZIL_REGIONS.includes(region as UDVRegion);
+}
+
 /**
  * Núcleos organizados por região.
  * TODO: Preencher os núcleos de cada região conforme informação disponível.
  */
 export const NUCLEOS_POR_REGIAO: Record<UDVRegion, string[]> = {
+    "Global": [
+        "Casa da Uniao"
+    ],
     "1ª Região": [
         "Núcleo Estrela do Norte",
     ],
@@ -96,8 +107,10 @@ export const NUCLEOS_POR_REGIAO: Record<UDVRegion, string[]> = {
     ],
     "18ª Região": [
         "Núcleo Luz Boa",
+        "DAV South Florida"
     ],
     "19ª Região": [],
+    "Outros": []
 };
 
 /** Lista plana de todos os núcleos (backward compat) */

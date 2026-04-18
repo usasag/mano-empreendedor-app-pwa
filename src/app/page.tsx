@@ -19,9 +19,9 @@ import Link from "next/link";
 import { REGIONS } from "@/lib/constants";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/features/auth/store";
-import { listStores, listAllProducts, getApprovedStoreCount, getApprovedProductCount } from "@/features/marketplace/services";
+import { listStores, getApprovedStoreCount, getApprovedProductCount } from "@/features/marketplace/services";
 import { listCourses, getApprovedCourseCount } from "@/features/learn/services";
-import { Store, Product } from "@/types/store";
+import { Store } from "@/types/store";
 import { Course } from "@/types/course";
 import { createLogger } from "@/lib/logger";
 import { LandingPage } from "@/components/LandingPage";
@@ -38,7 +38,7 @@ const fadeInUp = {
 
 const quickActions = [
   {
-    label: "Mercado Pro-família",
+    label: "Mercado Pró-Familia",
     desc: "Explore lojas e produtos da sua região",
     icon: LuStore,
     href: "/marketplace",
@@ -85,7 +85,7 @@ export default function HomePage() {
   const { user, profile, initialized } = useAuthStore();
   const [stores, setStores] = useState<Store[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+
   const [globalStats, setGlobalStats] = useState({ stores: 0, courses: 0, products: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -93,20 +93,15 @@ export default function HomePage() {
     if (!user) return;
     const loadData = async () => {
       try {
-        const [storesData, coursesData, productsData] = await Promise.all([
+        const [storesData, coursesData] = await Promise.all([
           listStores(
             profile?.region ? { region: profile.region } : undefined,
             6
           ),
           listCourses(),
-          listAllProducts(
-            profile?.region ? { region: profile.region } : undefined,
-            8
-          ),
         ]);
         setStores(storesData);
         setCourses(coursesData.slice(0, 4));
-        setProducts(productsData);
 
         const [storeCount, courseCount, productCount] = await Promise.all([
           getApprovedStoreCount(),
@@ -194,7 +189,7 @@ export default function HomePage() {
             lineHeight="1.1"
             mb="12px"
           >
-            Mercado Pro-família
+            Mercado Pró-Familia
           </Text>
           <Text
             fontSize={{ base: "md", md: "lg" }}
@@ -204,7 +199,7 @@ export default function HomePage() {
             lineHeight="1.5"
           >
             {profile?.region
-              ? `Conectando empreendedores da região ${profile.region}.`
+              ? `Conectando empreendedores da ${profile.region}.`
               : "Conectando empreendedores e educadores da nossa comunidade em todo o Brasil."}
           </Text>
         </MotionBox>

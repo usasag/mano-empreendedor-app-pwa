@@ -29,7 +29,7 @@ const fadeInUp = {
 const features = [
     {
         icon: LuStore,
-        title: "Mercado Pro-família",
+        title: "Mercado Pró-Familia",
         description: "Venda seus produtos e serviços para a comunidade da sua região. Apoie empreendedores locais.",
     },
     {
@@ -129,14 +129,14 @@ export function LandingPage() {
                             >
                                 <Image
                                     src="/pro-familia-logo-light.png"
-                                    alt="Mercado Pro-família"
+                                    alt="Mercado Pró-Familia"
                                     h="48px"
                                     objectFit="contain"
                                     _dark={{ display: "none" }}
                                 />
                                 <Image
                                     src="/pro-familia-logo-dark.png"
-                                    alt="Mercado Pro-família"
+                                    alt="Mercado Pró-Familia"
                                     h="48px"
                                     objectFit="contain"
                                     display="none"
@@ -150,7 +150,7 @@ export function LandingPage() {
                                 lineHeight="1.1"
                                 mb="16px"
                             >
-                                Mercado Pro-família
+                                Mercado Pró-Familia
                             </Text>
                             <Text
                                 fontSize={{ base: "lg", md: "xl" }}
@@ -357,7 +357,7 @@ export function LandingPage() {
                                 Feito pela comunidade, para a comunidade
                             </Text>
                             <Text fontSize="md" color="fg.muted" mb="24px" lineHeight="1.6">
-                                O Mercado Pro-família nasceu do desejo de fortalecer os laços entre membros da nossa
+                                O Mercado Pró-Familia nasceu do desejo de fortalecer os laços entre membros da nossa
                                 comunidade, criando oportunidades de crescimento econômico e pessoal para todos.
                             </Text>
 
@@ -472,25 +472,25 @@ export function LandingPage() {
                         <Flex align="center" gap="12px">
                             <Image
                                 src="/pro-familia-logo-light.png"
-                                alt="Mercado Pro-família"
+                                alt="Mercado Pró-Familia"
                                 h="32px"
                                 objectFit="contain"
                                 _dark={{ display: "none" }}
                             />
                             <Image
                                 src="/pro-familia-logo-dark.png"
-                                alt="Mercado Pro-família"
+                                alt="Mercado Pró-Familia"
                                 h="32px"
                                 objectFit="contain"
                                 display="none"
                                 _dark={{ display: "block" }}
                             />
                             <Text fontWeight="700" color="fg.default">
-                                Mercado Pro-família
+                                Mercado Pró-Familia
                             </Text>
                         </Flex>
                         <Text fontSize="sm" color="fg.muted">
-                            © {new Date().getFullYear()} Mercado Pro-família. Todos os direitos reservados.
+                            © {new Date().getFullYear()} Mercado Pró-Familia. Todos os direitos reservados.
                         </Text>
                     </Flex>
                 </Box>

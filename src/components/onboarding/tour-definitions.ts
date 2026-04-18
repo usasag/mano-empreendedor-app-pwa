@@ -8,7 +8,7 @@ export const vendorTourSteps: TourStep[] = [
     {
         target: '[data-tour="sidebar-my-store"]',
         title: "Sua loja começa aqui!",
-        body: "Clique em \"Minhas Lojas\" para começar a montar sua loja no Mercado Pro-família. É aqui que você vai gerenciar tudo.",
+        body: "Clique em \"Minhas Lojas\" para começar a montar sua loja no Mercado Pró-Familia. É aqui que você vai gerenciar tudo.",
         position: "right",
         route: "/my-store",
     },

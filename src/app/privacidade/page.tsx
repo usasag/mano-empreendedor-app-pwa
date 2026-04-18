@@ -59,11 +59,11 @@ export default function PrivacidadePage() {
                 <Box bg="bg.surface" borderRadius="20px" p="24px" boxShadow="card">
                     <Flex direction="column" gap="20px">
                         <Section title="1. Introdução">
-                            O Mercado Pro-família (&quot;nós&quot;, &quot;nosso&quot; ou &quot;Plataforma&quot;) está comprometido em proteger sua privacidade. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos suas informações pessoais quando você utiliza nossa Plataforma, em conformidade com a Lei Geral de Proteção de Dados (LG
+                            O Mercado Pró-Familia (&quot;nós&quot;, &quot;nosso&quot; ou &quot;Plataforma&quot;) está comprometido em proteger sua privacidade. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos suas informações pessoais quando você utiliza nossa Plataforma, em conformidade com a Lei Geral de Proteção de Dados (LG
                         </Section>
 
                         <Section title="2. Controlador de Dados">
-                            A Plataforma Mercado Pro-família atua como controladora de dados pessoais para os fins da LGPD. Para questões relacionadas ao tratamento de dados pessoais, você pode entrar em contato através da administração da Plataforma.
+                            A Plataforma Mercado Pró-Familia atua como controladora de dados pessoais para os fins da LGPD. Para questões relacionadas ao tratamento de dados pessoais, você pode entrar em contato através da administração da Plataforma.
                         </Section>
 
                         <Section title="3. Dados Coletados">
@@ -72,7 +72,7 @@ export default function PrivacidadePage() {
                             <Bullet>Nome completo (displayName)</Bullet>
                             <Bullet>Endereço de e-mail</Bullet>
                             <Bullet>Número de telefone</Bullet>
-                            <Bullet>Região UDV (1ª a 18ª Região)</Bullet>
+                            <Bullet>Região UDV (1ª a 19ª Região)</Bullet>
                             <Bullet>Núcleo local (opcional)</Bullet>
                             <Bullet>Estado e cidade</Bullet>
                             <Bullet>Interesses (comprador, vendedor, instrutor)</Bullet>
@@ -91,27 +91,27 @@ export default function PrivacidadePage() {
                             <SubTitle>Dados de Uso:</SubTitle>
                             <Bullet>Data e hora de criação da conta</Bullet>
                             <Bullet>Última atualização do perfil</Bullet>
-                            <Bullet>Atividades na Platforma (compras, cursos, interações)</Bullet>
+                            <Bullet>Atividades na Plataforma (compras, cursos, interações)</Bullet>
                         </Section>
 
                         <Section title="4. Finalidades do Tratamento">
                             Seus dados pessoais são tratados para as seguintes finalidades:
                             <Bullet>Criar e gerenciar sua conta de usuário</Bullet>
-                            <Bullet>Permitir acesso às funcionalidades da Platforma</Bullet>
-                            <Bullet>Personalizar sua experiência na Platforma</Bullet>
+                            <Bullet>Permitir acesso às funcionalidades da Plataforma</Bullet>
+                            <Bullet>Personalizar sua experiência na Plataforma</Bullet>
                             <Bullet>Facilitar conexões entre compradores e vendedores da comunidade</Bullet>
                             <Bullet>Gerenciar cursos e inscrições</Bullet>
                             <Bullet>Processar solicitações de mentoria</Bullet>
-                            <Bullet>Enviar comunicações relevantes sobre a Platforma</Bullet>
-                            <Bullet>Garantir a segurança da Platforma e dos usuários</Bullet>
+                            <Bullet>Enviar comunicações relevantes sobre a Plataforma</Bullet>
+                            <Bullet>Garantir a segurança da Plataforma e dos usuários</Bullet>
                             <Bullet>Cumprir obrigações legais</Bullet>
                         </Section>
 
                         <Section title="5. Base Legal para Tratamento">
                             O tratamento de seus dados pessoais é realizado com base nas seguintes hipóteses legais:
-                            <Bullet><strong>Execução de contrato:</strong> Dados necessários para prestação dos serviços da Platforma</Bullet>
+                            <Bullet><strong>Execução de contrato:</strong> Dados necessários para prestação dos serviços da Plataforma</Bullet>
                             <Bullet><strong>Consentimento:</strong> Dados opcionais compartilhados voluntariamente</Bullet>
-                            <Bullet><strong>Legítimo interesse:</strong> Melhoria dos serviços e segurança da Platforma</Bullet>
+                            <Bullet><strong>Legítimo interesse:</strong> Melhoria dos serviços e segurança da Plataforma</Bullet>
                             <Bullet><strong>Obrigação legal:</strong> Cumprimento de requisitos regulatórios</Bullet>
                         </Section>
 
@@ -161,26 +161,26 @@ export default function PrivacidadePage() {
                         </Section>
 
                         <Section title="11. Como Exercer Seus Direitos">
-                            Para exercer seus direitos, entre em contato com a administração da Platforma. Responderemos às solicitações em até 15 dias, conforme previsto na LGPD.
+                            Para exercer seus direitos, entre em contato com a administração da Plataforma. Responderemos às solicitações em até 15 dias, conforme previsto na LGPD.
                         </Section>
 
                         <Section title="12. Cookies e Tecnologias Similares">
-                            <Bullet>A Platforma utiliza cookies essenciais para funcionamento</Bullet>
+                            <Bullet>A Plataforma utiliza cookies essenciais para funcionamento</Bullet>
                             <Bullet>Utilizamos Firebase Authentication para gerenciamento de sessão</Bullet>
                             <Bullet>Não utilizamos cookies de terceiros para rastreamento</Bullet>
                             <Bullet>Você pode gerenciar cookies através das configurações do seu navegador</Bullet>
                         </Section>
 
                         <Section title="13. Dados de Menores">
-                            A Platforma é destinada a maiores de 18 anos. Não coletamos intencionalmente dados de menores. Se tomarmos conhecimento de que coletamos dados de menor sem consentimento parental, tomaremos medidas para remover esses dados.
+                            A Plataforma é destinada a maiores de 18 anos. Não coletamos intencionalmente dados de menores. Se tomarmos conhecimento de que coletamos dados de menor sem consentimento parental, tomaremos medidas para remover esses dados.
                         </Section>
 
                         <Section title="14. Alterações nesta Política">
-                            Podemos atualizar esta Política de Privacidade periodicamente. Notificaremos sobre alterações significativas através da Platforma. Recomendamos que você revise esta política regularmente.
+                            Podemos atualizar esta Política de Privacidade periodicamente. Notificaremos sobre alterações significativas através da Plataforma. Recomendamos que você revise esta política regularmente.
                         </Section>
 
                         <Section title="15. Contato">
-                            Para questões sobre esta Política de Privacidade ou para exercer seus direitos, entre em contato com a administração da Platforma.
+                            Para questões sobre esta Política de Privacidade ou para exercer seus direitos, entre em contato com a administração da Plataforma.
                         </Section>
 
                         <Section title="16. Autoridade Nacional de Proteção de Dados">
@@ -189,7 +189,7 @@ export default function PrivacidadePage() {
 
                         <Box mt="24px" pt="20px" borderTop="1px solid" borderColor="border.default">
                             <Text fontSize="xs" color="fg.muted" textAlign="center">
-                                Mercado Pro-família — Plataforma de Empreendedorismo e Educação<br />
+                                Mercado Pró-Familia — Plataforma de Empreendedorismo e Educação<br />
                                 Em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018)
                             </Text>
                         </Box>

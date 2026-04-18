@@ -32,6 +32,10 @@ export default function CourseDetailsPage() {
     const enrollment = activeCourse ? userEnrollments.find((e) => e.courseId === activeCourse.id) : undefined;
     const enrollmentStatus = enrollment?.status || null;
     const isEnrolled = enrollmentStatus === "approved";
+    const isOwnCourse = Boolean(user?.uid && activeCourse && (
+        activeCourse.instructorId === user.uid || activeCourse.owner?.uid === user.uid
+    ));
+    const hasModules = (activeCourse?.modules?.length || 0) > 0;
 
     useEffect(() => {
         if (courseId) {
@@ -48,6 +52,16 @@ export default function CourseDetailsPage() {
     const handleEnroll = async () => {
         if (!user) {
             router.push(`/login?redirect=/learn/${courseId}`);
+            return;
+        }
+
+        if (isOwnCourse) {
+            toaster.error({ title: "Você não pode se matricular no seu próprio curso." });
+            return;
+        }
+
+        if (!hasModules) {
+            toaster.error({ title: "Este curso ainda não está disponível para matrícula." });
             return;
         }
 
@@ -198,8 +212,13 @@ export default function CourseDetailsPage() {
                                         px={6}
                                         py={3}
                                         minH="44px"
+                                        disabled={isOwnCourse || !hasModules}
                                     >
-                                        Matricular-se (Grátis)
+                                        {isOwnCourse
+                                            ? "Esse curso é seu"
+                                            : !hasModules
+                                                ? "Curso em preparação"
+                                                : "Matricular-se (Grátis)"}
                                     </Button>
                                 ) : (
                                     <>
@@ -211,6 +230,7 @@ export default function CourseDetailsPage() {
                                             px={6}
                                             py={3}
                                             minH="44px"
+                                            disabled={isOwnCourse || !hasModules}
                                         >
                                             <Icon as={LuShoppingCart} mr={2} /> Adicionar ao carrinho
                                         </Button>
@@ -224,12 +244,24 @@ export default function CourseDetailsPage() {
                                             px={6}
                                             py={3}
                                             minH="44px"
+                                            disabled={isOwnCourse || !hasModules}
                                         >
                                             <Icon as={LuMessageCircle} mr={2} /> Contatar via WhatsApp
                                         </Button>
                                     </>
                                 )}
                             </Flex>
+
+                            {isOwnCourse && (
+                                <Text fontSize="sm" color="yellow.200" mt={3}>
+                                    Você é o responsável por este curso. Matrícula e compra própria não são permitidas.
+                                </Text>
+                            )}
+                            {!hasModules && (
+                                <Text fontSize="sm" color="yellow.200" mt={3}>
+                                    Este curso ainda não possui módulos publicados e não pode ser adquirido no momento.
+                                </Text>
+                            )}
 
                             {!activeCourse.isFree && (
                                 <Text fontSize="sm" color="whiteAlpha.800" mt={4}>

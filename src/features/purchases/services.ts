@@ -29,6 +29,10 @@ export async function createPurchase(data: {
     paymentMethod: PaymentMethod;
     expectedDeliveryDate?: Date;
 }): Promise<string> {
+    if (data.buyerId === data.sellerId) {
+        throw new Error("Você não pode comprar da sua própria loja.");
+    }
+
     const purchaseData = {
         buyerId: data.buyerId,
         sellerId: data.sellerId,

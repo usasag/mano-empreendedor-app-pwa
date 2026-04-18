@@ -24,6 +24,69 @@ const LEVEL_OPTIONS = [
     { value: "Avançado", label: "Avançado" },
 ];
 
+type LearnTrack = "empregabilidade" | "empreendedorismo";
+
+const TRACK_LABELS: Record<LearnTrack, string> = {
+    empregabilidade: "Empregabilidade e Profissionalização",
+    empreendedorismo: "Empreendedorismo e Inovação",
+};
+
+const TRACK_KEYWORDS: Record<LearnTrack, string[]> = {
+    empregabilidade: [
+        "empregabilidade",
+        "profissionalizacao",
+        "profissionalização",
+        "carreira",
+        "curriculo",
+        "curriculo",
+        "entrevista",
+        "trabalho",
+        "profissional",
+        "habilidades",
+        "formacao",
+        "formacao",
+        "capacitacao",
+        "capacitacao",
+    ],
+    empreendedorismo: [
+        "empreendedorismo",
+        "inovacao",
+        "inovação",
+        "marketing",
+        "vendas",
+        "gestao",
+        "gestão",
+        "financas",
+        "finanças",
+        "negocios",
+        "negócios",
+        "startup",
+        "negocio",
+    ],
+};
+
+function normalizeText(input: string): string {
+    return input
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+}
+
+function courseMatchesTrack(course: Course, track: LearnTrack): boolean {
+    const source = [
+        course.title,
+        course.description || "",
+        ...(course.categories || []),
+        ...(course.tags || []),
+    ]
+        .join(" ")
+        .trim();
+
+    const text = normalizeText(source);
+    const keywords = TRACK_KEYWORDS[track];
+    return keywords.some((keyword) => text.includes(normalizeText(keyword)));
+}
+
 export default function LearnPage() {
     const { user } = useAuthStore();
     const {
@@ -38,6 +101,7 @@ export default function LearnPage() {
     const [searchInput, setSearchInput] = useState("");
     const [categoryFilter, setCategoryFilter] = useState("");
     const [levelFilter, setLevelFilter] = useState("");
+    const [trackTab, setTrackTab] = useState<LearnTrack>("empreendedorismo");
 
     useEffect(() => {
         fetchCourses();
@@ -81,8 +145,11 @@ export default function LearnPage() {
             result = result.filter(c => c.level === levelFilter as CourseLevel);
         }
 
+        // Track tab filter
+        result = result.filter((course) => courseMatchesTrack(course, trackTab));
+
         return result;
-    }, [courses, searchInput, categoryFilter, levelFilter]);
+    }, [courses, searchInput, categoryFilter, levelFilter, trackTab]);
 
     // Same filters applied to "my courses"
     const filteredMyCourses = useMemo(() => {
@@ -108,8 +175,10 @@ export default function LearnPage() {
             result = result.filter(({ course }) => course.level === levelFilter as CourseLevel);
         }
 
+        result = result.filter(({ course }) => courseMatchesTrack(course, trackTab));
+
         return result;
-    }, [myCourses, searchInput, categoryFilter, levelFilter]);
+    }, [myCourses, searchInput, categoryFilter, levelFilter, trackTab]);
 
     const hasActiveFilters = searchInput.trim() || categoryFilter || levelFilter;
 
@@ -214,6 +283,55 @@ export default function LearnPage() {
                 </Box>
 
                 {/* Tabs (only if logged in) */}
+                <Flex
+                    bg="bg.surface"
+                    p={1}
+                    borderRadius="xl"
+                    boxShadow="sm"
+                    mb={4}
+                    w={{ base: "100%", md: "fit-content" }}
+                    maxW="100%"
+                    overflowX={{ base: "visible", md: "auto" }}
+                    gap={1}
+                    justifyContent={{ base: "stretch", md: "center" }}
+                    direction={{ base: "column", md: "row" }}
+                    mx="auto"
+                >
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setTrackTab("empreendedorismo")}
+                        bg={trackTab === "empreendedorismo" ? "brand.secondary/10" : "transparent"}
+                        color={trackTab === "empreendedorismo" ? "brand.secondary" : "fg.muted"}
+                        fontWeight={trackTab === "empreendedorismo" ? "bold" : "medium"}
+                        px={4}
+                        borderRadius="lg"
+                        whiteSpace="nowrap"
+                        minW={{ base: "100%", md: "fit-content" }}
+                        w={{ base: "100%", md: "auto" }}
+                        _hover={{ bg: "brand.secondary/3", color: "brand.secondary" }}
+                        mx={{ base: 0, md: 2 }}
+                    >
+                        Empreendedorismo e Inovação
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setTrackTab("empregabilidade")}
+                        bg={trackTab === "empregabilidade" ? "brand.secondary/10" : "transparent"}
+                        color={trackTab === "empregabilidade" ? "brand.secondary" : "fg.muted"}
+                        fontWeight={trackTab === "empregabilidade" ? "bold" : "medium"}
+                        px={4}
+                        borderRadius="lg"
+                        whiteSpace="nowrap"
+                        minW={{ base: "100%", md: "fit-content" }}
+                        w={{ base: "100%", md: "auto" }}
+                        _hover={{ bg: "brand.secondary/3", color: "brand.secondary" }}
+                    >
+                        Empregabilidade e Profissionalização
+                    </Button>
+                </Flex>
+
                 {user && (
                     <Flex bg="bg.surface" p={1} borderRadius="xl" boxShadow="sm" mb={6} width="fit-content" mx="auto">
                         <Button
@@ -266,7 +384,9 @@ export default function LearnPage() {
                                 {!hasActiveFilters && (
                                     <Flex align="center" gap={2} mb={4}>
                                         <Icon as={LuBookOpen} color="brand.secondary" />
-                                        <Text fontWeight="bold" fontSize="lg" color="fg.default">Cursos Disponíveis ({filteredCourses.length})</Text>
+                                        <Text fontWeight="bold" fontSize="lg" color="fg.default">
+                                            {TRACK_LABELS[trackTab]} ({filteredCourses.length})
+                                        </Text>
                                     </Flex>
                                 )}
                                 {filteredCourses.length === 0 ? (

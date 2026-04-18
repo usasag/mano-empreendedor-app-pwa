@@ -97,10 +97,10 @@ export function InstallPrompt() {
                         <Icon as={LuDownload} boxSize="28px" />
                         <Box flex="1">
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Mercado Pro-família
+                                Instalar Mercado Pró-Família
                             </Text>
                             <Text fontSize="xs" opacity={0.85}>
-                                Acesse mais rapido direto da sua tela inicial
+                                Acesse mais rápido direto da sua tela inicial
                             </Text>
                         </Box>
                         <Flex gap="4px" align="center">
@@ -161,7 +161,7 @@ export function InstallPrompt() {
                         <Flex align="center" gap="8px">
                             <Icon as={LuDownload} boxSize="24px" />
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Mercado Pro-família
+                                Instalar Mercado Pró-Família
                             </Text>
                         </Flex>
                         <Box
@@ -184,7 +184,7 @@ export function InstallPrompt() {
                                 1
                             </Text>
                             <Flex align="center" gap="4px">
-                                <Text>Toque no botao</Text>
+                                <Text>Toque no botão</Text>
                                 <Icon as={LuShare} boxSize="16px" />
                                 <Text fontWeight="600">Compartilhar</Text>
                             </Flex>
@@ -194,7 +194,7 @@ export function InstallPrompt() {
                                 2
                             </Text>
                             <Text>
-                                Role e toque em <Text as="span" fontWeight="600">&quot;Adicionar a Tela de Inicio&quot;</Text>
+                                Role e toque em <Text as="span" fontWeight="600">&quot;Adicionar a Tela de Início&quot;</Text>
                             </Text>
                         </Flex>
                         <Flex align="center" gap="8px">

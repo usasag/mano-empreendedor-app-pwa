@@ -105,9 +105,9 @@ export const RequestMentorshipModal = ({
 
     return (
         <DialogRoot open={isOpen} onOpenChange={(e) => !e.open && onClose()}>
-            <DialogContent maxW="lg">
+            <DialogContent maxW="lg" borderRadius="18px" p="5">
                 <DialogHeader>
-                    <DialogTitle>Solicitar Mentoria com {mentor.displayName}</DialogTitle>
+                    <DialogTitle fontSize="lg" mb="4">Solicitar Mentoria com {mentor.displayName}</DialogTitle>
                 </DialogHeader>
                 <DialogBody pb="4">
                     {/* Mentor Rating */}
@@ -127,7 +127,7 @@ export const RequestMentorshipModal = ({
                         </Flex>
                     ) : (
                         <Text fontSize="sm" color="fg.muted" mb="4">
-                            Este mentor ainda não possui avaliações.
+                            Este mentor é novo na plataforma.
                         </Text>
                     )}
 
@@ -145,6 +145,10 @@ export const RequestMentorshipModal = ({
                                 <Textarea
                                     {...register("message")}
                                     placeholder="Olá, gostaria de ajuda com..."
+                                    p="3"
+                                    border="1px solid"
+                                    borderColor="fg.subtle"
+                                    borderRadius="lg"
                                     rows={4}
                                 />
                             </Field>
@@ -157,6 +161,10 @@ export const RequestMentorshipModal = ({
                             >
                                 <Input
                                     {...register("contactInfo")}
+                                    border="1px solid"
+                                    borderColor="fg.subtle"
+                                    borderRadius="lg"
+                                    p="3"
                                     placeholder="(11) 99999-9999 ou email@exemplo.com"
                                 />
                             </Field>
@@ -165,13 +173,22 @@ export const RequestMentorshipModal = ({
                 </DialogBody>
                 <DialogFooter>
                     <DialogActionTrigger asChild>
-                        <Button variant="outline" onClick={onClose}>Cancelar</Button>
+                        <Button
+                            variant="outline"
+                            onClick={onClose}
+                            p="3"
+                            borderRadius="lg"
+                        >
+                            Cancelar
+                        </Button>
                     </DialogActionTrigger>
                     <Button
                         type="submit"
                         form="request-mentorship-form"
                         loading={isSubmitting}
                         colorPalette="blue"
+                        p="3"
+                        borderRadius="lg"
                     >
                         Enviar Solicitação
                     </Button>

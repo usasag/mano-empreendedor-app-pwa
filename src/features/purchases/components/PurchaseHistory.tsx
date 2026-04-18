@@ -15,7 +15,6 @@ import { motion } from "framer-motion";
 import { LuShoppingBag, LuCalendar, LuArrowDownLeft, LuArrowUpLeft, LuReceipt, LuPackage, LuStore } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { usePurchasesStore } from "../store";
-import type { Purchase } from "../services";
 import { PAYMENT_METHOD_LABELS } from "../services";
 
 const MotionBox = motion.create(Box);
@@ -29,7 +28,6 @@ export function PurchaseHistory() {
     const [activeTab, setActiveTab] = useState<Tab>("purchases");
 
     const isSeller = profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor");
-    const isBuyer = profile?.interests?.includes("comprador") || true; // Everyone can be a buyer
 
     useEffect(() => {
         if (user) {
@@ -43,7 +41,8 @@ export function PurchaseHistory() {
     // Default to sales tab if user is only a seller
     useEffect(() => {
         if (isSeller && !profile?.interests?.includes("comprador")) {
-            setActiveTab("sales");
+            const timeout = setTimeout(() => setActiveTab("sales"), 0);
+            return () => clearTimeout(timeout);
         }
     }, [isSeller, profile]);
 
@@ -107,7 +106,7 @@ export function PurchaseHistory() {
                             : "Você ainda não realizou nenhuma venda registrada."}
                     </Text>
                     <Text color="fg.muted" fontSize="xs" mt="2">
-                        Quando você compra de um vendedor pelo Mercado Pro-família, a transação aparece aqui!
+                        Quando você compra de um vendedor pelo Mercado Pró-Familia, a transação aparece aqui!
                     </Text>
                 </Box>
             ) : (

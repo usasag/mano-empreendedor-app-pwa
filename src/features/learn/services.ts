@@ -34,17 +34,19 @@ export const listCourses = async (): Promise<Course[]> => {
         orderBy("createdAt", "desc")
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
+    const courses = querySnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
     })) as Course[];
+
+    return courses.filter((course) => (course.modules?.length || 0) > 0);
 };
 
 export const getCourse = async (courseId: string): Promise<Course | null> => {
     const docRef = doc(db, COURSES_COLLECTION, courseId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Course;
+        return { ...docSnap.data(), id: docSnap.id } as Course;
     }
     return null;
 };
@@ -190,6 +192,12 @@ export const getEnrollment = async (userId: string, courseId: string): Promise<E
 export const enrollCourse = async (userId: string, courseId: string): Promise<void> => {
     const course = await getCourse(courseId);
     if (!course) throw new Error("Curso não encontrado");
+    if ((course.modules?.length || 0) === 0) {
+        throw new Error("Este curso ainda não está disponível para matrícula.");
+    }
+    if (course.instructorId === userId || course.owner?.uid === userId) {
+        throw new Error("Você não pode se matricular no seu próprio curso.");
+    }
 
     const enrollmentStatus = course.isFree ? "approved" : "pending_payment";
 

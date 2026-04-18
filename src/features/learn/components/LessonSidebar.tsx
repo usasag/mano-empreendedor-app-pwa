@@ -25,7 +25,7 @@ export function LessonSidebar({ course, enrollment, currentLessonId }: LessonSid
                     {course.title}
                 </Text>
                 <Flex align="center" gap={2} mt={2}>
-                    <Badge colorPalette="green">{Math.round(enrollment?.progress || 0)}% Concluído</Badge>
+                    <Badge colorPalette="green" px={2}>{Math.round(enrollment?.progress || 0)}% Concluído</Badge>
                 </Flex>
             </Box>
 

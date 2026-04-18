@@ -86,7 +86,7 @@ export default function LoginPage() {
                 textAlign="center"
             >
                 <Text fontSize="3xl" fontWeight="900" mb="4px">
-                    Mercado Pro-família
+                    Mercado Pró-Familia
                 </Text>
                 <Text fontSize="sm" opacity={0.8}>
                     Empreendedorismo & Educação para a comunidade

@@ -19,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import { StoreForm } from "@/features/marketplace/components/StoreForm";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
+import { ImageUpload } from "@/features/marketplace/components/ImageUpload";
 import {
     LuPlus,
     LuPencil,
@@ -34,7 +35,7 @@ import {
 } from "react-icons/lu";
 import { FaWhatsapp } from "react-icons/fa";
 import Link from "next/link";
-import { registerStore, submitStoreForReview } from "@/features/marketplace/services";
+import { registerStore, submitStoreForReview, updateStore } from "@/features/marketplace/services";
 import { CATEGORIES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import type { Store, StoreStatus } from "@/types/store";
@@ -178,11 +179,16 @@ function RegistrationForm() {
                     Solicitar Abertura de Loja
                 </Text>
                 <Text color="fg.muted" maxW="400px" mx="auto">
-                    Preencha o formulário abaixo para solicitar a abertura da sua loja no Mercado Pro-família. Um administrador irá analisar sua solicitação.
+                    Preencha o formulário abaixo para solicitar a abertura da sua loja no Mercado Pró-Familia. Um administrador irá analisar sua solicitação.
                 </Text>
             </Box>
             <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="sm">
                 <Flex direction="column" gap={5}>
+                    <Box bg="bg.panel" border="1px solid" borderColor="border.default" borderRadius="lg" p={3}>
+                        <Text fontSize="xs" color="fg.muted" lineHeight="1.6">
+                            Dica de imagem: Logotipo ideal em 512x512 px (quadrado) e capa ideal em 1600x900 px (16:9). Use imagens nítidas para melhor resultado.
+                        </Text>
+                    </Box>
                     <Box data-tour="store-name">
                         <Text fontWeight="600" mb={2}>Nome da Loja *</Text>
                         <Input
@@ -258,8 +264,16 @@ function StoreDashboard({
 }) {
     const { user } = useAuthStore();
     const { userProducts, fetchUserStores, userStores } = useMarketplaceStore();
-    const [activeTab, setActiveTab] = useState<"products" | "settings">("products");
+    const [activeTab, setActiveTab] = useState<"products" | "branding" | "settings">("products");
     const [submittingForReview, setSubmittingForReview] = useState(false);
+    const [brandingLogo, setBrandingLogo] = useState(store.logoImage || "");
+    const [brandingCover, setBrandingCover] = useState(store.coverImage || "");
+    const [savingBranding, setSavingBranding] = useState(false);
+
+    useEffect(() => {
+        setBrandingLogo(store.logoImage || "");
+        setBrandingCover(store.coverImage || "");
+    }, [store.id, store.logoImage, store.coverImage]);
 
     const handleSubmitForReview = async () => {
         setSubmittingForReview(true);
@@ -279,6 +293,23 @@ function StoreDashboard({
     const hasWhatsApp = !!store.whatsappPhone;
     const isDraftOrRevision = store.status === "draft" || store.status === "revision";
     const showMultiStoreBack = userStores.length > 1;
+
+    const handleSaveBranding = async () => {
+        setSavingBranding(true);
+        try {
+            await updateStore(store.id, {
+                logoImage: brandingLogo,
+                coverImage: brandingCover,
+            });
+            toaster.success({ title: "Capa e logotipo atualizados." });
+            if (user) await fetchUserStores(user.uid);
+        } catch (err) {
+            log.error("Failed to update branding:", err);
+            toaster.error({ title: "Erro ao atualizar capa e logotipo." });
+        } finally {
+            setSavingBranding(false);
+        }
+    };
 
     // --- PENDING REGISTRATION ---
     if (store.status === "pending_registration") {
@@ -561,6 +592,19 @@ function StoreDashboard({
                                 <Badge colorPalette="red" ml={2} fontSize="2xs" borderRadius="full">!</Badge>
                             )}
                         </Button>
+                        <Button
+                            variant="ghost"
+                            onClick={() => setActiveTab("branding")}
+                            color={activeTab === "branding" ? "brand.primary" : "fg.muted"}
+                            borderBottom={activeTab === "branding" ? "2px solid" : "none"}
+                            borderColor="brand.primary"
+                            borderRadius="0"
+                            px={6}
+                            py={4}
+                            fontWeight="600"
+                        >
+                            Capa e Logotipo
+                        </Button>
                     </Flex>
 
                     {/* Tabs Content */}
@@ -663,9 +707,72 @@ function StoreDashboard({
                         </Box>
                         <StoreForm initialData={store} onSuccess={() => user && fetchUserStores(user.uid)} />
                     </Box>
+
+                    <Box display={activeTab === "branding" ? "block" : "none"}>
+                        <Box mb={5} p={4} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
+                            <Text fontSize="sm" fontWeight="700" color="fg.default" mb={1}>
+                                Ajuste visual da loja
+                            </Text>
+                            <Text fontSize="xs" color="fg.muted" lineHeight="1.6">
+                                Recomendado: logotipo quadrado (1:1) em 512x512 px ou maior. Capa em proporção 16:9, idealmente 1600x900 px.
+                            </Text>
+                        </Box>
+
+                        <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
+                            <Box>
+                                <Text fontSize="sm" fontWeight="600" mb={2}>Logotipo (ideal 512x512)</Text>
+                                <StoreFormImageUpload
+                                    path={`stores/${user?.uid}/logo`}
+                                    currentImage={brandingLogo || undefined}
+                                    onImageUploaded={setBrandingLogo}
+                                />
+                            </Box>
+                            <Box>
+                                <Text fontSize="sm" fontWeight="600" mb={2}>Capa (ideal 1600x900)</Text>
+                                <StoreFormImageUpload
+                                    path={`stores/${user?.uid}/cover`}
+                                    currentImage={brandingCover || undefined}
+                                    onImageUploaded={setBrandingCover}
+                                />
+                            </Box>
+                        </SimpleGrid>
+
+                        <Flex justify="flex-end" mt={6}>
+                            <Button
+                                bg="brand.primary"
+                                color="white"
+                                _hover={{ bg: "brand.primary.dark" }}
+                                onClick={handleSaveBranding}
+                                loading={savingBranding}
+                                loadingText="Salvando..."
+                            >
+                                Salvar Capa e Logotipo
+                            </Button>
+                        </Flex>
+                    </Box>
                 </Box>
             </Container>
         </Box>
+    );
+}
+
+function StoreFormImageUpload({
+    path,
+    currentImage,
+    onImageUploaded,
+}: {
+    path: string;
+    currentImage?: string;
+    onImageUploaded: (url: string) => void;
+}) {
+    return (
+        <ImageUpload
+            path={path}
+            currentImage={currentImage}
+            onImageUploaded={onImageUploaded}
+            enableEditor
+            description="Arraste ou clique para enviar"
+        />
     );
 }
 

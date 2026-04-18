@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { LuArrowLeft, LuCircleHelp, LuStore, LuBookOpen, LuUsers, LuShield, LuCreditCard } from "react-icons/lu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useColorMode } from "@/components/ui/color-mode";
+
 
 const MotionBox = motion.create(Box);
 
@@ -16,12 +16,12 @@ const faqData = [
         color: "#3B82F6",
         questions: [
             {
-                q: "O que é o Mercado Pro-família?",
-                a: "O Mercado Pro-família é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as Regiões da UDV."
+                q: "O que é o Mercado Pró-Familia?",
+                a: "O Mercado Pró-Familia é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as Regiões da UDV."
             },
             {
                 q: "Quem pode usar a plataforma?",
-                a: "A plataforma é destinada exclusivamente a membros da União do Vegetal (UDV) e seus familiares próximos. Para se cadastrar, você precisa ser membro da UDV ou familiar próximo e ter pelo menos 18 anos."
+                a: "A plataforma é destinada exclusivamente a sócios da União do Vegetal (UDV) e seus familiares próximos. Para se cadastrar, você precisa ser sócio da UDV ou familiar próximo e ter pelo menos 18 anos."
             },
             {
                 q: "A plataforma é gratuita?",
@@ -135,7 +135,6 @@ const faqData = [
 ];
 
 export default function FAQPage() {
-    const { colorMode } = useColorMode();
     const router = useRouter();
 
     return (

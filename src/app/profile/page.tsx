@@ -9,7 +9,6 @@ import {
     LuLogOut,
     LuChevronRight,
     LuMapPin,
-    LuStar,
     LuPencil,
     LuCheck,
     LuX,
@@ -21,6 +20,7 @@ import {
     LuLifeBuoy,
     LuBell,
     LuHistory,
+    LuSparkles,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -37,6 +37,23 @@ import Link from "next/link";
 import { createLogger } from "@/lib/logger";
 import Image from "next/image";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import {
+    DialogBody,
+    DialogCloseTrigger,
+    DialogContent,
+    DialogHeader,
+    DialogRoot,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { OnboardingTour, getTourState } from "@/components/onboarding/OnboardingTour";
+import {
+    BUYER_TOUR_ID,
+    INSTRUCTOR_TOUR_ID,
+    VENDOR_TOUR_ID,
+    buyerTourSteps,
+    instructorTourSteps,
+    vendorTourSteps,
+} from "@/components/onboarding/tour-definitions";
 
 const log = createLogger("profile");
 
@@ -54,6 +71,15 @@ interface MenuItemProps {
     color: string;
     onClick?: () => void;
     href?: string;
+}
+
+interface ManualTourOption {
+    id: string;
+    interest: UserInterest;
+    label: string;
+    description: string;
+    stepsCount: number;
+    steps: typeof vendorTourSteps;
 }
 
 function MenuItem({ icon, label, desc, color, onClick, href }: MenuItemProps) {
@@ -111,6 +137,8 @@ export default function ProfilePage() {
     const [isEditing, setIsEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [historyExpanded, setHistoryExpanded] = useState(false);
+    const [tutorialsOpen, setTutorialsOpen] = useState(false);
+    const [manualTour, setManualTour] = useState<ManualTourOption | null>(null);
 
     // Edit form state
     const [editName, setEditName] = useState("");
@@ -128,6 +156,7 @@ export default function ProfilePage() {
         profile.role === "instrutor" || 
         profile.role === "administrador" ||
         profile.interests?.includes("vendedor") ||
+        profile.interests?.includes("instrutor") ||
         profile.interests?.includes("comprador")
     );
 
@@ -190,7 +219,7 @@ export default function ProfilePage() {
 
             const docRef = doc(db, "users", user.uid);
             
-            // Check if adding instrutor interest - need to also update role
+            // Check if adding instructor interest (capability is additive via interests)
             const hadInstructorBefore = profile?.interests?.includes("instrutor");
             const hasInstructorNow = editInterests.includes("instrutor");
             const shouldBecomeInstructor = !hadInstructorBefore && hasInstructorNow;
@@ -204,11 +233,6 @@ export default function ProfilePage() {
                 updatedAt: serverTimestamp(),
             };
             
-            // If becoming an instructor, also update role
-            if (shouldBecomeInstructor) {
-                updateData.role = "instrutor";
-            }
-
             await updateDoc(docRef, updateData);
 
             useAuthStore.setState((state) => ({
@@ -220,7 +244,6 @@ export default function ProfilePage() {
                           region: editRegion,
                           nucleo_local: editNucleo,
                           interests: editInterests,
-                          role: shouldBecomeInstructor ? "instrutor" : state.profile.role,
                       }
                     : null,
             }));
@@ -266,8 +289,76 @@ export default function ProfilePage() {
     const regionDesc = mounted ? profile?.region + " - " + nucleoText || "Configurar localizacao" : "Configurar localizacao";
     const roleText = mounted ? profile?.role : null;
 
+    const tutorialOptions: ManualTourOption[] = (() => {
+        if (!profile) return [];
+
+        const options: ManualTourOption[] = [];
+        const isSeller =
+            profile.role === "vendedor"
+            || profile.role === "administrador"
+            || profile.interests?.includes("vendedor");
+        const isInstructor =
+            profile.role === "instrutor"
+            || profile.role === "administrador"
+            || profile.interests?.includes("instrutor");
+        const isBuyer = profile.interests?.includes("comprador");
+
+        if (isSeller) {
+            options.push({
+                id: VENDOR_TOUR_ID,
+                interest: "vendedor",
+                label: "Tour de Vendedor",
+                description: "Cadastro e gestão da sua loja",
+                stepsCount: vendorTourSteps.length,
+                steps: vendorTourSteps,
+            });
+        }
+
+        if (isBuyer) {
+            options.push({
+                id: BUYER_TOUR_ID,
+                interest: "comprador",
+                label: "Tour de Comprador",
+                description: "Busca, filtros e carrinho",
+                stepsCount: buyerTourSteps.length,
+                steps: buyerTourSteps,
+            });
+        }
+
+        if (isInstructor) {
+            options.push({
+                id: INSTRUCTOR_TOUR_ID,
+                interest: "instrutor",
+                label: "Tour de Instrutor",
+                description: "Criação e gestão de cursos",
+                stepsCount: instructorTourSteps.length,
+                steps: instructorTourSteps,
+            });
+        }
+
+        return options;
+    })();
+
+    const openTutorials = () => {
+        setTutorialsOpen(true);
+    };
+
+    const startManualTour = (option: ManualTourOption) => {
+        setTutorialsOpen(false);
+        setManualTour(option);
+    };
+
     return (
         <Box as="section" aria-label="Perfil do usuario">
+            {manualTour && (
+                <OnboardingTour
+                    steps={manualTour.steps}
+                    tourId={manualTour.id}
+                    onComplete={() => setManualTour(null)}
+                    onSkip={() => setManualTour(null)}
+                />
+            )}
+
             {/* Profile Header */}
             <MotionBox
                 {...fadeInUp}
@@ -606,10 +697,21 @@ export default function ProfilePage() {
                                 href="/profile/notifications"
                             />
                         </Box>
+                        {tutorialOptions.length > 0 && (
+                            <Box role="listitem">
+                                <MenuItem
+                                    icon={LuSparkles}
+                                    label="Tutoriais"
+                                    desc="Rever tours por perfil"
+                                    color="#6366F1"
+                                    onClick={openTutorials}
+                                />
+                            </Box>
+                        )}
                     </Flex>
                 </MotionBox>
 
-                {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor") || profile?.role === "instrutor") && (
+                {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor") || profile?.role === "instrutor" || profile?.interests?.includes("instrutor")) && (
                     <MotionBox {...fadeInUp} transition={{ delay: 0.25 }} mt="20px">
                         <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
                             Meus Espaços
@@ -626,7 +728,7 @@ export default function ProfilePage() {
                                     />
                                 </Box>
                             )}
-                            {mounted && (profile?.role === "instrutor" || profile?.role === "administrador") && (
+                            {mounted && (profile?.role === "instrutor" || profile?.role === "administrador" || profile?.interests?.includes("instrutor")) && (
                                 <Box role="listitem">
                                     <MenuItem
                                         icon={LuBookOpen}
@@ -680,7 +782,7 @@ export default function ProfilePage() {
                             </Box>
                         )}
                         <Text fontSize="xs" color="fg.muted" mt="3" textAlign="center">
-                            Registrar compras e vendas ajuda a mostrar o impacto do Mercado Pro-família na comunidade empreendedora!
+                            Registrar compras e vendas ajuda a mostrar o impacto do Mercado Pró-Familia na comunidade empreendedora!
                         </Text>
                     </MotionBox>
                 )}
@@ -746,6 +848,62 @@ export default function ProfilePage() {
                     </Flex>
                 </MotionBox>
             </Box>
+
+            <DialogRoot open={tutorialsOpen} onOpenChange={(e) => setTutorialsOpen(e.open)} placement="center">
+                <DialogContent borderRadius="18px">
+                    <DialogHeader px={5} pt={5} pb={2} pr={12}>
+                        <DialogTitle>Tutoriais</DialogTitle>
+                    </DialogHeader>
+                    <DialogCloseTrigger />
+                    <DialogBody px={5} pb={5} pt={2}>
+                        <Text fontSize="sm" color="fg.muted" mb="4">
+                            Escolha um tour para rever. Mostramos apenas tutoriais relevantes ao seu perfil.
+                        </Text>
+
+                        <Flex direction="column" gap="3">
+                            {tutorialOptions.map((option) => {
+                                const state = getTourState(option.id);
+                                const statusText = !state
+                                    ? "Nao iniciado"
+                                    : state.skipped
+                                        ? "Pulado"
+                                        : "Concluido";
+
+                                return (
+                                    <Box
+                                        key={option.id}
+                                        border="1px solid"
+                                        borderColor="border.default"
+                                        borderRadius="12px"
+                                        p="3"
+                                    >
+                                        <Flex justify="space-between" align="start" gap="3">
+                                            <Box>
+                                                <Text fontSize="sm" fontWeight="700" color="fg.default">
+                                                    {option.label}
+                                                </Text>
+                                                <Text fontSize="xs" color="fg.muted">
+                                                    {option.description} · {option.stepsCount} passos · {statusText}
+                                                </Text>
+                                            </Box>
+                                            <Button
+                                                size="sm"
+                                                bg="brand.primary"
+                                                color="white"
+                                                onClick={() => startManualTour(option)}
+                                                px={4}
+                                                borderRadius="full"
+                                            >
+                                                Iniciar
+                                            </Button>
+                                        </Flex>
+                                    </Box>
+                                );
+                            })}
+                        </Flex>
+                    </DialogBody>
+                </DialogContent>
+            </DialogRoot>
         </Box>
     );
 }

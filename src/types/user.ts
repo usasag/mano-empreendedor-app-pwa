@@ -3,6 +3,7 @@ export type UserRole = "membro" | "vendedor" | "instrutor" | "moderador" | "admi
 import type { NotificationPreferences } from "./notification";
 
 export type UDVRegion =
+    | "Global"
     | "1ª Região"
     | "2ª Região"
     | "3ª Região"
@@ -21,7 +22,8 @@ export type UDVRegion =
     | "16ª Região"
     | "17ª Região"
     | "18ª Região"
-    | "19ª Região";
+    | "19ª Região"
+    | "Outros";
 
 export type UserInterest = "vendedor" | "comprador" | "instrutor";
 
@@ -45,10 +47,12 @@ export interface UserProfile {
     phone?: string;
     role: UserRole;
     region: UDVRegion;
-    nucleo_local: string;
+    nucleo_local?: string;
     state?: string;
     stateName?: string;
     city?: string;
+    outsideBrazil?: boolean;
+    outsideBrazilLocation?: string;
     interests: UserInterest[];
     badges: string[];
     storesCount?: number;

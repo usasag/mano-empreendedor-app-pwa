@@ -11,12 +11,12 @@ import {
     Input,
 } from "@chakra-ui/react";
 import { motion, AnimatePresence } from "framer-motion";
-import { LuCheck, LuX, LuShoppingBag, LuCreditCard, LuCalendar, LuPlus, LuStore } from "react-icons/lu";
+import { LuCheck, LuX, LuShoppingBag, LuCreditCard, LuCalendar, LuPlus } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { usePurchasesStore, getPendingProductInfo, clearPendingProductInfo } from "../store";
 import { createPurchase, PAYMENT_METHOD_OPTIONS } from "../services";
 import { toaster } from "@/components/ui/toaster";
-import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+
 
 const MotionBox = motion.create(Box);
 
@@ -30,22 +30,23 @@ interface PurchasePromptProps {
 export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps) {
     const user = useAuthStore((s) => s.user);
     const profile = useAuthStore((s) => s.profile);
-    const { markPrompted, clearPendingProduct, hasPromptedForCurrentProduct } = usePurchasesStore();
+    const { markPrompted, hasPromptedForCurrentProduct } = usePurchasesStore();
     
     const [step, setStep] = useState<Step | null>(null);
     const [pendingInfo, setPendingInfo] = useState<{ productId: string; storeId: string; storeName: string; sellerId: string } | null>(null);
     const [paymentMethod, setPaymentMethod] = useState<string>("");
     const [deliveryDate, setDeliveryDate] = useState<string>("");
-    const [productName, setProductName] = useState("");
-    const [productPrice, setProductPrice] = useState(0);
     const [showAddMore, setShowAddMore] = useState(false);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         const info = getPendingProductInfo();
         if (info && !hasPromptedForCurrentProduct) {
-            setPendingInfo(info);
-            setStep("bought");
+            const tm = setTimeout(() => {
+                setPendingInfo(info);
+                setStep("bought");
+            }, 0);
+            return () => clearTimeout(tm);
         }
     }, [hasPromptedForCurrentProduct]);
 
@@ -96,7 +97,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                     price: 0,
                 }],
                 totalValue: 0,
-                paymentMethod: paymentMethod as any,
+                paymentMethod: paymentMethod as Parameters<typeof createPurchase>[0]["paymentMethod"],
                 expectedDeliveryDate: expectedDelivery,
             });
 
@@ -111,8 +112,6 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
     const handleAddAnother = () => {
         setShowAddMore(false);
         setStep("bought");
-        setProductName("");
-        setProductPrice(0);
         setPaymentMethod("");
         setDeliveryDate("");
         onAddAnother();
@@ -203,7 +202,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                                 Comprou o produto?
                             </Text>
                             <Text fontSize="sm" color="fg.muted">
-                                Você acabou de conversar com o vendedor da loja "{pendingInfo.storeName}". 
+                                Você acabou de conversar com o vendedor da loja &quot;{pendingInfo.storeName}&quot;. 
                                 Conseguiu comprar o produto?
                             </Text>
                             <Flex gap="3" w="100%" mt="2">
@@ -303,7 +302,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                     ) : null}
 
                     <Text fontSize="xs" color="fg.muted" mt="4" textAlign="center">
-                        Registrar suas compras ajuda a mostrar o impacto do Mercado Pro-família na comunidade empreendedora!
+                        Registrar suas compras ajuda a mostrar o impacto do Mercado Pró-Familia na comunidade empreendedora!
                     </Text>
                 </MotionBox>
             </Flex>

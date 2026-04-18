@@ -27,7 +27,11 @@ export const listEvents = async (filters?: {
     const constraints: QueryConstraint[] = [];
 
     if (filters?.region) {
-        constraints.push(where("region", "==", filters.region));
+        if (filters.region === "Global") {
+            constraints.push(where("region", "in", ["Global", ""]));
+        } else {
+            constraints.push(where("region", "in", [filters.region, "Global"]));
+        }
     }
 
     if (filters?.category) {
