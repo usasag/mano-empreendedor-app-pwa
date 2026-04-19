@@ -73,3 +73,11 @@ graphify-out/
 
 # opencode
 .opencode/
+
+# local admin scripts (never publish)
+scripts/*admin*.ts
+AGENTS.md
+I18N_SPRINT_PLAN_EN.md
+nul
+scripts/test-email.ts
+scripts/test-email.ts
