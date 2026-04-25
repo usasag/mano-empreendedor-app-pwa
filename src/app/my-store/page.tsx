@@ -34,6 +34,7 @@ import {
     LuChartNoAxesCombined,
 } from "react-icons/lu";
 import { FaWhatsapp } from "react-icons/fa";
+import { IconType } from "react-icons";
 import Link from "next/link";
 import { registerStore, submitStoreForReview, updateStore } from "@/features/marketplace/services";
 import { CATEGORIES } from "@/lib/constants";
