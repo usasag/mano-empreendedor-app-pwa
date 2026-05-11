@@ -17,65 +17,92 @@ const TARGET_LABELS: Record<string, string> = {
 export const onReviewCreated = onDocumentCreated(
     { document: "reviews/{reviewId}", secrets: [RESEND_API_KEY] },
     async (event) => {
-        const data = event.data?.data();
-        if (!data) return;
+        try {
+            const data = event.data?.data();
+            if (!data) return;
 
-        const targetId = data.targetId;
-        const targetType = data.targetType;
-        const authorName = data.authorName || "Alguém";
-        const rating = data.rating || 0;
-        const targetLabel = TARGET_LABELS[targetType] || targetType;
+            const targetId = data.targetId;
+            const targetType = data.targetType;
+            const authorName = data.authorName || "Alguém";
+            const rating = data.rating || 0;
+            const targetLabel = TARGET_LABELS[targetType] || targetType;
 
-        let ownerId: string | undefined;
+            let ownerId: string | undefined;
 
-        switch (targetType) {
-            case "store": {
-                const doc = await db.collection("stores").doc(targetId).get();
-                if (doc.exists) {
-                    ownerId = doc.data()?.owner?.uid || doc.data()?.ownerId;
+            switch (targetType) {
+                case "store": {
+                    const doc = await db.collection("stores").doc(targetId).get();
+                    if (doc.exists) {
+                        ownerId = doc.data()?.owner?.uid || doc.data()?.ownerId;
+                    }
+                    break;
                 }
-                break;
-            }
-            case "product": {
-                const storesSnapshot = await db.collection("stores").get();
-                for (const storeDoc of storesSnapshot.docs) {
-                    const productDoc = await storeDoc.ref.collection("products").doc(targetId).get();
-                    if (productDoc.exists) {
-                        ownerId = storeDoc.data()?.owner?.uid || storeDoc.data()?.ownerId;
+                case "product": {
+                    const directOwnerId = data.targetOwnerId || data.productOwnerId;
+                    if (directOwnerId) {
+                        ownerId = directOwnerId;
                         break;
                     }
+
+                    const storeId = data.parentDocId || data.storeId;
+                    if (storeId) {
+                        const storeDoc = await db.collection("stores").doc(storeId).get();
+                        if (storeDoc.exists) {
+                            ownerId = storeDoc.data()?.owner?.uid || storeDoc.data()?.ownerId;
+                            break;
+                        }
+                    }
+
+                    const storesSnapshot = await db.collection("stores").get();
+                    for (const storeDoc of storesSnapshot.docs) {
+                        const productDoc = await storeDoc.ref.collection("products").doc(targetId).get();
+                        if (productDoc.exists) {
+                            ownerId = storeDoc.data()?.owner?.uid || storeDoc.data()?.ownerId;
+                            break;
+                        }
+                    }
+                    break;
                 }
-                break;
-            }
-            case "mentor": {
-                const doc = await db.collection("mentors").doc(targetId).get();
-                if (doc.exists) {
-                    ownerId = doc.data()?.userId || targetId;
+                case "mentor": {
+                    const doc = await db.collection("mentors").doc(targetId).get();
+                    if (doc.exists) {
+                        ownerId = doc.data()?.userId || targetId;
+                    }
+                    break;
                 }
-                break;
-            }
-            case "instructor":
-            case "course": {
-                const doc = await db.collection("courses").doc(targetId).get();
-                if (doc.exists) {
-                    ownerId = doc.data()?.owner?.uid || doc.data()?.instructorId;
+                case "instructor": {
+                    ownerId = targetId;
+                    break;
                 }
-                break;
+                case "course": {
+                    const doc = await db.collection("courses").doc(targetId).get();
+                    if (doc.exists) {
+                        ownerId = doc.data()?.owner?.uid || doc.data()?.instructorId;
+                    }
+                    break;
+                }
+                default:
+                    break;
             }
+
+            if (!ownerId) return;
+
+            const safeRating = Math.max(0, Math.min(5, Number(rating) || 0));
+            const stars = "★".repeat(safeRating) + "☆".repeat(5 - safeRating);
+
+            await dispatchNotification({
+                userId: ownerId,
+                type: "new_review",
+                title: "Nova avaliação recebida",
+                message: `${authorName} avaliou sua ${targetLabel} com ${stars} (${safeRating}/5).`,
+                titleEn: "New review received",
+                messageEn: `${authorName} reviewed your ${targetLabel} with ${stars} (${safeRating}/5).`,
+                link: targetType === "course" ? `/learn/${targetId}` : `/marketplace`,
+                metadata: { targetId, targetType, rating: String(safeRating), authorName },
+                dedupeKey: `review:${event.params.reviewId}`,
+            });
+        } catch (error) {
+            console.error(`onReviewCreated failed for review ${event.params.reviewId}:`, error);
         }
-
-        if (!ownerId) return;
-
-        const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
-
-        await dispatchNotification({
-            userId: ownerId,
-            type: "new_review",
-            title: "Nova avaliação recebida",
-            message: `${authorName} avaliou sua ${targetLabel} com ${stars} (${rating}/5).`,
-            link: targetType === "course" ? `/learn/${targetId}` : `/marketplace`,
-            metadata: { targetId, targetType, rating: String(rating), authorName },
-            dedupeKey: `review:${event.params.reviewId}`,
-        });
     }
 );

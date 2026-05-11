@@ -1,5 +1,6 @@
 import * as admin from "firebase-admin";
 import { NotificationPayload } from "./types";
+import { getUserLocale } from "./preferences";
 
 const db = admin.firestore();
 const APP_URL = process.env.APP_URL || "https://mercado-profamilia-app.web.app";
@@ -18,6 +19,9 @@ export async function createNotification(payload: NotificationPayload): Promise<
     const now = admin.firestore.Timestamp.now();
     const docId = buildNotificationDocId(payload);
     const docRef = docId ? db.collection("notifications").doc(docId) : db.collection("notifications").doc();
+    const locale = await getUserLocale(payload.userId);
+    const title = locale === "en-US" && payload.titleEn ? payload.titleEn : payload.title;
+    const message = locale === "en-US" && payload.messageEn ? payload.messageEn : payload.message;
 
     if (docId) {
         const existing = await docRef.get();
@@ -29,8 +33,8 @@ export async function createNotification(payload: NotificationPayload): Promise<
     await docRef.set({
         userId: payload.userId,
         type: payload.type,
-        title: payload.title,
-        message: payload.message,
+        title,
+        message,
         read: false,
         link: payload.link ? `${APP_URL}${payload.link}` : undefined,
         metadata: payload.metadata || {},
@@ -47,16 +51,22 @@ export async function createNotificationsForUsers(
     payload: Omit<NotificationPayload, "userId">
 ): Promise<void> {
     const batch = db.batch();
-    for (const userId of userIds) {
+    const users = await Promise.all(userIds.map(async (userId) => {
+        const locale = await getUserLocale(userId);
+        return { userId, locale };
+    }));
+    for (const { userId, locale } of users) {
         const dedupeKey = payload.dedupeKey;
         const ref = dedupeKey
             ? db.collection("notifications").doc(`${userId}_${payload.type}_${normalizeDedupeKey(dedupeKey)}`)
             : db.collection("notifications").doc();
+        const title = locale === "en-US" && payload.titleEn ? payload.titleEn : payload.title;
+        const message = locale === "en-US" && payload.messageEn ? payload.messageEn : payload.message;
         batch.set(ref, {
             userId,
             type: payload.type,
-            title: payload.title,
-            message: payload.message,
+            title,
+            message,
             read: false,
             link: payload.link ? `${APP_URL}${payload.link}` : undefined,
             metadata: payload.metadata || {},

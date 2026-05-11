@@ -2,7 +2,16 @@ import { NotificationPayload, NotificationType } from "./types";
 import { createNotification } from "./notifications";
 import { sendPushNotification } from "./fcm";
 import { sendNotificationEmail } from "./email";
-import { shouldSendPush, shouldSendEmail, getUserEmail } from "./preferences";
+import {
+    getUserPreferences,
+    getPreferencesFromUserDoc,
+    shouldSendPushFromPreferences,
+    shouldSendEmailFromPreferences,
+    getUserEmailFromUserDoc,
+    getUserLocaleFromUserDoc,
+} from "./preferences";
+import * as admin from "firebase-admin";
+import type { NotificationPreferences } from "./types";
 
 export type { NotificationPayload, NotificationType } from "./types";
 export { createNotification, createNotificationsForUsers } from "./notifications";
@@ -13,6 +22,7 @@ export {
     shouldSendPush,
     shouldSendEmail,
     getUserEmail,
+    getUserLocale,
     getUserDisplayName,
     getAdminUserIds,
 } from "./preferences";
@@ -22,27 +32,56 @@ export {
  * based on user preferences. Use this from all trigger functions.
  */
 export async function dispatchNotification(payload: NotificationPayload): Promise<void> {
-    // 1. Always create in-app notification
-    await createNotification(payload);
-
-    // 2. Check preferences and send push
-    const pushEnabled = await shouldSendPush(payload.userId, payload.type);
-    if (pushEnabled) {
-        await sendPushNotification(payload.userId, payload);
+    try {
+        await createNotification(payload);
+    } catch (error) {
+        console.error(`Failed to create notification for user ${payload.userId}:`, error);
     }
 
-    // 3. Check preferences and send email
-    const emailEnabled = await shouldSendEmail(payload.userId, payload.type);
+    let userDoc: admin.firestore.DocumentSnapshot<admin.firestore.DocumentData> | null = null;
+    let prefs: NotificationPreferences | null = null;
+
+    try {
+        userDoc = await admin.firestore().collection("users").doc(payload.userId).get();
+        prefs = getPreferencesFromUserDoc(userDoc);
+    } catch (error) {
+        console.error(`Failed to load preferences for user ${payload.userId}:`, error);
+        try {
+            prefs = await getUserPreferences(payload.userId);
+        } catch (prefsError) {
+            console.error(`Fallback preference loading failed for user ${payload.userId}:`, prefsError);
+        }
+    }
+
+    const pushEnabled = prefs ? shouldSendPushFromPreferences(prefs, payload.type) : true;
+    if (pushEnabled) {
+        try {
+            await sendPushNotification(payload.userId, payload);
+        } catch (error) {
+            console.error(`Failed to send push for user ${payload.userId}:`, error);
+        }
+    }
+
+    const emailEnabled = prefs ? shouldSendEmailFromPreferences(prefs, payload.type) : true;
     if (emailEnabled) {
-        const email = await getUserEmail(payload.userId);
-        if (email) {
-            await sendNotificationEmail({
-                to: email,
-                subject: payload.title,
-                title: payload.title,
-                message: payload.message,
-                link: payload.link,
-            });
+        const email = userDoc ? getUserEmailFromUserDoc(userDoc) : null;
+        if (email && userDoc) {
+            const locale = getUserLocaleFromUserDoc(userDoc);
+            const subject = locale === "en-US" && payload.titleEn ? payload.titleEn : payload.title;
+            const title = locale === "en-US" && payload.titleEn ? payload.titleEn : payload.title;
+            const message = locale === "en-US" && payload.messageEn ? payload.messageEn : payload.message;
+            try {
+                await sendNotificationEmail({
+                    to: email,
+                    subject,
+                    title,
+                    message,
+                    link: payload.link,
+                    locale,
+                });
+            } catch (error) {
+                console.error(`Failed to send email for user ${payload.userId}:`, error);
+            }
         }
     }
 }
