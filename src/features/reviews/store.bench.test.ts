@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { useReviewsStore } from "./store";
-import * as services from "./services";
 
 vi.mock("./services", () => ({
     createReview: vi.fn().mockResolvedValue(undefined),
