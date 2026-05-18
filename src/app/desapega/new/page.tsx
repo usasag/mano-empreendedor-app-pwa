@@ -53,7 +53,11 @@ export default function NewDesapegaItemPage() {
     // Cleanup object URLs on unmount
     useEffect(() => {
         return () => {
-            previewsRef.current.forEach((url) => URL.revokeObjectURL(url));
+            previewsRef.current.forEach((url) => {
+                if (url.startsWith("blob:")) {
+                    URL.revokeObjectURL(url);
+                }
+            });
         };
     }, []);
     const [originalPrice, setOriginalPrice] = useState("");
@@ -134,7 +138,10 @@ export default function NewDesapegaItemPage() {
     };
 
     const removeImage = (index: number) => {
-        URL.revokeObjectURL(imagePreviews[index]);
+        const urlToRemove = imagePreviews[index];
+        if (urlToRemove?.startsWith("blob:")) {
+            URL.revokeObjectURL(urlToRemove);
+        }
         const newImages = images.filter((_, i) => i !== index);
         const newPreviews = imagePreviews.filter((_, i) => i !== index);
         setImages(newImages);

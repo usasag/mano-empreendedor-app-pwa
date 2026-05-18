@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Flex, Text, Icon, Image, Spinner, Button, Input } from "@chakra-ui/react";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import imageCompression from "browser-image-compression";
 import { LuUpload } from "react-icons/lu";
@@ -113,6 +113,15 @@ export function ImageUpload({
     const [panX, setPanX] = useState(0);
     const [panY, setPanY] = useState(0);
     const [resizePercent, setResizePercent] = useState(100);
+
+    // Revoke object URL when component unmounts or preview changes
+    useEffect(() => {
+        return () => {
+            if (preview && preview.startsWith("blob:")) {
+                URL.revokeObjectURL(preview);
+            }
+        };
+    }, [preview]);
 
     const onDrop = useCallback(
         async (acceptedFiles: File[]) => {
