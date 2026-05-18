@@ -10,7 +10,7 @@
  *   - Internet connection (downloads placeholder images from picsum.photos)
  * 
  * Behavior:
- *   - Wipes stores, courses, and products collections
+ *   - Wipes domain and telemetry collections used by admin/metrics
  *   - Merges seed users with existing users (preserves roles like admin)
  */
 
@@ -187,7 +187,23 @@ async function wipeDatabase() {
     // Include legacy top-level 'products' collection to prevent orphaned docs
     // from breaking collectionGroup queries (which match both subcollections and top-level)
     // Note: 'users' is NOT included to preserve existing user accounts and roles
-    const collections = ['stores', 'courses', 'products', 'resources', 'events', 'desapega_items', 'desapega_chat_groups', 'desapega_chat_messages', 'desapega_chat_memberships'];
+    const collections = [
+        'stores',
+        'courses',
+        'products',
+        'resources',
+        'events',
+        'desapega_items',
+        'desapega_chat_groups',
+        'desapega_chat_messages',
+        'desapega_chat_memberships',
+        'audit_logs',
+        'active_sessions',
+        'mentors',
+        'mentorship_requests',
+        'support_tickets',
+        'ticket_messages',
+    ];
 
     for (const col of collections) {
         const snapshot = await adminDb.collection(col).get();
@@ -991,6 +1007,7 @@ async function seedProducts() {
         // Write to store's products subcollection
         await adminDb.collection('stores').doc(product.storeId).collection('products').doc(product.id).set({
             ...productData,
+            viewCount: productData.viewCount ?? 0,
             images,
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -1017,6 +1034,8 @@ async function seedCourses() {
             rating_avg: 4.8,
             isFree: false,
             price: 99.90,
+            salesMode: 'whatsapp_manual',
+            providerWhatsApp: '41999990003',
             modality: 'online',
             meetingUrl: 'https://meet.google.com/abc-defg-hij',
         },
@@ -1033,6 +1052,7 @@ async function seedCourses() {
             rating_avg: 4.9,
             isFree: true,
             price: 0,
+            salesMode: 'free_auto',
             modality: 'online',
             meetingUrl: 'https://zoom.us/j/123456789',
         },
@@ -1049,6 +1069,8 @@ async function seedCourses() {
             rating_avg: 4.7,
             isFree: false,
             price: 49.90,
+            salesMode: 'whatsapp_manual',
+            providerWhatsApp: '13999990007',
             modality: 'presencial',
             address: 'Rua das Flores, 123, Centro - SP',
         },
@@ -1065,6 +1087,8 @@ async function seedCourses() {
             rating_avg: 4.6,
             isFree: false,
             price: 149.90,
+            salesMode: 'whatsapp_manual',
+            providerWhatsApp: '41999990003',
             modality: 'online',
             meetingUrl: 'https://meet.google.com/xyz-cvbn-mkl',
         },
@@ -1081,6 +1105,7 @@ async function seedCourses() {
             rating_avg: 4.8,
             isFree: true,
             price: 0,
+            salesMode: 'free_auto',
             modality: 'online',
             meetingUrl: 'https://zoom.us/j/987654321',
         },
@@ -1097,6 +1122,8 @@ async function seedCourses() {
             rating_avg: 4.9,
             isFree: false,
             price: 79.90,
+            salesMode: 'whatsapp_manual',
+            providerWhatsApp: '41999990003',
             modality: 'presencial',
             address: 'Av. Paulista, 1000 - Bela Vista, SP',
         },
@@ -1113,6 +1140,8 @@ async function seedCourses() {
             rating_avg: 0,
             isFree: false,
             price: 89.90,
+            salesMode: 'whatsapp_manual',
+            providerWhatsApp: '13999990007',
             modality: 'online',
             meetingUrl: 'https://meet.google.com/qwe-rtyu-iop',
         },
@@ -1156,19 +1185,40 @@ async function seedCourseModules() {
                     id: 'lesson_1_1_1',
                     title: 'Por que controlar as finanças?',
                     description: 'Entenda a importância do controle financeiro',
-                    videoUrl: '',
+                    videoUrl: 'https://www.youtube.com/watch?v=R6A1N5M6Q5E',
                     duration: 15,
                     order: 1,
-                    materials: [],
+                    materials: [
+                        {
+                            id: 'material_1_1_1_md',
+                            title: 'Resumo da Aula (Markdown)',
+                            type: 'markdown',
+                            markdown: '# Controle Financeiro\n\n- Receita\n- Despesa\n- Lucro\n\n> Dica: registre entradas e saídas diariamente.',
+                        },
+                        {
+                            id: 'material_1_1_1_link',
+                            title: 'Planilha de fluxo de caixa (modelo)',
+                            type: 'external_link',
+                            url: 'https://docs.google.com/spreadsheets/d/1WwR4kY1JQ-cashflow-template/edit',
+                            description: 'Você será direcionado para um recurso externo',
+                        },
+                    ],
                 },
                 {
                     id: 'lesson_1_1_2',
                     title: 'Principais conceitos financeiros',
                     description: 'Receita, despesa, lucro e mais',
-                    videoUrl: '',
+                    videoUrl: 'https://www.youtube.com/watch?v=hyz6J2eYw3g',
                     duration: 20,
                     order: 2,
-                    materials: [],
+                    materials: [
+                        {
+                            id: 'material_1_1_2_md',
+                            title: 'Glossário Financeiro',
+                            type: 'markdown',
+                            markdown: '## Termos importantes\n\n- Margem\n- Ticket médio\n- Capital de giro',
+                        },
+                    ],
                 },
             ],
         },
@@ -1182,19 +1232,33 @@ async function seedCourseModules() {
                     id: 'lesson_1_2_1',
                     title: 'O que é fluxo de caixa?',
                     description: 'Conceito e importância',
-                    videoUrl: '',
+                    videoUrl: 'https://www.youtube.com/watch?v=0fY6j6m4X34',
                     duration: 18,
                     order: 1,
-                    materials: [],
+                    materials: [
+                        {
+                            id: 'material_1_2_1_link',
+                            title: 'Artigo complementar sobre fluxo de caixa',
+                            type: 'external_link',
+                            url: 'https://www.sebrae.com.br/sites/PortalSebrae/ufs/df/artigos/fluxo-de-caixa',
+                        },
+                    ],
                 },
                 {
                     id: 'lesson_1_2_2',
                     title: 'Como montar seu fluxo de caixa',
                     description: 'Passo a passo prático',
-                    videoUrl: '',
+                    videoUrl: 'https://www.youtube.com/watch?v=5bM7XfM0dr8',
                     duration: 25,
                     order: 2,
-                    materials: [],
+                    materials: [
+                        {
+                            id: 'material_1_2_2_md',
+                            title: 'Checklist de implantação',
+                            type: 'markdown',
+                            markdown: '- Defina categorias\n- Registre diariamente\n- Revise semanalmente\n- Compare realizado x previsto',
+                        },
+                    ],
                 },
             ],
         },
@@ -1209,19 +1273,33 @@ async function seedCourseModules() {
                     id: 'lesson_2_1_1',
                     title: 'O que é Marketing Digital?',
                     description: 'Introdução ao universo digital',
-                    videoUrl: '',
+                    videoUrl: 'https://www.youtube.com/watch?v=Vv8NfGf9Wm8',
                     duration: 12,
                     order: 1,
-                    materials: [],
+                    materials: [
+                        {
+                            id: 'material_2_1_1_md',
+                            title: 'Mapa dos canais digitais',
+                            type: 'markdown',
+                            markdown: '### Canais principais\n\n1. Instagram\n2. WhatsApp\n3. Google Meu Negócio',
+                        },
+                    ],
                 },
                 {
                     id: 'lesson_2_1_2',
                     title: 'Conhecendo seu público',
                     description: 'Como identificar e entender seu cliente',
-                    videoUrl: '',
+                    videoUrl: 'https://www.youtube.com/watch?v=Ag2W8f8L2A4',
                     duration: 18,
                     order: 2,
-                    materials: [],
+                    materials: [
+                        {
+                            id: 'material_2_1_2_link',
+                            title: 'Template de persona',
+                            type: 'external_link',
+                            url: 'https://www.canva.com/templates/?query=buyer-persona',
+                        },
+                    ],
                 },
             ],
         },
@@ -1235,19 +1313,153 @@ async function seedCourseModules() {
                     id: 'lesson_2_2_1',
                     title: 'Instagram para negócios',
                     description: 'Configuração e primeiras publicações',
-                    videoUrl: '',
+                    videoUrl: 'https://www.youtube.com/watch?v=2v8r3M7PjzQ',
                     duration: 22,
                     order: 1,
-                    materials: [],
+                    materials: [
+                        {
+                            id: 'material_2_2_1_md',
+                            title: 'Roteiro de 7 posts iniciais',
+                            type: 'markdown',
+                            markdown: '- Apresentação\n- Prova social\n- Bastidores\n- Oferta\n- FAQ\n- Caso real\n- Chamada para WhatsApp',
+                        },
+                    ],
                 },
                 {
                     id: 'lesson_2_2_2',
                     title: 'WhatsApp Business',
                     description: 'Otimize seu atendimento',
-                    videoUrl: '',
+                    videoUrl: 'https://www.youtube.com/watch?v=vJxR0Q5Wb7U',
                     duration: 20,
                     order: 2,
-                    materials: [],
+                    materials: [
+                        {
+                            id: 'material_2_2_2_link',
+                            title: 'Guia oficial do WhatsApp Business',
+                            type: 'external_link',
+                            url: 'https://faq.whatsapp.com/business/',
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'module_3_1',
+            title: 'Fundamentos da Fotografia Mobile',
+            description: 'Configuração, enquadramento e luz para fotos de produto',
+            order: 1,
+            lessons: [
+                {
+                    id: 'lesson_3_1_1',
+                    title: 'Luz natural e enquadramento',
+                    description: 'Como montar um mini estúdio com recursos simples',
+                    videoUrl: 'https://www.youtube.com/watch?v=u6I1vQj3W6Q',
+                    duration: 19,
+                    order: 1,
+                    materials: [
+                        {
+                            id: 'material_3_1_1_md',
+                            title: 'Checklist de setup rápido',
+                            type: 'markdown',
+                            markdown: '- Janela lateral\n- Fundo neutro\n- Distância da câmera\n- Teste de foco',
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'module_4_1',
+            title: 'Precificação estratégica',
+            description: 'Margem, concorrência e percepção de valor',
+            order: 1,
+            lessons: [
+                {
+                    id: 'lesson_4_1_1',
+                    title: 'Formação do preço com margem',
+                    description: 'Estruture seus custos e defina margem mínima',
+                    videoUrl: 'https://www.youtube.com/watch?v=fU5x7nA9V8k',
+                    duration: 24,
+                    order: 1,
+                    materials: [
+                        {
+                            id: 'material_4_1_1_link',
+                            title: 'Calculadora de margem',
+                            type: 'external_link',
+                            url: 'https://www.omie.com.br/blog/como-calcular-margem-de-lucro/',
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'module_5_1',
+            title: 'Vendas online com WhatsApp',
+            description: 'Organização de atendimento e follow-up',
+            order: 1,
+            lessons: [
+                {
+                    id: 'lesson_5_1_1',
+                    title: 'Roteiro de atendimento comercial',
+                    description: 'Padronize mensagens para ganhar velocidade',
+                    videoUrl: 'https://www.youtube.com/watch?v=0vD0xwJcCzA',
+                    duration: 17,
+                    order: 1,
+                    materials: [
+                        {
+                            id: 'material_5_1_1_md',
+                            title: 'Script de atendimento',
+                            type: 'markdown',
+                            markdown: '1. Saudação\n2. Diagnóstico\n3. Oferta\n4. Prova social\n5. Fechamento',
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'module_6_1',
+            title: 'Experiência do cliente',
+            description: 'Atendimento humanizado e pós-venda',
+            order: 1,
+            lessons: [
+                {
+                    id: 'lesson_6_1_1',
+                    title: 'Atendimento de excelência em 5 passos',
+                    description: 'Modelo prático para equipes pequenas',
+                    videoUrl: 'https://www.youtube.com/watch?v=E5xt0D5jT8k',
+                    duration: 21,
+                    order: 1,
+                    materials: [
+                        {
+                            id: 'material_6_1_1_link',
+                            title: 'Boas práticas de atendimento',
+                            type: 'external_link',
+                            url: 'https://www.sebrae.com.br/sites/PortalSebrae/artigos/atendimento-ao-cliente',
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'module_7_1',
+            title: 'Design de embalagens',
+            description: 'Estratégia, identidade e percepção de valor',
+            order: 1,
+            lessons: [
+                {
+                    id: 'lesson_7_1_1',
+                    title: 'Embalagem como diferencial de marca',
+                    description: 'Elementos essenciais para pequena produção',
+                    videoUrl: 'https://www.youtube.com/watch?v=Rz-9N0Wl2-o',
+                    duration: 16,
+                    order: 1,
+                    materials: [
+                        {
+                            id: 'material_7_1_1_md',
+                            title: 'Checklist visual da embalagem',
+                            type: 'markdown',
+                            markdown: '- Nome da marca\n- Informações legais\n- Benefício principal\n- Contato/WhatsApp',
+                        },
+                    ],
                 },
             ],
         },
@@ -1258,12 +1470,12 @@ async function seedCourseModules() {
         courseId: 'course_' + module.id.split('_')[1] as string,
     }));
 
-    const modulesByCourse: Record<string, typeof modulesWithCourseId> = {
-        course_1: [],
-        course_2: [],
-    };
+    const modulesByCourse: Record<string, typeof modulesWithCourseId> = {};
 
     for (const module of modulesWithCourseId) {
+        if (!modulesByCourse[module.courseId]) {
+            modulesByCourse[module.courseId] = [];
+        }
         modulesByCourse[module.courseId].push(module);
     }
 
@@ -1284,8 +1496,11 @@ async function seedEnrollments() {
             id: 'enrollment_1',
             userId: 'user_1',
             courseId: 'course_1',
+            status: 'approved',
             progress: 45,
             completed_lessons: ['lesson_1_1_1', 'lesson_1_1_2'],
+            requestedAt: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000),
+            approvedAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
             enrolledAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
             lastAccessedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
         },
@@ -1293,8 +1508,11 @@ async function seedEnrollments() {
             id: 'enrollment_2',
             userId: 'user_1',
             courseId: 'course_2',
+            status: 'approved',
             progress: 100,
             completed_lessons: ['lesson_2_1_1', 'lesson_2_1_2', 'lesson_2_2_1', 'lesson_2_2_2'],
+            requestedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000),
+            approvedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
             enrolledAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
             lastAccessedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
         },
@@ -1302,8 +1520,11 @@ async function seedEnrollments() {
             id: 'enrollment_3',
             userId: 'user_2',
             courseId: 'course_1',
+            status: 'approved',
             progress: 25,
             completed_lessons: ['lesson_1_1_1'],
+            requestedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+            approvedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
             enrolledAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
             lastAccessedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
         },
@@ -1311,8 +1532,11 @@ async function seedEnrollments() {
             id: 'enrollment_4',
             userId: 'user_2',
             courseId: 'course_3',
+            status: 'pending_payment',
             progress: 60,
             completed_lessons: [],
+            requestedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+            paymentContactPhone: '13999990007',
             enrolledAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
             lastAccessedAt: new Date(),
         },
@@ -1320,8 +1544,11 @@ async function seedEnrollments() {
             id: 'enrollment_5',
             userId: 'user_4',
             courseId: 'course_2',
+            status: 'approved',
             progress: 10,
             completed_lessons: ['lesson_2_1_1'],
+            requestedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+            approvedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
             enrolledAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
             lastAccessedAt: new Date(),
         },
@@ -1329,8 +1556,11 @@ async function seedEnrollments() {
             id: 'enrollment_6',
             userId: 'user_6',
             courseId: 'course_1',
+            status: 'approved',
             progress: 0,
             completed_lessons: [],
+            requestedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+            approvedAt: new Date(),
             enrolledAt: new Date(),
             lastAccessedAt: new Date(),
         },
@@ -1338,8 +1568,11 @@ async function seedEnrollments() {
             id: 'enrollment_7',
             userId: 'user_6',
             courseId: 'course_6',
+            status: 'pending_payment',
             progress: 30,
             completed_lessons: [],
+            requestedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+            paymentContactPhone: '41999990003',
             enrolledAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
             lastAccessedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
         },
@@ -2029,6 +2262,209 @@ async function seedDesapegaChatGroups() {
     console.log(`✅ Created ${chatGroups.length} desapega chat groups`);
 }
 
+async function seedActiveSessions() {
+    console.log('📝 Seeding active sessions...');
+
+    const now = Date.now();
+    const sessions = [
+        {
+            id: 'session_user_1',
+            userId: 'user_1',
+            userRole: 'vendedor',
+            region: '1ª Região',
+            pathname: '/my-store',
+            lastSeen: new Date(now - 15 * 1000),
+            createdAt: new Date(now - 20 * 60 * 1000),
+            updatedAt: new Date(now - 15 * 1000),
+        },
+        {
+            id: 'session_user_3',
+            userId: 'user_3',
+            userRole: 'instrutor',
+            region: '3ª Região',
+            pathname: '/my-courses',
+            lastSeen: new Date(now - 22 * 1000),
+            createdAt: new Date(now - 35 * 60 * 1000),
+            updatedAt: new Date(now - 22 * 1000),
+        },
+        {
+            id: 'session_admin_seed',
+            userId: 'admin_seed',
+            userRole: 'administrador',
+            region: '11ª Região',
+            pathname: '/admin/metrics',
+            lastSeen: new Date(now - 8 * 1000),
+            createdAt: new Date(now - 10 * 60 * 1000),
+            updatedAt: new Date(now - 8 * 1000),
+        },
+    ];
+
+    for (const session of sessions) {
+        await adminDb.collection('active_sessions').doc(session.id).set(session);
+    }
+
+    console.log(`✅ Created ${sessions.length} active sessions`);
+}
+
+async function seedAuditLogs() {
+    console.log('📝 Seeding audit logs...');
+
+    const now = Date.now();
+    const logs = [
+        {
+            id: 'audit_user_login_1',
+            action: 'USER_LOGIN',
+            entityType: 'user',
+            entityId: 'user_14',
+            entityName: 'Paulo Rodrigues',
+            metadata: { method: 'email' },
+            context: {
+                userId: 'user_14',
+                userEmail: 'paulo.rodrigues@example.com',
+                userRole: 'vendedor',
+                region: '11ª Região',
+                source: 'auth',
+            },
+            timestamp: new Date(now - 55 * 60 * 1000),
+        },
+        {
+            id: 'audit_store_created_1',
+            action: 'STORE_CREATED',
+            entityType: 'store',
+            entityId: 'store_6',
+            entityName: 'Oficina do Roberto – Consultoria Empresarial',
+            metadata: { categories: ['Serviços Profissionais'] },
+            context: {
+                userId: 'user_6',
+                userEmail: 'roberto.alves@example.com',
+                userRole: 'membro',
+                region: '1ª Região',
+                source: 'marketplace.register',
+            },
+            timestamp: new Date(now - 45 * 60 * 1000),
+        },
+        {
+            id: 'audit_store_status_approved_1',
+            action: 'STORE_APPROVED',
+            entityType: 'store',
+            entityId: 'store_6',
+            entityName: 'Oficina do Roberto – Consultoria Empresarial',
+            metadata: {
+                status: 'approved',
+                previousStatus: 'pending_registration',
+                newStatus: 'approved',
+                reason: 'Documentação validada.',
+            },
+            context: {
+                userId: 'admin_seed',
+                userEmail: 'administrador@exemplo.com',
+                userRole: 'administrador',
+                region: '11ª Região',
+                source: 'admin',
+            },
+            timestamp: new Date(now - 35 * 60 * 1000),
+        },
+        {
+            id: 'audit_product_viewed_1',
+            action: 'PRODUCT_VIEWED',
+            entityType: 'product',
+            entityId: 'product_4',
+            entityName: 'Cesta de hortaliças orgânicas',
+            metadata: { storeId: 'store_2' },
+            context: {
+                userId: 'user_6',
+                userEmail: 'roberto.alves@example.com',
+                userRole: 'membro',
+                region: '1ª Região',
+                source: 'product-detail',
+            },
+            timestamp: new Date(now - 25 * 60 * 1000),
+        },
+        {
+            id: 'audit_purchase_intent_1',
+            action: 'PURCHASE_INTENT',
+            entityType: 'store',
+            entityId: 'store_2',
+            entityName: 'Sabores da Terra',
+            metadata: {
+                totalValue: 98,
+                itemCount: 2,
+                items: [
+                    {
+                        productId: 'product_4',
+                        title: 'Cesta de hortaliças orgânicas',
+                        category: 'Alimentos & Gastronomia',
+                        quantity: 1,
+                        unitPrice: 45,
+                        subtotal: 45,
+                    },
+                    {
+                        productId: 'product_5',
+                        title: 'Mel orgânico 500g',
+                        category: 'Alimentos & Gastronomia',
+                        quantity: 1,
+                        unitPrice: 53,
+                        subtotal: 53,
+                    },
+                ],
+            },
+            context: {
+                userId: 'user_6',
+                userEmail: 'roberto.alves@example.com',
+                userRole: 'membro',
+                region: '1ª Região',
+                source: 'cart',
+            },
+            timestamp: new Date(now - 15 * 60 * 1000),
+        },
+        {
+            id: 'audit_marketing_attr_1',
+            action: 'MARKETING_ATTRIBUTION_CAPTURED',
+            entityType: 'session',
+            entityId: 'user_6',
+            entityName: 'Roberto Alves',
+            metadata: {
+                pathname: '/marketplace/store_2',
+                source: 'instagram',
+                medium: 'social',
+                campaign: 'primavera_lpa',
+            },
+            context: {
+                userId: 'user_6',
+                userEmail: 'roberto.alves@example.com',
+                userRole: 'membro',
+                region: '1ª Região',
+                source: 'analytics.marketing',
+            },
+            timestamp: new Date(now - 12 * 60 * 1000),
+        },
+        {
+            id: 'audit_session_cleanup_1',
+            action: 'SESSION_CLEANUP',
+            entityType: 'session',
+            entityId: 'cleanup_dry_run',
+            entityName: 'Limpeza automática de sessões',
+            metadata: {
+                dryRun: true,
+                staleCount: 2,
+            },
+            context: {
+                userId: 'admin_seed',
+                userEmail: 'administrador@exemplo.com',
+                userRole: 'administrador',
+                source: 'admin.cleanup',
+            },
+            timestamp: new Date(now - 5 * 60 * 1000),
+        },
+    ];
+
+    for (const logEntry of logs) {
+        await adminDb.collection('audit_logs').doc(logEntry.id).set(logEntry);
+    }
+
+    console.log(`✅ Created ${logs.length} audit logs`);
+}
+
 // ─── Main ───────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -2050,6 +2486,8 @@ async function main() {
         await seedEvents();
         await seedDesapegaItems();
         await seedDesapegaChatGroups();
+        await seedActiveSessions();
+        await seedAuditLogs();
 
         console.log('\n✨ Seed completed successfully!');
         console.log('\n📊 Summary:');
@@ -2063,6 +2501,8 @@ async function main() {
         console.log('   - 12 events');
         console.log('   - 15 desapega items (with images)');
         console.log('   - 8 desapega chat groups');
+        console.log('   - 3 active sessions');
+        console.log('   - 7 audit logs');
         console.log(`   - ${imageSeedCounter - 1000} images uploaded to Storage`);
 
         process.exit(0);

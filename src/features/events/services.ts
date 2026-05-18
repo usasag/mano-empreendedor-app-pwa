@@ -17,8 +17,8 @@ import { db } from "@/lib/firebase";
 import { Event } from "@/types/event";
 import { removeUndefined } from "@/lib/utils";
 
-const EVENTS_COLLECTION = "events";
-const REGISTRATIONS_SUBCOLLECTION = "registrations";
+export const EVENTS_COLLECTION = "events";
+export const REGISTRATIONS_SUBCOLLECTION = "registrations";
 
 export const listEvents = async (filters?: {
     region?: string;
@@ -27,7 +27,11 @@ export const listEvents = async (filters?: {
     const constraints: QueryConstraint[] = [];
 
     if (filters?.region) {
-        constraints.push(where("region", "==", filters.region));
+        if (filters.region === "Global") {
+            constraints.push(where("region", "in", ["Global", ""]));
+        } else {
+            constraints.push(where("region", "in", [filters.region, "Global"]));
+        }
     }
 
     if (filters?.category) {

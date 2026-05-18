@@ -21,6 +21,7 @@ import {
     LuMessageCircle,
     LuArrowLeft,
     LuStore,
+    LuGraduationCap,
 } from "react-icons/lu";
 import Link from "next/link";
 import { useCartStore, generateWhatsAppMessage, openWhatsApp } from "@/features/cart/store";
@@ -46,6 +47,8 @@ export default function CartPage() {
         updateQuantity,
         clearCart,
         clearStoreItems,
+        courseItems,
+        removeCourseItem,
         getItemCount,
         getTotalPrice,
         getCartByStore,
@@ -132,6 +135,8 @@ export default function CartPage() {
     const cartByStore = getCartByStore();
     const itemCount = getItemCount();
     const totalPrice = getTotalPrice();
+    const productsItemCount = items.reduce((total, item) => total + item.quantity, 0);
+    const coursesItemCount = courseItems.length;
 
     return (
         <Box pb="120px">
@@ -161,11 +166,11 @@ export default function CartPage() {
                             Meu Carrinho
                         </Text>
                     </Flex>
-                    <Text fontSize="sm" opacity={0.85}>
-                        {itemCount === 0
-                            ? "Seu carrinho esta vazio"
+                        <Text fontSize="sm" opacity={0.85}>
+                            {itemCount === 0
+                            ? "Seu carrinho está vazio"
                             : `${itemCount} ${itemCount === 1 ? "item" : "itens"} no carrinho`}
-                    </Text>
+                        </Text>
                 </Container>
             </Box>
 
@@ -186,7 +191,7 @@ export default function CartPage() {
                             Carrinho vazio
                         </Text>
                         <Text color="fg.muted" mb={6}>
-                            Explore o Mercado LPA e adicione produtos ao seu carrinho.
+                            Explore o Mercado Pró-Familia e adicione produtos ou cursos ao seu carrinho.
                         </Text>
                         <Link href="/marketplace">
                             <Button
@@ -198,17 +203,84 @@ export default function CartPage() {
                                 size="lg"
                             >
                                 <Icon as={LuStore} mr={2} />
-                                Explorar Mercado LPA
+                                Explorar Mercado Pró-Familia
                             </Button>
                         </Link>
                     </MotionBox>
                 ) : (
                     /* Cart with items */
-                    <Flex direction={{ base: "column", lg: "row" }} gap={6}>
-                        {/* Cart Items by Store */}
-                        <Box flex="2">
-                            <AnimatePresence mode="popLayout">
-                                {cartByStore.map((storeGroup, storeIdx) => (
+                        <Flex direction={{ base: "column", lg: "row" }} gap={6}>
+                            {/* Cart Items by Store */}
+                            <Box flex="2">
+                                {coursesItemCount > 0 && (
+                                    <MotionBox
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        bg="bg.surface"
+                                        borderRadius="xl"
+                                        boxShadow="sm"
+                                        overflow="hidden"
+                                        mb={4}
+                                    >
+                                        <Flex px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default" align="center" justify="space-between">
+                                            <Flex align="center" gap={2}>
+                                                <Icon as={LuGraduationCap} color="brand.primary" />
+                                                <Text fontWeight="700">Cursos ({coursesItemCount})</Text>
+                                            </Flex>
+                                        </Flex>
+
+                                        {courseItems.map((course, idx) => (
+                                            <Box key={course.courseId}>
+                                                <Flex px={5} py={4} align="center" justify="space-between" gap={3} wrap="wrap">
+                                                    <Box flex="1" minW="220px">
+                                                        <Text fontWeight="600" fontSize="sm">{course.title}</Text>
+                                                        <Text fontSize="xs" color="fg.muted">Provedor: {course.providerName}</Text>
+                                                        <Text fontSize="sm" color="brand.primary" fontWeight="700" mt={1}>{formatCurrency(course.price)}</Text>
+                                                    </Box>
+                                                    <Flex gap={2}>
+                                                        {course.providerWhatsApp && (
+                                                            <Button
+                                                                size="sm"
+                                                                bg="#25D366"
+                                                                color="white"
+                                                                _hover={{ bg: "#1DA851" }}
+                                                                px={4}
+                                                                borderRadius="xl"
+                                                                onClick={() => {
+                                                                    const buyerName = profile?.displayName || user?.displayName || "Cliente";
+                                                                    const message = `Olá! Sou *${buyerName}* e tenho interesse no curso *${course.title}* (${formatCurrency(course.price)}). Podemos alinhar pagamento e liberação?`;
+                                                                    openWhatsApp(course.providerWhatsApp || "", message);
+                                                                }}
+                                                            >
+                                                                <Icon as={LuMessageCircle} mr={2} /> WhatsApp
+                                                            </Button>
+                                                        )}
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            colorPalette="red"
+                                                            px={4}
+                                                            borderRadius="xl"
+                                                            onClick={() => removeCourseItem(course.courseId)}
+                                                        >
+                                                            <Icon as={LuTrash2} mr={2} /> Remover
+                                                        </Button>
+                                                    </Flex>
+                                                </Flex>
+                                                {idx < courseItems.length - 1 && <Separator mx={5} />}
+                                            </Box>
+                                        ))}
+                                    </MotionBox>
+                                )}
+
+                                {productsItemCount > 0 && (
+                                    <Box mt={coursesItemCount > 0 ? 0 : "48px"} mb={3}>
+                                        <Text fontSize="sm" fontWeight="700" color="fg.muted">Produtos ({productsItemCount})</Text>
+                                    </Box>
+                                )}
+
+                                <AnimatePresence mode="popLayout">
+                                    {cartByStore.map((storeGroup, storeIdx) => (
                                     <MotionBox
                                         key={storeGroup.storeId}
                                         initial={{ opacity: 0, y: 20 }}
@@ -430,6 +502,12 @@ export default function CartPage() {
                                 </Text>
 
                                 <Flex direction="column" gap={3} mb={4}>
+                                    {courseItems.map((course) => (
+                                        <Flex key={course.courseId} justify="space-between" fontSize="sm">
+                                            <Text color="fg.muted" lineClamp={1} maxW="60%">Curso: {course.title}</Text>
+                                            <Text fontWeight="600">{formatCurrency(course.price)}</Text>
+                                        </Flex>
+                                    ))}
                                     {cartByStore.map((sg) => (
                                         <Flex key={sg.storeId} justify="space-between" fontSize="sm">
                                             <Text color="fg.muted" lineClamp={1} maxW="60%">

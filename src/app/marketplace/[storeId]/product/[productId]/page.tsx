@@ -22,7 +22,10 @@ import { useCartStore } from "@/features/cart/store";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
 import { useAuthStore } from "@/features/auth/store";
+import { usePurchasesStore } from "@/features/purchases/store";
 import { ReviewsSection } from "@/features/reviews/components";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { formatCurrencyBRL } from "@/lib/i18n/format";
 
 const log = createLogger("product-detail");
 
@@ -37,6 +40,8 @@ export default function ProductDetailsPage() {
     const viewTrackedRef = useRef(false);
     const { addItem } = useCartStore();
     const { user, profile } = useAuthStore();
+    const isOwnStore = Boolean(user?.uid && store && store.ownerId === user.uid);
+    const { locale, t } = useLanguage();
 
     useEffect(() => {
         const loadData = async () => {
@@ -75,18 +80,41 @@ export default function ProductDetailsPage() {
 
     const handleAddToCart = () => {
         if (!product) return;
+        if (isOwnStore) {
+            toaster.error({ title: "Você não pode comprar da sua própria loja." });
+            return;
+        }
         addItem(product);
         toaster.success({ title: "Produto adicionado ao carrinho!" });
     };
 
+    const { setPendingProduct, resetPrompt } = usePurchasesStore();
+    
     const handleWhatsApp = () => {
         if (!product) return;
+        if (isOwnStore) {
+            toaster.error({ title: "Você não pode comprar da sua própria loja." });
+            return;
+        }
+        
+        // Set pending product for tracking
+        if (store) {
+            setPendingProduct(
+                product.id,
+                store.id,
+                store.name,
+                store.ownerId
+            );
+            // Reset prompt state for new product
+            resetPrompt();
+        }
+        
         const phone = store?.whatsappPhone || "";
         const cleanPhone = phone.replace(/\D/g, "");
         const message = encodeURIComponent(
             `Olá! Tenho interesse no produto: *${product.title}*\n` +
             `Preço: R$ ${product.price.toFixed(2).replace(".", ",")}\n\n` +
-            `Vi no Mercado LPA.`
+            t("product.seenInMarketplace")
         );
         window.open(`https://wa.me/${cleanPhone}?text=${message}`, "_blank");
     };
@@ -104,7 +132,7 @@ export default function ProductDetailsPage() {
             <Container py={8}>
                 <Text>Produto não encontrado.</Text>
                 <Link href="/marketplace">
-                    <Button mt={4}>Voltar para o Mercado LPA</Button>
+                    <Button mt={4}>Voltar para o Mercado Pró-Familia</Button>
                 </Link>
             </Container>
         );
@@ -186,10 +214,7 @@ export default function ProductDetailsPage() {
 
                     <Flex align="center" justify="space-between" mb={4}>
                         <Text fontSize="3xl" fontWeight="800" color="brand.primary">
-                            {new Intl.NumberFormat("pt-BR", {
-                                style: "currency",
-                                currency: "BRL",
-                            }).format(product.price)}
+                            {formatCurrencyBRL(product.price, locale)}
                         </Text>
                         <Badge colorPalette="green" fontSize="sm" px={3} py={1} borderRadius="full">
                             Disponível
@@ -217,6 +242,7 @@ export default function ProductDetailsPage() {
                             color="white"
                             _hover={{ bg: "brand.primary.dark" }}
                             onClick={handleAddToCart}
+                            disabled={isOwnStore}
                         >
                             <Icon as={MdShoppingCart} mr={2} />
                             Adicionar ao Carrinho
@@ -227,11 +253,18 @@ export default function ProductDetailsPage() {
                             size="lg"
                             colorPalette="green"
                             onClick={handleWhatsApp}
+                            disabled={isOwnStore}
                         >
                             <Icon as={FaWhatsapp} mr={2} />
                             Contatar Vendedor via WhatsApp
                         </Button>
                     </Flex>
+
+                    {isOwnStore && (
+                        <Text fontSize="sm" color="fg.muted" mt={3}>
+                            Este é um produto da sua própria loja. Compra própria não é permitida.
+                        </Text>
+                    )}
                 </Box>
 
                 {/* Reviews Section */}

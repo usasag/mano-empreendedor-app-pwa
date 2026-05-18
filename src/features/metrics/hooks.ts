@@ -16,7 +16,8 @@ export function useAdminDashboardMetrics(filters: MetricsFilters) {
         queryKey: ["admin", "metrics", "dashboard", filters],
         queryFn: () => getAdminDashboardMetrics(filters),
         staleTime: 60 * 1000,
-        refetchInterval: 30 * 1000,
+        refetchInterval: (query) => (query.state.error ? false : 30 * 1000),
+        retry: 1,
     });
 }
 
@@ -33,7 +34,8 @@ export function useSellerDashboardMetrics(filters: MetricsFilters) {
         },
         enabled: !!profile,
         staleTime: 60 * 1000,
-        refetchInterval: 30 * 1000,
+        refetchInterval: (query) => (query.state.error ? false : 30 * 1000),
+        retry: 1,
     });
 }
 
@@ -50,7 +52,8 @@ export function useInstructorDashboardMetrics(filters: MetricsFilters) {
         },
         enabled: !!profile,
         staleTime: 60 * 1000,
-        refetchInterval: 30 * 1000,
+        refetchInterval: (query) => (query.state.error ? false : 30 * 1000),
+        retry: 1,
     });
 }
 
@@ -61,7 +64,8 @@ export function useAuditLogs(filters: AuditLogFilters) {
         queryFn: ({ pageParam }) => getAuditLogs(filters, pageParam),
         getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.nextCursor : undefined),
         staleTime: 30 * 1000,
-        refetchInterval: 30 * 1000,
+        refetchInterval: (query) => (query.state.error ? false : 30 * 1000),
+        retry: 1,
     });
 
     const rows = useMemo(

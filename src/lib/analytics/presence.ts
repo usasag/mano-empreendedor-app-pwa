@@ -11,6 +11,14 @@ const log = createLogger("analytics.presence");
 const ACTIVE_SESSIONS_COLLECTION = "active_sessions";
 const HEARTBEAT_INTERVAL_MS = 30000;
 
+function isPermissionError(error: unknown): boolean {
+    if (!(error instanceof Error)) return false;
+    const message = error.message.toLowerCase();
+    return message.includes("missing or insufficient permissions")
+        || message.includes("permission-denied")
+        || message.includes("insufficient permissions");
+}
+
 function createSessionId() {
     if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
         return crypto.randomUUID();
@@ -26,25 +34,32 @@ export interface PresenceIdentity {
 }
 
 export function startPresenceTracking(identity: PresenceIdentity, pathname: string) {
+    if (!identity.userId) {
+        return () => {};
+    }
+
     const sessionId = createSessionId();
     const docRef = doc(db, ACTIVE_SESSIONS_COLLECTION, sessionId);
+    let presenceWriteAllowed = true;
 
     const heartbeat = async () => {
         try {
-            await setDoc(
-                docRef,
-                {
-                    sessionId,
-                    userId: identity.userId || null,
-                    userEmail: identity.userEmail || null,
-                    userRole: identity.userRole || null,
-                    region: identity.region || null,
-                    pathname,
-                    lastSeen: serverTimestamp(),
-                    createdAt: serverTimestamp(),
-                },
-                { merge: true }
-            );
+            if (presenceWriteAllowed) {
+                await setDoc(
+                    docRef,
+                    {
+                        sessionId,
+                        userId: identity.userId,
+                        userEmail: identity.userEmail || null,
+                        userRole: identity.userRole || null,
+                        region: identity.region || null,
+                        pathname,
+                        lastSeen: serverTimestamp(),
+                        createdAt: serverTimestamp(),
+                    },
+                    { merge: true }
+                );
+            }
 
             analyticsTracker.heartbeat(pathname, {
                 userId: identity.userId,
@@ -53,6 +68,11 @@ export function startPresenceTracking(identity: PresenceIdentity, pathname: stri
                 region: identity.region,
             });
         } catch (error) {
+            if (isPermissionError(error)) {
+                presenceWriteAllowed = false;
+                log.warn("Presence writes disabled by permissions; keeping analytics heartbeat only", error);
+                return;
+            }
             log.warn("Failed to send presence heartbeat", error);
         }
     };
@@ -71,6 +91,8 @@ export function startPresenceTracking(identity: PresenceIdentity, pathname: stri
     return () => {
         window.clearInterval(intervalId);
         window.removeEventListener("beforeunload", handleBeforeUnload);
-        void deleteDoc(docRef);
+        if (presenceWriteAllowed) {
+            void deleteDoc(docRef);
+        }
     };
 }

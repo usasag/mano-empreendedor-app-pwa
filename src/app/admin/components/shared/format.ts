@@ -11,5 +11,9 @@ export const formatDateTime = (value: unknown): string => {
     if (value instanceof Date) {
         return value.toLocaleString("pt-BR");
     }
-    return new Date(value as string | number).toLocaleString("pt-BR");
+    const date = new Date(value as string | number);
+    if (Number.isNaN(date.getTime())) {
+        return "-";
+    }
+    return date.toLocaleString("pt-BR");
 };

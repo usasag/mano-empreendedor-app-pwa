@@ -27,15 +27,17 @@ export const createMentorProfile = async (
     userId: string,
     data: Omit<MentorProfile, "id" | "userId" | "createdAt" | "updatedAt" | "isActive" | "rating_avg" | "rating_count">
 ): Promise<void> => {
-    const mentorData = removeUndefined({
-        ...data,
-        id: userId,
-        isActive: true,
-        rating_avg: 0,
-        rating_count: 0,
+    const mentorData = {
+        ...removeUndefined({
+            ...data,
+            id: userId,
+            isActive: true,
+            rating_avg: 0,
+            rating_count: 0,
+        }),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-    });
+    };
     await setDoc(doc(db, MENTORS_COLLECTION, userId), mentorData);
 };
 
@@ -44,10 +46,10 @@ export const updateMentorProfile = async (
     data: Partial<MentorProfile>
 ): Promise<void> => {
     const docRef = doc(db, MENTORS_COLLECTION, userId);
-    await updateDoc(docRef, removeUndefined({
-        ...data,
+    await updateDoc(docRef, {
+        ...removeUndefined(data),
         updatedAt: serverTimestamp(),
-    }));
+    });
 };
 
 export const getMentorProfile = async (userId: string): Promise<MentorProfile | null> => {
@@ -66,7 +68,11 @@ export const listMentors = async (
     const constraints: QueryConstraint[] = [where("isActive", "==", true)];
 
     if (region) {
-        constraints.push(where("region", "==", region));
+        if (region === "Global") {
+            constraints.push(where("region", "in", ["Global", ""]));
+        } else {
+            constraints.push(where("region", "in", [region, "Global"]));
+        }
     }
 
     if (expertise) {
@@ -124,6 +130,10 @@ export const hasExistingRequest = async (
 export const createMentorshipRequest = async (
     data: Omit<MentorshipRequest, "id" | "status" | "createdAt" | "updatedAt">
 ): Promise<string> => {
+    if (data.menteeId === data.mentorId) {
+        throw new Error("Você não pode solicitar mentoria para si mesmo.");
+    }
+
     // Prevent duplicate pending/accepted requests
     const duplicate = await hasExistingRequest(data.menteeId, data.mentorId);
     if (duplicate) {
@@ -133,22 +143,31 @@ export const createMentorshipRequest = async (
     const requestData = removeUndefined({
         ...data,
         status: "pending" as MentorshipStatus,
+    });
+    const payload = {
+        ...requestData,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-    });
-    const docRef = await addDoc(collection(db, REQUESTS_COLLECTION), requestData);
+    };
+    const docRef = await addDoc(collection(db, REQUESTS_COLLECTION), payload);
     return docRef.id;
 };
 
 export const updateMentorshipRequestStatus = async (
     requestId: string,
-    status: MentorshipStatus
+    status: MentorshipStatus,
+    options?: {
+        mentorResponseMessage?: string;
+        mentorContactInfo?: string;
+    }
 ): Promise<void> => {
     const docRef = doc(db, REQUESTS_COLLECTION, requestId);
-    await updateDoc(docRef, {
+    await updateDoc(docRef, removeUndefined({
         status,
+        mentorResponseMessage: options?.mentorResponseMessage,
+        mentorContactInfo: options?.mentorContactInfo,
         updatedAt: serverTimestamp(),
-    });
+    }));
 };
 
 export const getMentorshipRequestsForMentor = async (mentorId: string): Promise<MentorshipRequest[]> => {

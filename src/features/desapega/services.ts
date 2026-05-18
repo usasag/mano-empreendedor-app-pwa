@@ -12,6 +12,7 @@ import {
     query,
     where,
     limit,
+    orderBy,
     serverTimestamp,
     onSnapshot,
     increment,
@@ -21,6 +22,8 @@ import {
 import type { QueryConstraint } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
+import { resolveStorageObjectPath } from "@/lib/firebase/storagePaths";
+import { compressImageFile } from "@/lib/images/compress";
 import type {
     DesapegaItem,
     DesapegaChatGroup,
@@ -38,6 +41,15 @@ const CHAT_GROUPS_COLLECTION = "desapega_chat_groups";
 const CHAT_MESSAGES_COLLECTION = "desapega_chat_messages";
 const CHAT_MEMBERSHIPS_COLLECTION = "desapega_chat_memberships";
 
+async function deleteStorageImage(urlOrPath: string): Promise<void> {
+    const objectPath = resolveStorageObjectPath(urlOrPath);
+    if (!objectPath) {
+        log.warn("Skipping storage delete; unrecognized path:", urlOrPath);
+        return;
+    }
+    await deleteObject(ref(storage, objectPath));
+}
+
 function generateWhatsAppLink(phone: string, itemName: string): string {
     const cleanPhone = phone.replace(/\D/g, "");
     const message = encodeURIComponent(`Olá! Vi seu anúncio "${itemName}" no Bazar do Desapego e tenho interesse.`);
@@ -50,13 +62,14 @@ export async function createDesapegaItem(
 ): Promise<DesapegaItem> {
     log.info("Creating desapega item:", data.title);
     
-    const imageUrls = await Promise.all(
-        images.map(async (image, i) => {
-            const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${image.name}`);
-            await uploadBytes(imageRef, image);
-            return getDownloadURL(imageRef);
-        })
-    );
+    const imageUrls: string[] = [];
+    for (let i = 0; i < images.length; i++) {
+        const compressed = await compressImageFile(images[i]);
+        const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${compressed.name}`);
+        await uploadBytes(imageRef, compressed);
+        const url = await getDownloadURL(imageRef);
+        imageUrls.push(url);
+    }
 
     const whatsappLink = data.sellerPhone 
         ? generateWhatsAppLink(data.sellerPhone, data.title) 
@@ -100,14 +113,16 @@ export async function updateDesapegaItem(
 
     if (newImages && newImages.length > 0) {
         const currentItem = await getDesapegaItem(itemId);
-        const newImageUrls = await Promise.all(
-            newImages.map(async (image, i) => {
-                const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${image.name}`);
-                await uploadBytes(imageRef, image);
-                return getDownloadURL(imageRef);
-            })
-        );
-        updateData.images = [...(currentItem?.images || []), ...newImageUrls];
+        const imageUrls = [...(currentItem?.images || [])];
+        
+        for (let i = 0; i < newImages.length; i++) {
+            const compressed = await compressImageFile(newImages[i]);
+            const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${compressed.name}`);
+            await uploadBytes(imageRef, compressed);
+            const url = await getDownloadURL(imageRef);
+            imageUrls.push(url);
+        }
+        updateData.images = imageUrls;
     }
 
     const docRef = doc(db, ITEMS_COLLECTION, itemId);
@@ -126,8 +141,7 @@ export async function deleteDesapegaItem(itemId: string): Promise<void> {
     await Promise.all(
         item.images.map(async (imageUrl) => {
             try {
-                const imageRef = ref(storage, imageUrl);
-                await deleteObject(imageRef);
+                await deleteStorageImage(imageUrl);
             } catch {
                 log.warn("Failed to delete image:", imageUrl);
             }
@@ -183,14 +197,15 @@ export async function listDesapegaItems(filters?: {
     if (filters?.sellerId) {
         constraints.push(where("sellerId", "==", filters.sellerId));
     }
-    if (filters?.limitCount) {
-        constraints.push(limit(filters.limitCount));
-    }
+
+    // Server-side ordering — avoids client-side sort and ensures limit() returns the most recent items
+    constraints.push(orderBy("createdAt", "desc"));
+    constraints.push(limit(filters?.limitCount || 50));
 
     const q = query(collection(db, ITEMS_COLLECTION), ...constraints);
     const snapshot = await getDocs(q);
     
-    const items = snapshot.docs.map((doc) => {
+    return snapshot.docs.map((doc) => {
         const data = doc.data();
         return {
             id: doc.id,
@@ -199,8 +214,6 @@ export async function listDesapegaItems(filters?: {
             updatedAt: data.updatedAt?.toDate() || new Date(),
         } as DesapegaItem;
     });
-    
-    return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 export async function updateDesapegaItemStatus(
@@ -451,21 +464,28 @@ export async function markMessagesAsRead(chatGroupId: string, userId: string): P
         lastReadAt: serverTimestamp(),
     });
 
+    // Only fetch recent messages (limit 100) to avoid reading the entire chat history
     const q = query(
         collection(db, CHAT_MESSAGES_COLLECTION),
-        where("chatGroupId", "==", chatGroupId)
+        where("chatGroupId", "==", chatGroupId),
+        orderBy("createdAt", "desc"),
+        limit(100)
     );
     const snapshot = await getDocs(q);
     
     const batch = writeBatch(db);
+    let updateCount = 0;
     snapshot.docs.forEach((docSnap) => {
         const data = docSnap.data();
         if (!data.readBy?.includes(userId)) {
             batch.update(docSnap.ref, {
                 readBy: arrayUnion(userId),
             });
+            updateCount++;
         }
     });
     
-    await batch.commit();
+    if (updateCount > 0) {
+        await batch.commit();
+    }
 }

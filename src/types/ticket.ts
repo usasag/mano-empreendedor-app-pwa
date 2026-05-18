@@ -5,7 +5,7 @@ export type TicketCategory =
     | "tecnico"
     | "outro";
 
-export type TicketPriority = "baixa" | "media" | "alta" | "urgente";
+export type TicketPriority = "baixa" | "média" | "alta" | "urgente";
 
 export type TicketStatus =
     | "aberto"

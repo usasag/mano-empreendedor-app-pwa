@@ -50,7 +50,7 @@ const categoryLabelMap: Record<TicketCategory, string> = {
 
 const priorityLabelMap: Record<TicketPriority, string> = {
     baixa: "Baixa",
-    media: "Média",
+    média: "Média",
     alta: "Alta",
     urgente: "Urgente",
 };
@@ -171,6 +171,7 @@ export function AdminTicketsTab({ tickets, onUpdateStatus, onReply }: AdminTicke
                                         onChange={(e) => setReplyById((prev) => ({ ...prev, [ticket.id]: e.target.value }))}
                                         placeholder="Digite uma resposta para este ticket"
                                         borderRadius="lg"
+                                        px={4}
                                     />
                                     <Button
                                         size="sm"

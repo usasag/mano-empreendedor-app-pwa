@@ -12,6 +12,10 @@ interface ActorContext {
     region?: UDVRegion;
 }
 
+function hasActorIdentity(actor?: ActorContext): boolean {
+    return Boolean(actor?.userId);
+}
+
 function withActor(params: AnalyticsEventParams, actor?: ActorContext): AnalyticsEventParams {
     return {
         ...params,
@@ -35,9 +39,18 @@ async function trackAndAudit(options: {
 }) {
     const logger = createLogger("analytics.event");
 
-    await trackEvent(options.eventName, withActor(options.eventParams || {}, options.actor));
+    try {
+        await trackEvent(options.eventName, withActor(options.eventParams || {}, options.actor));
+    } catch (error) {
+        log.warn("Failed to track analytics event", {
+            eventName: options.eventName,
+            error,
+        });
+    }
 
-    if (options.audit) {
+    if (!options.audit || !hasActorIdentity(options.actor)) return;
+
+    try {
         await logger.audit({
             ...options.audit,
             metadata: options.audit.metadata,
@@ -47,6 +60,13 @@ async function trackAndAudit(options: {
                 userRole: options.actor?.userRole,
                 region: options.actor?.region,
             },
+        });
+    } catch (error) {
+        log.warn("Failed to write audit log", {
+            action: options.audit.action,
+            entityType: options.audit.entityType,
+            entityId: options.audit.entityId,
+            error,
         });
     }
 }
@@ -62,6 +82,10 @@ export const analyticsTracker = {
 
     async marketingAttribution(pathname: string, source: UTMSource, medium?: string, campaign?: string, actor?: ActorContext) {
         await trackEvent("page_view", withActor({ pathname, source, medium, campaign }, actor));
+
+        if (!hasActorIdentity(actor)) {
+            return;
+        }
 
         const logger = createLogger("analytics.marketing");
         await logger.audit({

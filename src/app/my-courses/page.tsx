@@ -42,7 +42,7 @@ import {
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
 import { registerCourse, submitCourseForReview } from "@/features/learn/services";
-import { COURSE_CATEGORIES } from "@/lib/constants";
+import { CDU_COURSE_CATEGORIES, COURSE_CATEGORIES, isCasaDaUniaoUser } from "@/lib/constants";
 import type { Course, CourseLevel, CourseStatus } from "@/types/course";
 import Link from "next/link";
 import { ImageUpload } from "@/features/marketplace/components/ImageUpload";
@@ -54,7 +54,7 @@ const log = createLogger("my-courses");
 const MotionBox = motion.create(Box);
 
 const statusLabels: Record<CourseStatus, string> = {
-    pending_registration: "Aguardando Aprovacao",
+    pending_registration: "Aguardando Aprovação",
     draft: "Rascunho",
     pending_review: "Em Revisão",
     approved: "Aprovado",
@@ -76,6 +76,8 @@ export default function MyCoursesPage() {
     const router = useRouter();
     const [courses, setCourses] = useState<Course[]>([]);
     const [loadingCourses, setLoadingCourses] = useState(false);
+    const [pendingByCourse, setPendingByCourse] = useState<Record<string, number>>({});
+    const [totalPendingEnrollments, setTotalPendingEnrollments] = useState(0);
 
     // Registration form state
     const [showRegForm, setShowRegForm] = useState(false);
@@ -103,6 +105,13 @@ export default function MyCoursesPage() {
     const [editAddress, setEditAddress] = useState("");
     const [saving, setSaving] = useState(false);
 
+    const isCasaDaUniao = isCasaDaUniaoUser(user?.uid, profile?.email || user?.email);
+    const availableCourseCategories = isCasaDaUniao ? CDU_COURSE_CATEGORIES : COURSE_CATEGORIES;
+
+    useEffect(() => {
+        setRegCategories((prev) => prev.filter((category) => availableCourseCategories.includes(category)));
+    }, [availableCourseCategories]);
+
     useEffect(() => {
         if (!authLoading && !user) {
             router.push("/login");
@@ -110,11 +119,20 @@ export default function MyCoursesPage() {
     }, [user, authLoading, router]);
 
     useEffect(() => {
-        if (user) {
+        if (!authLoading && user && profile) {
+            const canAccessInstructorArea =
+                profile.role === "instrutor"
+                || profile.role === "administrador"
+                || profile.interests?.includes("instrutor");
+
+            if (!canAccessInstructorArea) {
+                router.push("/profile");
+                return;
+            }
             loadCourses();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user]);
+    }, [user, profile, authLoading]);
 
     const loadCourses = async () => {
         if (!user) return;
@@ -126,9 +144,35 @@ export default function MyCoursesPage() {
                 orderBy("createdAt", "desc")
             );
             const snap = await getDocs(q);
-            setCourses(snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Course[]);
+            const loadedCourses = snap.docs.map((d) => ({ ...d.data(), id: d.id })) as Course[];
+            setCourses(loadedCourses);
+
+            const pendingEntries = await Promise.all(
+                loadedCourses.map(async (course) => {
+                    const enrollmentsRef = collection(db, "courses", course.id, "enrollments");
+                    const pendingQuery = query(
+                        enrollmentsRef,
+                        where("status", "==", "pending_payment")
+                    );
+                    const pendingSnap = await getDocs(pendingQuery);
+                    return [course.id, pendingSnap.size] as const;
+                })
+            );
+
+            const nextPendingByCourse: Record<string, number> = {};
+            let nextTotalPending = 0;
+
+            for (const [courseId, pendingCount] of pendingEntries) {
+                nextPendingByCourse[courseId] = pendingCount;
+                nextTotalPending += pendingCount;
+            }
+
+            setPendingByCourse(nextPendingByCourse);
+            setTotalPendingEnrollments(nextTotalPending);
         } catch (err) {
             log.error("Failed to load courses:", err);
+            setPendingByCourse({});
+            setTotalPendingEnrollments(0);
         } finally {
             setLoadingCourses(false);
         }
@@ -303,20 +347,22 @@ export default function MyCoursesPage() {
                             </Text>
                         </Flex>
                         <Flex gap={2}>
-                            <Link href="/my-courses/metrics">
-                                <Button
-                                    bg="whiteAlpha.200"
-                                    color="white"
-                                    px={4}
-                                    py={2}
-                                    borderRadius="lg"
-                                    _hover={{ bg: "whiteAlpha.300" }}
-                                    size="sm"
-                                >
-                                    <Icon as={LuChartNoAxesCombined} mr={2} />
-                                    Métricas
-                                </Button>
-                            </Link>
+                            {courses.length > 0 && (
+                                <Link href="/my-courses/metrics">
+                                    <Button
+                                        bg="whiteAlpha.200"
+                                        color="white"
+                                        px={4}
+                                        py={2}
+                                        borderRadius="lg"
+                                        _hover={{ bg: "whiteAlpha.300" }}
+                                        size="sm"
+                                    >
+                                        <Icon as={LuChartNoAxesCombined} mr={2} />
+                                        Métricas
+                                    </Button>
+                                </Link>
+                            )}
                             <Button
                                 bg="whiteAlpha.200"
                                 color="white"
@@ -335,6 +381,11 @@ export default function MyCoursesPage() {
                     <Text fontSize="sm" opacity={0.85}>
                         Solicite, crie e gerencie seus cursos para a comunidade.
                     </Text>
+                    <Flex mt={3}>
+                        <Badge colorPalette="whiteAlpha" fontSize="xs" p={2} borderRadius="lg">
+                            Matrículas pendentes: {totalPendingEnrollments}
+                        </Badge>
+                    </Flex>
                 </Container>
             </Box>
 
@@ -358,7 +409,7 @@ export default function MyCoursesPage() {
                         </Text>
 
                         <Flex direction="column" gap={4}>
-                            <Box>
+                            <Box data-tour="course-title">
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
                                     Nome do Curso *
                                 </Text>
@@ -373,7 +424,7 @@ export default function MyCoursesPage() {
                                 />
                             </Box>
 
-                            <Box>
+                            <Box data-tour="course-description">
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
                                     Qual o objetivo principal do curso? *
                                 </Text>
@@ -394,7 +445,7 @@ export default function MyCoursesPage() {
                                     Categorias do Curso *
                                 </Text>
                                 <Flex gap={2} flexWrap="wrap">
-                                    {COURSE_CATEGORIES.map((cat) => (
+                                    {availableCourseCategories.map((cat) => (
                                         <Button
                                             key={cat}
                                             size="sm"
@@ -530,6 +581,7 @@ export default function MyCoursesPage() {
                                     px={4}
                                     py={2}
                                     borderRadius="lg"
+                                    data-tour="course-submit"
                                 >
                                     <Icon as={LuSend} mr={2} />
                                     Enviar Solicitação
@@ -715,8 +767,9 @@ export default function MyCoursesPage() {
                                 <ImageUpload
                                     label="Imagem de Capa"
                                     description="Arraste ou clique para enviar a capa do curso"
-                                    path={`courses/${editingCourse.id}/cover`}
+                                    path={`courses/${user?.uid}/cover`}
                                     currentImage={editCoverImage || undefined}
+                                    enableEditor
                                     onImageUploaded={(url) => setEditCoverImage(url)}
                                 />
                             </Box>
@@ -776,6 +829,7 @@ export default function MyCoursesPage() {
                             _hover={{ bg: "orange.700" }}
                             size="lg"
                             onClick={() => setShowRegForm(true)}
+                            borderRadius="lg"
                         >
                             <Icon as={LuPlus} mr={2} />
                             Solicitar Primeiro Curso
@@ -803,9 +857,14 @@ export default function MyCoursesPage() {
                                     <Box flex="1" minW="200px">
                                         <Flex align="center" gap={2} mb={1}>
                                             <Text fontWeight="600" fontSize="sm">{course.title}</Text>
-                                            <Badge colorPalette={statusColors[course.status]} fontSize="xs">
+                                            <Badge colorPalette={statusColors[course.status]} fontSize="xs" px={2} borderRadius="lg">
                                                 {statusLabels[course.status]}
                                             </Badge>
+                                            {pendingByCourse[course.id] > 0 && (
+                                                <Badge colorPalette="orange" fontSize="xs" px={2} borderRadius="lg">
+                                                    {pendingByCourse[course.id]} pendente(s)
+                                                </Badge>
+                                            )}
                                         </Flex>
                                         <Text fontSize="xs" color="fg.muted" lineClamp={1}>
                                             {course.description || course.goal || "Sem descrição"}
@@ -828,7 +887,7 @@ export default function MyCoursesPage() {
                                         {/* View — only if approved */}
                                         {course.status === "approved" && (
                                             <Link href={`/learn/${course.id}`}>
-                                                <Button size="xs" variant="outline">
+                                                <Button size="xs" variant="outline" px={2} py={1}>
                                                     <Icon as={LuEye} mr={2} /> Ver
                                                 </Button>
                                             </Link>
@@ -837,8 +896,16 @@ export default function MyCoursesPage() {
                                         {/* Edit Content — only if draft, revision, or approved */}
                                         {(course.status === "draft" || course.status === "revision" || course.status === "approved") && (
                                             <Link href={`/my-courses/${course.id}`}>
-                                                <Button size="xs" variant="outline" colorPalette="orange">
+                                                <Button size="xs" variant="outline" colorPalette="orange" px={2} py={1}>
                                                     <Icon as={LuPencil} mr={2} /> Editar Conteúdo
+                                                </Button>
+                                            </Link>
+                                        )}
+
+                                        {!course.isFree && pendingByCourse[course.id] > 0 && (
+                                            <Link href={`/my-courses/${course.id}`}>
+                                                <Button size="xs" colorPalette="orange">
+                                                    Solicitações ({pendingByCourse[course.id]})
                                                 </Button>
                                             </Link>
                                         )}
@@ -849,6 +916,8 @@ export default function MyCoursesPage() {
                                                 size="xs"
                                                 variant="outline"
                                                 onClick={() => handleEdit(course)}
+                                                px={2}
+                                                py={1}
                                             >
                                                 <Icon as={LuPencil} mr={2} /> Editar Informações
                                             </Button>
@@ -862,6 +931,8 @@ export default function MyCoursesPage() {
                                                 color="white"
                                                 _hover={{ bg: "blue.600" }}
                                                 onClick={() => handleSubmitForReview(course.id)}
+                                                px={2}
+                                                py={1}
                                             >
                                                 <Icon as={LuSend} mr={2} />
                                                 Enviar para Revisão

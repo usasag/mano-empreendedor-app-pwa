@@ -11,7 +11,7 @@ export function MetricCard({ metric }: MetricCardProps) {
     const isPositive = metric.trend.percentage >= 0;
 
     return (
-        <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
+        <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={5}>
             <Text fontSize="xs" color="fg.muted" mb={1}>
                 {metric.label}
             </Text>
@@ -19,7 +19,7 @@ export function MetricCard({ metric }: MetricCardProps) {
                 {metric.value}
             </Text>
             <Flex align="center" justify="space-between" gap={2}>
-                <Badge colorPalette={isPositive ? "green" : "red"} borderRadius="full" px={2}>
+                <Badge colorPalette={isPositive ? "green" : "red"} borderRadius="full" px={2} py={1} fontSize="xs">
                     {isPositive ? "+" : ""}{metric.trend.percentage}%
                 </Badge>
                 {metric.hint && (

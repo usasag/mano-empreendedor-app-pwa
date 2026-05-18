@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
+import { z } from "zod";
+
+const cleanupSchema = z.object({
+    minutes: z.number().int().min(1).max(120).optional().default(2),
+    dryRun: z.boolean().optional().default(false),
+});
 
 async function requireAdmin(request: NextRequest) {
     const authHeader = request.headers.get("authorization") || "";
@@ -10,20 +16,19 @@ async function requireAdmin(request: NextRequest) {
         return { error: NextResponse.json({ error: "Missing auth token" }, { status: 401 }) };
     }
 
-    const decoded = await adminAuth.verifyIdToken(token);
-    const userDoc = await adminDb.collection("users").doc(decoded.uid).get();
-    const role = userDoc.data()?.role;
+    try {
+        const decoded = await adminAuth.verifyIdToken(token);
+        const userDoc = await adminDb.collection("users").doc(decoded.uid).get();
+        const role = userDoc.data()?.role;
 
-    if (role !== "administrador") {
-        return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+        if (role !== "administrador") {
+            return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+        }
+
+        return { uid: decoded.uid };
+    } catch (error) {
+        return { error: NextResponse.json({ error: "Unauthorized", details: String(error) }, { status: 401 }) };
     }
-
-    return { uid: decoded.uid };
-}
-
-interface CleanupPayload {
-    minutes?: number;
-    dryRun?: boolean;
 }
 
 export async function POST(request: NextRequest) {
@@ -33,18 +38,48 @@ export async function POST(request: NextRequest) {
             return auth.error;
         }
 
-        const body = (await request.json().catch(() => ({}))) as CleanupPayload;
-        const minutes = Math.max(1, Math.min(120, Number(body.minutes || 2)));
-        const dryRun = Boolean(body.dryRun);
+        const rawBody = await request.json().catch(() => ({}));
+        const validation = cleanupSchema.safeParse(rawBody);
 
-        const cutoffMs = Date.now() - minutes * 60 * 1000;
-        const snapshot = await adminDb.collection("active_sessions").get();
-        const stale = snapshot.docs.filter((docSnap) => {
-            const data = docSnap.data() as { lastSeen?: { toDate?: () => Date } };
-            const lastSeen = data.lastSeen?.toDate?.();
-            if (!lastSeen) return true;
-            return lastSeen.getTime() < cutoffMs;
-        });
+        if (!validation.success) {
+            return NextResponse.json(
+                { error: "Invalid request body", details: validation.error.format() },
+                { status: 400 }
+            );
+        }
+
+        const { minutes, dryRun } = validation.data;
+
+        // Rate limit: check if this user has performed a cleanup in the last 60 seconds
+        const oneMinuteAgo = new Date(Date.now() - 60000);
+        const recentAudit = await adminDb
+            .collection("audit_logs")
+            .where("action", "==", "SESSION_CLEANUP")
+            .where("context.userId", "==", auth.uid)
+            .where("timestamp", ">", oneMinuteAgo)
+            .limit(1)
+            .get();
+
+        if (!recentAudit.empty) {
+            return NextResponse.json(
+                { error: "Too many requests. Please wait 60 seconds." },
+                { status: 429 }
+            );
+        }
+
+        const cutoffDate = new Date(Date.now() - minutes * 60 * 1000);
+
+        // Optimized query to fetch stale sessions.
+        // We filter by lastSeen < cutoffDate to avoid fetching all documents.
+        // Sessions without lastSeen are not caught by this query but this is a
+        // trade-off for DoS protection on large datasets.
+        const snapshot = await adminDb
+            .collection("active_sessions")
+            .where("lastSeen", "<", cutoffDate)
+            .limit(1000) // Safety limit for single batch
+            .get();
+
+        const stale = snapshot.docs;
 
         if (!dryRun && stale.length > 0) {
             const chunkSize = 400;
@@ -56,6 +91,7 @@ export async function POST(request: NextRequest) {
             }
         }
 
+        // Always log the action for audit and rate-limiting
         await adminDb.collection("audit_logs").add({
             action: "SESSION_CLEANUP",
             entityType: "session",
@@ -65,6 +101,7 @@ export async function POST(request: NextRequest) {
                 minutes,
                 dryRun,
                 staleCount: stale.length,
+                limitReached: stale.length === 1000
             },
             context: {
                 userId: auth.uid,

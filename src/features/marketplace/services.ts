@@ -12,8 +12,8 @@ import {
     where,
     orderBy,
     limit,
-    serverTimestamp,
     increment,
+    serverTimestamp,
     QueryConstraint,
 } from "firebase/firestore";
 import {
@@ -94,7 +94,7 @@ export const getStore = async (storeId: string): Promise<Store | null> => {
     const docRef = doc(db, STORES_COLLECTION, storeId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Store;
+        return { ...docSnap.data(), id: docSnap.id } as Store;
     }
     return null;
 };
@@ -109,7 +109,7 @@ export const getStoreByOwner = async (ownerId: string): Promise<Store | null> =>
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
         const docSnap = querySnapshot.docs[0];
-        return { id: docSnap.id, ...docSnap.data() } as Store;
+        return { ...docSnap.data(), id: docSnap.id } as Store;
     }
     return null;
 };
@@ -124,8 +124,8 @@ export const getStoresByOwner = async (ownerId: string): Promise<Store[]> => {
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((d) => ({
-        id: d.id,
         ...d.data(),
+        id: d.id,
     })) as Store[];
 };
 
@@ -138,7 +138,11 @@ export const listStores = async (
     ];
 
     if (filters?.region) {
-        constraints.push(where("region", "==", filters.region));
+        if (filters.region === "Global") {
+            constraints.push(where("region", "in", ["Global", ""]));
+        } else {
+            constraints.push(where("region", "in", [filters.region, "Global"]));
+        }
     }
 
     if (filters?.category) {
@@ -151,8 +155,8 @@ export const listStores = async (
     const q = query(collection(db, STORES_COLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
         ...doc.data(),
+        id: doc.id,
     })) as Store[];
 };
 
@@ -164,8 +168,8 @@ export const listAllStores = async (limitCount: number = 50): Promise<Store[]> =
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
         ...doc.data(),
+        id: doc.id,
     })) as Store[];
 };
 
@@ -202,6 +206,7 @@ export const createProduct = async (
         storeId,
         titleLower: data.title.toLowerCase(),
         status: "approved" as Product["status"],
+        viewCount: 0,
         rating_avg: 0,
         rating_count: 0,
         createdAt: serverTimestamp(),
@@ -252,9 +257,14 @@ export const incrementProductView = async (
     actor?: { userId?: string; userEmail?: string; userRole?: UserRole; region?: UDVRegion }
 ): Promise<void> => {
     const docRef = productDoc(storeId, productId);
-    await updateDoc(docRef, {
-        viewCount: increment(1)
-    });
+    try {
+        await updateDoc(docRef, {
+            viewCount: increment(1),
+        });
+    } catch {
+        // Document may not exist; silently ignore
+        return;
+    }
     void analyticsTracker.productViewed(productId, storeId, actor);
 };
 
@@ -281,7 +291,11 @@ export const listAllProducts = async (
     ];
 
     if (filters?.region) {
-        constraints.push(where("region", "==", filters.region));
+        if (filters.region === "Global") {
+            constraints.push(where("region", "in", ["Global", ""]));
+        } else {
+            constraints.push(where("region", "in", [filters.region, "Global"]));
+        }
     }
 
     // Server-side prefix search on titleLower field

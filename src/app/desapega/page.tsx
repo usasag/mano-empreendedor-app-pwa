@@ -75,12 +75,13 @@ export default function DesapegaPage() {
             });
             setItems(itemsData);
             
-            if (effectiveRegion) {
-                const groupsData = await getChatGroupsByRegion(effectiveRegion as UDVRegion);
-                setChatGroups(groupsData);
-            } else {
-                setChatGroups([]);
-            }
+            // Group chat temporarily disabled
+            // if (effectiveRegion) {
+            //     const groupsData = await getChatGroupsByRegion(effectiveRegion as UDVRegion);
+            //     setChatGroups(groupsData);
+            // } else {
+            //     setChatGroups([]);
+            // }
         } catch (error) {
             console.error("Error loading desapega data:", error);
             toaster.error({ title: "Erro ao carregar dados" });
@@ -152,7 +153,7 @@ export default function DesapegaPage() {
                 </Text>
             </MotionBox>
 
-            {/* Tabs */}
+            {/* Tabs - Group chat temporarily disabled */}
             <Flex bg="bg.surface" borderBottom="1px solid" borderColor="border.default">
                 <Flex flex="1" justify="center">
                     <Button
@@ -170,6 +171,8 @@ export default function DesapegaPage() {
                         Anúncios
                     </Button>
                 </Flex>
+                {/* Group chat temporarily disabled */}
+                {/* 
                 <Flex flex="1" justify="center">
                     <Button
                         variant="ghost"
@@ -186,6 +189,7 @@ export default function DesapegaPage() {
                         Grupos
                     </Button>
                 </Flex>
+                */}
             </Flex>
 
             {/* Filter Toggle Button */}
@@ -307,7 +311,7 @@ export default function DesapegaPage() {
                                     border="none"
                                 >
                                     <option value="">
-                                        {!selectedState ? "Selecione um estado" : loadingCities ? "Carregando..." : "Todas as cidades"}
+                                        {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Todas as cidades"}
                                     </option>
                                     {cities.map((c) => (
                                         <option key={c.id} value={c.nome}>{c.nome}</option>

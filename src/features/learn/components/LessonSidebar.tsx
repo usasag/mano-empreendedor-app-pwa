@@ -16,7 +16,7 @@ export function LessonSidebar({ course, enrollment, currentLessonId }: LessonSid
 
     // Simple logic: unlock if previous is completed or it's the first lesson
     // For now, we'll unlock everything if enrolled
-    const isLessonLocked = (lessonId: string, index: number) => !enrollment;
+    const isLessonLocked = () => !enrollment || enrollment.status !== "approved";
 
     return (
         <Box h="100%" overflowY="auto" bg="bg.surface" borderRight="1px solid" borderColor="border.default">
@@ -25,7 +25,7 @@ export function LessonSidebar({ course, enrollment, currentLessonId }: LessonSid
                     {course.title}
                 </Text>
                 <Flex align="center" gap={2} mt={2}>
-                    <Badge colorPalette="green">{Math.round(enrollment?.progress || 0)}% Concluído</Badge>
+                    <Badge colorPalette="green" px={2}>{Math.round(enrollment?.progress || 0)}% Concluído</Badge>
                 </Flex>
             </Box>
 
@@ -43,10 +43,10 @@ export function LessonSidebar({ course, enrollment, currentLessonId }: LessonSid
                             </Box>
                         </Accordion.ItemTrigger>
                         <Accordion.ItemContent pb={0} pt={0}>
-                            {module.lessons.sort((a, b) => a.order - b.order).map((lesson, idx) => {
+                            {module.lessons.sort((a, b) => a.order - b.order).map((lesson) => {
                                 const isActive = currentLessonId === lesson.id;
                                 const isCompleted = isLessonCompleted(lesson.id);
-                                const isLocked = isLessonLocked(lesson.id, idx);
+                                const isLocked = isLessonLocked();
 
                                 return (
                                     <Link

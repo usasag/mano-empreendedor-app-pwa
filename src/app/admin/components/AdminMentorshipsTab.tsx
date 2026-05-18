@@ -1,17 +1,17 @@
 "use client";
 
-import { Badge, Box, Button, Flex, Separator, Text } from "@chakra-ui/react";
-import type { MentorProfile, MentorshipRequest, MentorshipStatus } from "@/types/mentorship";
+import { Badge, Box, Button, Flex, IconButton, Separator, Text } from "@chakra-ui/react";
+import type { MentorProfile, MentorshipRequest } from "@/types/mentorship";
 import { formatDateTime } from "./shared/format";
+import { LuLinkedin } from "react-icons/lu";
 
 interface AdminMentorshipsTabProps {
     mentors: MentorProfile[];
     requests: MentorshipRequest[];
     onToggleMentorActive: (userId: string, isActive: boolean) => Promise<void>;
-    onUpdateRequestStatus: (requestId: string, status: MentorshipStatus) => Promise<void>;
 }
 
-const statusColorMap: Record<MentorshipStatus, string> = {
+const statusColorMap: Record<MentorshipRequest["status"], string> = {
     pending: "yellow",
     accepted: "green",
     rejected: "red",
@@ -19,7 +19,7 @@ const statusColorMap: Record<MentorshipStatus, string> = {
     cancelled: "gray",
 };
 
-const statusLabelMap: Record<MentorshipStatus, string> = {
+const statusLabelMap: Record<MentorshipRequest["status"], string> = {
     pending: "Pendente",
     accepted: "Aceita",
     rejected: "Rejeitada",
@@ -31,7 +31,6 @@ export function AdminMentorshipsTab({
     mentors,
     requests,
     onToggleMentorActive,
-    onUpdateRequestStatus,
 }: AdminMentorshipsTabProps) {
     return (
         <Box>
@@ -51,10 +50,27 @@ export function AdminMentorshipsTab({
                                 <Box>
                                     <Text fontWeight="600" fontSize="sm">{mentor.displayName}</Text>
                                     <Text fontSize="xs" color="fg.muted">
-                                        {mentor.region} | {mentor.yearsOfExperience} anos | {mentor.expertise.slice(0, 3).join(", ")}
+                                        {mentor.region} | {mentor.yearsOfExperience} anos de experiência | {mentor.expertise.slice(0, 3).join(", ")}
                                     </Text>
                                 </Box>
                                 <Flex align="center" gap={2}>
+                                    {mentor.linkedin && (
+                                        <a
+                                            href={mentor.linkedin}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={`LinkedIn de ${mentor.displayName}`}
+                                        >
+                                            <IconButton
+                                                aria-label="Abrir LinkedIn"
+                                                size="sm"
+                                                variant="outline"
+                                                borderRadius="xl"
+                                            >
+                                                <LuLinkedin />
+                                            </IconButton>
+                                        </a>
+                                    )}
                                     <Badge colorPalette={mentor.isActive ? "green" : "gray"} borderRadius="full" px={2} py={1} fontSize="xs">
                                         {mentor.isActive ? "Ativo" : "Inativo"}
                                     </Badge>
@@ -93,13 +109,9 @@ export function AdminMentorshipsTab({
                                     <Text fontSize="xs" color="fg.muted" mb={2}>
                                         Contato: {request.contactInfo || "Não informado"} | {formatDateTime(request.createdAt)}
                                     </Text>
-                                    <Flex gap={2} wrap="wrap">
-                                        <Button size="sm" variant="outline" px={4} borderRadius="lg" onClick={() => onUpdateRequestStatus(request.id, "pending")}>Pendente</Button>
-                                        <Button size="sm" variant="outline" px={4} borderRadius="lg" colorPalette="green" onClick={() => onUpdateRequestStatus(request.id, "accepted")}>Aceitar</Button>
-                                        <Button size="sm" variant="outline" px={4} borderRadius="lg" colorPalette="red" onClick={() => onUpdateRequestStatus(request.id, "rejected")}>Rejeitar</Button>
-                                        <Button size="sm" variant="outline" px={4} borderRadius="lg" colorPalette="blue" onClick={() => onUpdateRequestStatus(request.id, "completed")}>Concluir</Button>
-                                        <Button size="sm" variant="outline" px={4} borderRadius="lg" onClick={() => onUpdateRequestStatus(request.id, "cancelled")}>Cancelar</Button>
-                                    </Flex>
+                                    <Text fontSize="xs" color="fg.muted">
+                                        Status controlado entre mentor e mentorado.
+                                    </Text>
                                 </Box>
                                 {idx < requests.length - 1 && <Separator />}
                             </Box>

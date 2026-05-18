@@ -10,7 +10,6 @@ import {
     Textarea,
     VStack,
     Text,
-    SimpleGrid,
 } from "@chakra-ui/react";
 import { createProduct, updateProduct } from "../services";
 import { Product } from "@/types/store";

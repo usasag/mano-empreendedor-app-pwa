@@ -11,6 +11,8 @@ import {
     Spinner,
     HStack,
     Icon,
+    Input,
+    Textarea,
 } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuArrowLeft, LuInbox } from "react-icons/lu";
@@ -21,6 +23,7 @@ import { MentorshipStatus } from "@/types/mentorship";
 import { updateMentorshipRequestStatus } from "@/features/mentorship/services";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
+import { useState } from "react";
 
 const log = createLogger("mentorship.requests");
 const MotionBox = motion.create(Box);
@@ -71,6 +74,11 @@ export default function MyRequestsPage() {
         userMentorProfile,
     } = useMentorshipStore();
 
+    const [actionRequestId, setActionRequestId] = useState<string | null>(null);
+    const [actionStatus, setActionStatus] = useState<MentorshipStatus | null>(null);
+    const [responseMessage, setResponseMessage] = useState("");
+    const [mentorContactInfo, setMentorContactInfo] = useState("");
+
     useEffect(() => {
         if (user) {
             fetchRequests(user.uid, !!userMentorProfile);
@@ -79,8 +87,15 @@ export default function MyRequestsPage() {
 
     const handleStatusUpdate = async (requestId: string, status: MentorshipStatus) => {
         try {
-            await updateMentorshipRequestStatus(requestId, status);
+            await updateMentorshipRequestStatus(requestId, status, {
+                mentorResponseMessage: responseMessage.trim() || undefined,
+                mentorContactInfo: mentorContactInfo.trim() || undefined,
+            });
             toaster.success({ title: "Status atualizado!" });
+            setActionRequestId(null);
+            setActionStatus(null);
+            setResponseMessage("");
+            setMentorContactInfo("");
             if (user) {
                 fetchRequests(user.uid, !!userMentorProfile);
             }
@@ -88,6 +103,13 @@ export default function MyRequestsPage() {
             log.error("Error updating status:", error);
             toaster.error({ title: "Erro ao atualizar status" });
         }
+    };
+
+    const openActionComposer = (requestId: string, status: MentorshipStatus) => {
+        setActionRequestId(requestId);
+        setActionStatus(status);
+        setResponseMessage("");
+        setMentorContactInfo("");
     };
 
     if (!user) {
@@ -191,6 +213,16 @@ export default function MyRequestsPage() {
                                                         </Text>
                                                     </Box>
                                                 )}
+                                                {req.mentorResponseMessage && (
+                                                    <Text mt="8px" fontSize="sm" color="fg.default">
+                                                        Resposta do mentor: {req.mentorResponseMessage}
+                                                    </Text>
+                                                )}
+                                                {req.mentorContactInfo && (
+                                                    <Text mt="8px" fontSize="sm" fontWeight="600" color="brand.primary">
+                                                        Contato do mentor: {req.mentorContactInfo}
+                                                    </Text>
+                                                )}
                                             </Box>
                                             <StatusBadge status={req.status} />
                                         </Flex>
@@ -247,18 +279,78 @@ export default function MyRequestsPage() {
                                                     <Text mt="8px" fontSize="sm" fontWeight="600" color="brand.primary">
                                                         Contato: {req.contactInfo}
                                                     </Text>
+                                                    {req.mentorResponseMessage && (
+                                                        <Text mt="8px" fontSize="sm" color="fg.default">
+                                                            Sua resposta: {req.mentorResponseMessage}
+                                                        </Text>
+                                                    )}
                                                 </Box>
                                                 <Stack align={{ base: "start", md: "end" }} gap="12px">
                                                     <StatusBadge status={req.status} />
                                                     {req.status === "pending" && (
-                                                        <HStack gap="8px">
+                                                        <Stack gap="8px" align={{ base: "stretch", md: "end" }}>
+                                                            {actionRequestId === req.id && (actionStatus === "accepted" || actionStatus === "rejected") && (
+                                                                <Box
+                                                                    p="12px"
+                                                                    bg="bg.panel"
+                                                                    borderRadius="12px"
+                                                                    border="1px solid"
+                                                                    borderColor="border.default"
+                                                                    minW={{ base: "100%", md: "320px" }}
+                                                                >
+                                                                    <Text fontSize="xs" color="fg.muted" mb="6px">
+                                                                        {actionStatus === "accepted" ? "Mensagem para o mentorado" : "Motivo da recusa (opcional)"}
+                                                                    </Text>
+                                                                    <Textarea
+                                                                        value={responseMessage}
+                                                                        onChange={(e) => setResponseMessage(e.currentTarget.value)}
+                                                                        rows={3}
+                                                                        placeholder={actionStatus === "accepted" ? "Ex.: Vamos iniciar na próxima semana." : "Ex.: Minha agenda está lotada no momento."}
+                                                                        mb="8px"
+                                                                    />
+                                                                    <Text fontSize="xs" color="fg.muted" mb="6px">
+                                                                        Seu contato para o mentorado {actionStatus === "accepted" ? "(obrigatório)" : "(opcional)"}
+                                                                    </Text>
+                                                                    <Input
+                                                                        value={mentorContactInfo}
+                                                                        onChange={(e) => setMentorContactInfo(e.currentTarget.value)}
+                                                                        placeholder="WhatsApp, e-mail ou outro contato"
+                                                                        mb="8px"
+                                                                    />
+                                                                    <HStack justify="flex-end" gap="8px">
+                                                                        <Button
+                                                                            size="sm"
+                                                                            variant="ghost"
+                                                                            onClick={() => {
+                                                                                setActionRequestId(null);
+                                                                                setActionStatus(null);
+                                                                                setResponseMessage("");
+                                                                                setMentorContactInfo("");
+                                                                            }}
+                                                                        >
+                                                                            Cancelar
+                                                                        </Button>
+                                                                        <Button
+                                                                            size="sm"
+                                                                            colorPalette={actionStatus === "accepted" ? "green" : "red"}
+                                                                            onClick={() => handleStatusUpdate(req.id, actionStatus)}
+                                                                            disabled={actionStatus === "accepted" && !mentorContactInfo.trim()}
+                                                                        >
+                                                                            Confirmar {actionStatus === "accepted" ? "aceite" : "recusa"}
+                                                                        </Button>
+                                                                    </HStack>
+                                                                </Box>
+                                                            )}
+
+                                                            <HStack gap="8px">
                                                             <Button
                                                                 size="sm"
                                                                 bg="green.500"
                                                                 color="white"
                                                                 borderRadius="10px"
-                                                                onClick={() => handleStatusUpdate(req.id, "accepted")}
+                                                                onClick={() => openActionComposer(req.id, "accepted")}
                                                                 _hover={{ bg: "green.600" }}
+                                                                p={3}
                                                             >
                                                                 Aceitar
                                                             </Button>
@@ -267,11 +359,13 @@ export default function MyRequestsPage() {
                                                                 variant="outline"
                                                                 colorPalette="red"
                                                                 borderRadius="10px"
-                                                                onClick={() => handleStatusUpdate(req.id, "rejected")}
+                                                                onClick={() => openActionComposer(req.id, "rejected")}
+                                                                p={3}
                                                             >
                                                                 Recusar
                                                             </Button>
-                                                        </HStack>
+                                                            </HStack>
+                                                        </Stack>
                                                     )}
                                                 </Stack>
                                             </Flex>

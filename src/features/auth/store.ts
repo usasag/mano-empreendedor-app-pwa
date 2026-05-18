@@ -12,11 +12,12 @@ import {
     updateProfile,
     type User,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, query, where, getCountFromServer } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import type { UserProfile, UserRole, UDVRegion, UserInterest } from "@/types";
 import { createLogger } from "@/lib/logger";
 import { analyticsTracker } from "@/lib/analytics/tracker";
+import { CDU_ADMIN_EMAIL, CDU_ADMIN_UID } from "@/lib/constants";
 
 const log = createLogger("auth");
 
@@ -26,6 +27,7 @@ interface AuthState {
     loading: boolean;
     error: string | null;
     initialized: boolean;
+    isLoggingOut: boolean;
 
     // Actions
     initialize: () => () => void;
@@ -48,6 +50,9 @@ export interface SignUpData {
     state?: string;
     stateName?: string;
     city?: string;
+    outsideBrazil?: boolean;
+    outsideBrazilLocation?: string;
+    languagePreference?: "pt-BR" | "en-US";
     interests: UserInterest[];
 }
 
@@ -59,6 +64,9 @@ export interface CompleteProfileData {
     state?: string;
     stateName?: string;
     city?: string;
+    outsideBrazil?: boolean;
+    outsideBrazilLocation?: string;
+    languagePreference?: "pt-BR" | "en-US";
     interests: UserInterest[];
 }
 
@@ -68,7 +76,30 @@ async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
     const docRef = doc(db, "users", uid);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { uid, ...docSnap.data() } as UserProfile;
+        const profileData = docSnap.data();
+        
+        // Count user's stores
+        let storesCount = 0;
+        try {
+            const storesQuery = query(
+                collection(db, "stores"),
+                where("ownerId", "==", uid)
+            );
+            const countSnap = await getCountFromServer(storesQuery);
+            storesCount = countSnap.data().count;
+        } catch (error) {
+            console.warn("Failed to count stores:", error);
+        }
+
+        const normalizedEmail = ((profileData?.email as string | undefined) || "").toLowerCase();
+        const isCduAdmin = uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
+
+        return {
+            uid, 
+            ...profileData,
+            ...(isCduAdmin ? { role: "administrador" as UserRole } : {}),
+            storesCount,
+        } as UserProfile;
     }
     return null;
 }
@@ -78,17 +109,22 @@ async function createUserProfile(
     data: Partial<UserProfile>
 ): Promise<UserProfile> {
     log.info("Creating user profile for:", uid);
+    const normalizedEmail = (data.email || "").toLowerCase();
+    const isCduAdmin = uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
     const profile: Omit<UserProfile, "uid"> = {
         email: data.email || "",
         displayName: data.displayName || "",
         photoURL: data.photoURL || "",
         phone: data.phone || "",
-        role: "membro" as UserRole,
+        role: isCduAdmin ? ("administrador" as UserRole) : ("membro" as UserRole),
         region: data.region || "1ª Região",
         nucleo_local: data.nucleo_local || "",
         state: data.state || "",
         stateName: data.stateName || "",
         city: data.city || "",
+        outsideBrazil: data.outsideBrazil || false,
+        outsideBrazilLocation: data.outsideBrazilLocation || "",
+        languagePreference: data.languagePreference || "pt-BR",
         interests: data.interests || [],
         badges: [],
         profileComplete: data.profileComplete ?? false,
@@ -114,13 +150,31 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     loading: true,
     error: null,
     initialized: false,
+    isLoggingOut: false,
 
     initialize: () => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
                 try {
                     const profile = await fetchUserProfile(user.uid);
-                    set({ user, profile, loading: false, initialized: true });
+                    const normalizedEmail = (user.email || "").toLowerCase();
+                    const isCduAdmin = user.uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
+                    const effectiveProfile = isCduAdmin && profile
+                        ? { ...profile, role: "administrador" as UserRole }
+                        : profile;
+
+                    if (isCduAdmin && profile?.role !== "administrador") {
+                        try {
+                            await updateDoc(doc(db, "users", user.uid), {
+                                role: "administrador",
+                                updatedAt: serverTimestamp(),
+                            });
+                        } catch (err) {
+                            log.warn("Could not persist CDU admin role in profile document:", err);
+                        }
+                    }
+
+                    set({ user, profile: effectiveProfile, loading: false, initialized: true });
                 } catch {
                     set({ user, profile: null, loading: false, initialized: true });
                 }
@@ -175,6 +229,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 state: data.state,
                 stateName: data.stateName,
                 city: data.city,
+                outsideBrazil: data.outsideBrazil,
+                outsideBrazilLocation: data.outsideBrazilLocation,
+                languagePreference: data.languagePreference,
                 interests: data.interests,
                 profileComplete: true,
                 authProvider: "email",
@@ -249,9 +306,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 state: data.state,
                 stateName: data.stateName,
                 city: data.city,
+                outsideBrazil: data.outsideBrazil,
+                outsideBrazilLocation: data.outsideBrazilLocation,
                 interests: data.interests,
                 profileComplete: true,
                 updatedAt: serverTimestamp(),
+                ...(data.languagePreference ? { languagePreference: data.languagePreference } : {}),
             };
             await updateDoc(docRef, updates);
 
@@ -272,20 +332,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     },
 
     signOut: async () => {
-        set({ loading: true });
+        set({ loading: true, isLoggingOut: true });
         try {
             const current = get();
-            await firebaseSignOut(auth);
-            set({ user: null, profile: null, loading: false });
+            // Call analytics BEFORE unauthenticating
             void analyticsTracker.userLogout({
                 userId: current.user?.uid,
                 userEmail: current.user?.email || undefined,
                 userRole: current.profile?.role,
                 region: current.profile?.region,
             });
+            // Then sign out
+            await firebaseSignOut(auth);
+            set({ user: null, profile: null, loading: false, isLoggingOut: false });
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Erro ao sair";
-            set({ loading: false, error: message });
+            set({ loading: false, error: message, isLoggingOut: false });
         }
     },
 

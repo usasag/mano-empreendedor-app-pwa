@@ -3,7 +3,11 @@
 import { Box, Flex, Text, Icon, Image, Spinner } from "@chakra-ui/react";
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
+import imageCompression from "browser-image-compression";
 import { LuUpload, LuX, LuPlus } from "react-icons/lu";
+import { deleteObject, ref } from "firebase/storage";
+import { storage } from "@/lib/firebase";
+import { resolveStorageObjectPath } from "@/lib/firebase/storagePaths";
 import { uploadImage } from "../services";
 import { createLogger } from "@/lib/logger";
 
@@ -38,9 +42,16 @@ export function MultiImageUpload({
             setUploading(true);
 
             try {
+                const options = {
+                    maxSizeMB: 1,
+                    maxWidthOrHeight: 1280,
+                    useWebWorker: true,
+                };
+
                 const uploadPromises = filesToUpload.map(async (file) => {
                     const path = `${basePath}/${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
-                    return uploadImage(file, path);
+                    const compressedFile = await imageCompression(file, options);
+                    return uploadImage(compressedFile, path);
                 });
 
                 const newUrls = await Promise.all(uploadPromises);
@@ -57,9 +68,17 @@ export function MultiImageUpload({
     );
 
     const removeImage = (index: number) => {
+        const removedUrl = images[index];
         const updated = images.filter((_, i) => i !== index);
         setImages(updated);
         onImagesChanged(updated);
+
+        const objectPath = removedUrl ? resolveStorageObjectPath(removedUrl) : null;
+        if (objectPath) {
+            deleteObject(ref(storage, objectPath)).catch((error) => {
+                log.warn("Failed to delete storage object:", objectPath, error);
+            });
+        }
     };
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({

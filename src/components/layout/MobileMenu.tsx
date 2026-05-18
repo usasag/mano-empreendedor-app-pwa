@@ -17,9 +17,10 @@ import {
     LuMenu,
     LuLifeBuoy,
     LuChartNoAxesCombined,
+    LuBell,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
-import { useCartStore } from "@/features/cart/store";
+import { useCartCount } from "@/features/cart/store";
 import { useState, useSyncExternalStore } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
 import {
@@ -30,13 +31,14 @@ import {
 } from "@/components/ui/drawer";
 
 const mainNavItems = [
-    { label: "Inicio", href: "/", icon: LuHouse },
+    { label: "Início", href: "/", icon: LuHouse },
     { label: "Mercado", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Recursos", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Tickets", href: "/tickets", icon: LuLifeBuoy },
+    { label: "Notificações", href: "/notifications", icon: LuBell },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
@@ -53,19 +55,17 @@ const adminNavItems = [
     { label: "Métricas", href: "/admin/metrics", icon: LuChartNoAxesCombined },
 ];
 
-const noopSubscribe = () => () => {};
-
 export function MobileMenu() {
     const pathname = usePathname();
     const { profile } = useAuthStore();
-    const getItemCount = useCartStore((s) => s.getItemCount);
+    const itemCount = useCartCount();
     const [open, setOpen] = useState(false);
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartCount = hydrated ? itemCount : 0;
 
-    const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-    const cartCount = hydrated ? getItemCount() : 0;
     const role = profile?.role;
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
-    const showInstructor = role === "instrutor" || role === "administrador";
+    const showInstructor = role === "instrutor" || role === "administrador" || profile?.interests?.includes("instrutor");
     const showAdmin = role === "administrador";
 
     const handleNavClick = () => {
@@ -91,7 +91,7 @@ export function MobileMenu() {
                         <Flex direction="column" align="center" px="16px" py="24px" borderBottom="1px solid" borderColor="border.default">
                             <Image
                                 src="/pro-familia-logo-light.png"
-                                alt="Mercado LPA"
+                                alt="Mercado Pró-Familia"
                                 w="80px"
                                 h="auto"
                                 objectFit="contain"
@@ -100,7 +100,7 @@ export function MobileMenu() {
                             />
                             <Image
                                 src="/pro-familia-logo-dark.png"
-                                alt="Mercado LPA"
+                                alt="Mercado Pró-Familia"
                                 w="80px"
                                 h="auto"
                                 objectFit="contain"
@@ -109,7 +109,7 @@ export function MobileMenu() {
                                 _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="800" color="brand.primary">
-                                Mercado LPA
+                                Mercado Pró-Familia
                             </Text>
                             <Text fontSize="xs" color="fg.muted" mt="2px">
                                 Impulsionando o Empreendedorismo

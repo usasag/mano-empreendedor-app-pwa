@@ -17,10 +17,14 @@ export interface Lesson {
     videoUrl?: string;
     duration: number;
     order: number;
-    materials: CourseMaterial[];
+    materials?: (CourseMaterial | string)[];
     rating_avg: number;
     rating_count: number;
 }
+
+export type CourseSalesMode = "free_auto" | "whatsapp_manual";
+
+export type EnrollmentStatus = "approved" | "pending_payment" | "rejected";
 
 export interface CourseModule {
     id: string;
@@ -45,9 +49,13 @@ export interface Course {
     modality?: "online" | "presencial";
     meetingUrl?: string;
     address?: string;
+    salesMode?: CourseSalesMode;
+    providerWhatsApp?: string;
     tags: string[];
     categories?: string[];
     enrollmentCount: number;
+    /** Denormalized total lessons (modules) for security rules and progress. */
+    lessonCount?: number;
     rating_avg: number;
     rating_count: number;
     // 2-stage approval fields
@@ -62,7 +70,14 @@ export interface Enrollment {
     userId: string;
     courseId: string;
     progress: number; // 0-100
+    status: EnrollmentStatus;
+    /** Snapshot of course lesson count at enrollment time. */
+    lessonCount?: number;
     completed_lessons: string[];
+    requestedAt?: Date;
+    approvedAt?: Date;
+    rejectedAt?: Date;
+    paymentContactPhone?: string;
     enrolledAt: Date;
     lastAccessedAt: Date;
 }
@@ -70,8 +85,10 @@ export interface Enrollment {
 export interface CourseMaterial {
     id: string;
     title: string;
-    fileUrl: string;
-    fileType: "pdf" | "xlsx" | "doc" | "other";
+    type: "markdown" | "external_link";
+    markdown?: string;
+    url?: string;
+    description?: string;
 }
 
 export interface QuizQuestion {

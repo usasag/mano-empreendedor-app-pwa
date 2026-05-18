@@ -1,0 +1,16 @@
+import * as admin from "firebase-admin";
+import { NotificationPreferences, NotificationType } from "./types";
+type UserDoc = admin.firestore.DocumentSnapshot<admin.firestore.DocumentData>;
+export declare function getUserPreferences(userId: string): Promise<NotificationPreferences>;
+export declare function getPreferencesFromUserDoc(userDoc: UserDoc): NotificationPreferences;
+export declare function shouldSendPush(userId: string, type: NotificationType): Promise<boolean>;
+export declare function shouldSendPushFromPreferences(prefs: NotificationPreferences, type: NotificationType): boolean;
+export declare function shouldSendEmail(userId: string, type: NotificationType): Promise<boolean>;
+export declare function shouldSendEmailFromPreferences(prefs: NotificationPreferences, type: NotificationType): boolean;
+export declare function getUserEmail(userId: string): Promise<string | null>;
+export declare function getUserEmailFromUserDoc(userDoc: UserDoc): string | null;
+export declare function getUserLocale(userId: string): Promise<"pt-BR" | "en-US">;
+export declare function getUserLocaleFromUserDoc(userDoc: UserDoc): "pt-BR" | "en-US";
+export declare function getUserDisplayName(userId: string): Promise<string>;
+export declare function getAdminUserIds(): Promise<string[]>;
+export {};

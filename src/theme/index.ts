@@ -11,6 +11,12 @@ const config = defineConfig({
         "*": {
             borderColor: "border.default",
         },
+        ".chakra-button": {
+            paddingInline: "16px",
+        },
+        ".chakra-input, .chakra-textarea, .chakra-native-select__field": {
+            paddingInline: "12px",
+        },
     },
     theme: {
         tokens: {

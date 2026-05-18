@@ -1,4 +1,5 @@
-import { Box, Image, Text, Flex, Badge, Button, Icon, Progress } from "@chakra-ui/react";
+import { Box, Text, Flex, Badge, Button, Icon, Progress } from "@chakra-ui/react";
+import Image from "next/image";
 import { Course, Enrollment } from "@/types/course";
 import { LuPlay, LuGraduationCap, LuStar, LuUsers, LuBookOpen, LuVideo, LuSparkles } from "react-icons/lu";
 import Link from "next/link";
@@ -63,14 +64,15 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
             flexDirection="column"
         >
             {/* Cover Image */}
-            <Box position="relative" h="160px" bg="bg.panel" flexShrink={0}>
+            <Box position="relative" h="160px" bg="bg.panel" flexShrink={0} overflow="hidden">
                 {course.coverImage ? (
                     <Image
                         src={course.coverImage}
                         alt={course.title}
-                        objectFit="cover"
-                        w="100%"
-                        h="100%"
+                        fill
+                        sizes="(max-width: 768px) 100vw, 320px"
+                        loading="lazy"
+                        style={{ objectFit: "cover" }}
                     />
                 ) : (
                     <Flex w="100%" h="100%" align="center" justify="center" bg="linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%)">
@@ -130,6 +132,9 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
 
                 {/* Stats row: rating, enrollments, modules, lessons */}
                 <Flex gap={3} mb={3} flexWrap="wrap" fontSize="xs" color="fg.muted">
+                    <Badge colorPalette={course.isFree ? "green" : "orange"} borderRadius="full" px={2} py={1} fontSize="xs">
+                        {course.isFree ? "Grátis" : `Pago · ${new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(course.price || 0))}`}
+                    </Badge>
                     {course.rating_avg > 0 && (
                         <Flex align="center" gap="4px">
                             <Icon as={LuStar} boxSize="13px" color="yellow.500" />

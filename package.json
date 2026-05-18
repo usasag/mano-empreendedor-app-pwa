@@ -11,9 +11,13 @@
     "start": "next start",
     "test": "vitest",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed-data.ts",
+    "create:cdu-admin": "tsx scripts/create-cdu-global-admin.ts",
+    "backfill:mentorship-timestamps": "tsx scripts/backfill-mentorship-timestamps.ts",
     "test-firebase": "tsx scripts/test-firebase.ts",
-    "cleanup-sessions": "tsx scripts/cleanup-active-sessions.ts"
+    "cleanup-sessions": "tsx scripts/cleanup-active-sessions.ts",
+    "test:mail": "tsx scripts/test-email.ts"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.33.0",
@@ -33,6 +37,7 @@
     "@tiptap/pm": "^3.19.0",
     "@tiptap/react": "^3.19.0",
     "@tiptap/starter-kit": "^3.19.0",
+    "browser-image-compression": "^2.0.2",
     "firebase": "^12.9.0",
     "framer-motion": "^12.34.0",
     "next": "16.1.6",
@@ -42,6 +47,7 @@
     "react-dropzone": "^15.0.0",
     "react-hook-form": "^7.71.1",
     "react-icons": "^5.5.0",
+    "resend": "^4.6.0",
     "zod": "^4.3.6",
     "zustand": "^5.0.11"
   },
@@ -59,7 +65,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "firebase-admin": "^13.6.1",
-    "firebase-functions": "^7.0.5",
+    "firebase-functions": "^7.2.2",
     "firebase-tools": "^15.7.0",
     "jsdom": "^28.0.0",
     "tsx": "^4.21.0",

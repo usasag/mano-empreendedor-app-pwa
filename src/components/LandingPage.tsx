@@ -17,6 +17,9 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster } from "@/components/ui/toaster";
+import { ColorModeButton } from "@/components/ui/color-mode";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { LanguageToggle } from "./layout/LanguageToggle";
 
 const MotionBox = motion.create(Box);
 const MotionFlex = motion.create(Flex);
@@ -29,47 +32,48 @@ const fadeInUp = {
 const features = [
     {
         icon: LuStore,
-        title: "Mercado LPA",
-        description: "Venda seus produtos e serviços para a comunidade da sua região. Apoie empreendedores locais.",
+        title: "Mercado Pró-Familia",
+        descriptionKey: "landing.featureMarketplaceDesc",
     },
     {
         icon: LuBookOpen,
-        title: "Cursos e Capacitação",
-        description: "Aprenda com cursos gratuitos e de qualidade para desenvolver suas habilidades empreendedoras.",
+        titleKey: "landing.featureCoursesTitle",
+        descriptionKey: "landing.featureCoursesDesc",
     },
     {
         icon: LuUsers,
-        title: "Mentoria",
-        description: "Conecte-se com mentores experientes que podem guiar você em sua jornada empreendedora.",
+        titleKey: "landing.featureMentorshipTitle",
+        descriptionKey: "landing.featureMentorshipDesc",
     },
     {
         icon: LuCalendar,
-        title: "Eventos",
-        description: "Participe de workshops, encontros e eventos exclusivos da nossa comunidade.",
+        titleKey: "landing.featureEventsTitle",
+        descriptionKey: "landing.featureEventsDesc",
     },
     {
         icon: LuFileText,
-        title: "Recursos",
-        description: "Acesse materiais, modelos e ferramentas para impulsionar seu negócio.",
+        titleKey: "landing.featureResourcesTitle",
+        descriptionKey: "landing.featureResourcesDesc",
     },
     {
         icon: LuHeart,
-        title: "Bazar do Desapego",
-        description: "Venda e compre produtos usados diretamente com membros da comunidade.",
+        titleKey: "landing.featureBazaarTitle",
+        descriptionKey: "landing.featureBazaarDesc",
     },
 ];
 
-const benefits = [
-    "Comunidade unida e colaborativa",
-    "Apoyo para pequenos empreendedores",
-    "Educação gratuita e de qualidade",
-    "Conexão entre núcleos e regiões",
-    "Plataforma 100% gratuita",
+const benefitKeys = [
+    "landing.benefitCommunity",
+    "landing.benefitSupport",
+    "landing.benefitEducation",
+    "landing.benefitConnection",
+    "landing.benefitFree",
 ];
 
 export function LandingPage() {
     const router = useRouter();
     const { signInWithGoogle, loading } = useAuthStore();
+    const { t } = useLanguage();
 
     const handleGoogleSignIn = async () => {
         try {
@@ -81,8 +85,8 @@ export function LandingPage() {
             }
         } catch {
             toaster.error({
-                title: "Erro ao fazer login com Google",
-                description: "Tente novamente mais tarde.",
+                title: t("landing.googleErrorTitle"),
+                description: t("landing.googleErrorDescription"),
             });
         }
     };
@@ -114,6 +118,13 @@ export function LandingPage() {
                     bg="rgba(255,255,255,0.05)"
                 />
 
+                <Box maxW="1200px" mx="auto" px={{ base: "20px", md: "40px" }} pt="20px">
+                    <Flex justify="flex-end" gap="12px" color="white">
+                        <LanguageToggle />
+                        <ColorModeButton size="md" css={{ _icon: { width: "6", height: "6" } }} />
+                    </Flex>
+                </Box>
+
                 <Box maxW="1200px" mx="auto" px={{ base: "20px", md: "40px" }} py={{ base: "60px", md: "100px" }}>
                     <Flex
                         direction={{ base: "column", lg: "row" }}
@@ -129,14 +140,14 @@ export function LandingPage() {
                             >
                                 <Image
                                     src="/pro-familia-logo-light.png"
-                                    alt="Mercado LPA"
+                                    alt={t("common.appName")}
                                     h="48px"
                                     objectFit="contain"
                                     _dark={{ display: "none" }}
                                 />
                                 <Image
                                     src="/pro-familia-logo-dark.png"
-                                    alt="Mercado LPA"
+                                    alt={t("common.appName")}
                                     h="48px"
                                     objectFit="contain"
                                     display="none"
@@ -150,7 +161,7 @@ export function LandingPage() {
                                 lineHeight="1.1"
                                 mb="16px"
                             >
-                                Mercado LPA
+                                {t("common.appName")}
                             </Text>
                             <Text
                                 fontSize={{ base: "lg", md: "xl" }}
@@ -160,8 +171,7 @@ export function LandingPage() {
                                 maxW="500px"
                                 mx={{ base: "auto", lg: 0 }}
                             >
-                                Conectando empreendedores e educadores da nossa comunidade. Uma plataforma para
-                                crescermos juntos.
+                                {t("landing.heroDescription")}
                             </Text>
 
                             <Flex
@@ -179,7 +189,7 @@ export function LandingPage() {
                                         borderRadius="14px"
                                         _hover={{ transform: "translateY(-2px)", boxShadow: "lg" }}
                                     >
-                                        Criar conta
+                                        {t("landing.createAccount")}
                                     </Button>
                                 </Link>
                                 <Link href="/login">
@@ -193,7 +203,7 @@ export function LandingPage() {
                                         borderRadius="14px"
                                         _hover={{ bg: "whiteAlpha.200" }}
                                     >
-                                        Entrar
+                                        {t("landing.login")}
                                     </Button>
                                 </Link>
                             </Flex>
@@ -205,14 +215,15 @@ export function LandingPage() {
                                 justify={{ base: "center", lg: "flex-start" }}
                             >
                                 <Text fontSize="sm" color="whiteAlpha.800">
-                                    ou continue com
+                                    {t("common.orContinueWith")}
                                 </Text>
                                 <Button
                                     variant="ghost"
                                     size="sm"
                                     onClick={handleGoogleSignIn}
                                     loading={loading}
-                                    _hover={{ bg: "whiteAlpha.100" }}
+                                    bg="white"
+                                    _hover={{ bg: "whiteAlpha.800" }}
                                     p="8px"
                                 >
                                     <Icon as={FcGoogle} boxSize="24px" />
@@ -229,7 +240,7 @@ export function LandingPage() {
                         >
                             <Image
                                 src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600&h=400&fit=crop"
-                                alt="Família feliz"
+                                alt="Happy family"
                                 borderRadius="24px"
                                 boxShadow="2xl"
                                 objectFit="cover"
@@ -246,10 +257,10 @@ export function LandingPage() {
                 <Box maxW="1200px" mx="auto" px={{ base: "20px", md: "40px" }}>
                     <SimpleGrid columns={{ base: 2, md: 4 }} gap="24px">
                         {[
-                            { value: "500+", label: "Empreendedores" },
-                            { value: "50+", label: "Cursos" },
-                            { value: "15", label: "Regiões" },
-                            { value: "100%", label: "Gratuito" },
+                            { value: "500+", label: t("landing.statsEntrepreneurs") },
+                            { value: "50+", label: t("landing.statsCourses") },
+                            { value: "15", label: t("landing.statsRegions") },
+                            { value: "100%", label: t("landing.statsFree") },
                         ].map((stat, i) => (
                             <MotionBox
                                 key={stat.label}
@@ -276,18 +287,18 @@ export function LandingPage() {
                         <Flex align="center" justify="center" gap="8px" mb="12px">
                             <Icon as={LuSparkles} boxSize="24px" color="brand.primary" />
                             <Text as="h2" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900" color="fg.default">
-                                Tudo para você crescer
+                                {t("landing.allForGrowthTitle")}
                             </Text>
                         </Flex>
                         <Text fontSize="md" color="fg.muted" maxW="600px" mx="auto">
-                            Uma plataforma completa para apoiar empreendedores da nossa comunidade
+                            {t("landing.allForGrowthDesc")}
                         </Text>
                     </MotionBox>
 
                     <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="20px">
                         {features.map((feature, i) => (
                             <MotionBox
-                                key={feature.title}
+                                key={feature.icon.toString() + i}
                                 {...fadeInUp}
                                 transition={{ delay: 0.1 + i * 0.08 }}
                                 bg="bg.surface"
@@ -310,10 +321,10 @@ export function LandingPage() {
                                     <Icon as={feature.icon} boxSize="26px" color="white" />
                                 </Flex>
                                 <Text fontWeight="700" fontSize="lg" color="fg.default" mb="8px">
-                                    {feature.title}
+                                    {("title" in feature && feature.title) ? feature.title : t(feature.titleKey as string)}
                                 </Text>
                                 <Text fontSize="sm" color="fg.muted" lineHeight="1.5">
-                                    {feature.description}
+                                    {t(feature.descriptionKey)}
                                 </Text>
                             </MotionBox>
                         ))}
@@ -337,7 +348,7 @@ export function LandingPage() {
                         >
                             <Image
                                 src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600&h=400&fit=crop"
-                                alt="Pessoas colaborando"
+                                alt="People collaborating"
                                 borderRadius="24px"
                                 boxShadow="card"
                                 objectFit="cover"
@@ -353,17 +364,16 @@ export function LandingPage() {
                                 color="fg.default"
                                 mb="16px"
                             >
-                                Feito pela comunidade, para a comunidade
+                                {t("landing.madeByCommunityTitle")}
                             </Text>
                             <Text fontSize="md" color="fg.muted" mb="24px" lineHeight="1.6">
-                                O Mercado LPA nasceu do desejo de fortalecer os laços entre membros da nossa
-                                comunidade, criando oportunidades de crescimento econômico e pessoal para todos.
+                                {t("landing.madeByCommunityDesc")}
                             </Text>
 
                             <Flex direction="column" gap="12px">
-                                {benefits.map((benefit, i) => (
+                                {benefitKeys.map((benefitKey, i) => (
                                     <MotionFlex
-                                        key={benefit}
+                                        key={benefitKey}
                                         align="center"
                                         gap="12px"
                                         initial={{ opacity: 0, x: -10 }}
@@ -381,7 +391,7 @@ export function LandingPage() {
                                             <Icon as={LuCheck} boxSize="14px" color="white" />
                                         </Flex>
                                         <Text fontSize="sm" color="fg.default" fontWeight="500">
-                                            {benefit}
+                                            {t(benefitKey)}
                                         </Text>
                                     </MotionFlex>
                                 ))}
@@ -420,10 +430,10 @@ export function LandingPage() {
                             mb="12px"
                             position="relative"
                         >
-                            Pronto para começar?
+                            {t("landing.readyTitle")}
                         </Text>
                         <Text fontSize="md" opacity={0.9} mb="28px" maxW="500px" mx="auto" position="relative">
-                            Junte-se a centenas de empreendedores da nossa comunidade e comece a crescer hoje mesmo.
+                            {t("landing.readyDesc")}
                         </Text>
                         <Flex gap="12px" justify="center" flexWrap="wrap" position="relative">
                             <Link href="/register">
@@ -436,7 +446,7 @@ export function LandingPage() {
                                     borderRadius="14px"
                                     _hover={{ transform: "translateY(-2px)" }}
                                 >
-                                    Criar conta grátis
+                                    {t("landing.createFreeAccount")}
                                 </Button>
                             </Link>
                             <Button
@@ -452,7 +462,7 @@ export function LandingPage() {
                                 _hover={{ bg: "whiteAlpha.200" }}
                             >
                                 <Icon as={FcGoogle} boxSize="20px" mr="8px" />
-                                Continuar com Google
+                                {t("common.continueWithGoogle")}
                             </Button>
                         </Flex>
                     </MotionBox>
@@ -471,25 +481,25 @@ export function LandingPage() {
                         <Flex align="center" gap="12px">
                             <Image
                                 src="/pro-familia-logo-light.png"
-                                alt="Mercado LPA"
+                                alt={t("common.appName")}
                                 h="32px"
                                 objectFit="contain"
                                 _dark={{ display: "none" }}
                             />
                             <Image
                                 src="/pro-familia-logo-dark.png"
-                                alt="Mercado LPA"
+                                alt={t("common.appName")}
                                 h="32px"
                                 objectFit="contain"
                                 display="none"
                                 _dark={{ display: "block" }}
                             />
                             <Text fontWeight="700" color="fg.default">
-                                Mercado LPA
+                                {t("common.appName")}
                             </Text>
                         </Flex>
                         <Text fontSize="sm" color="fg.muted">
-                            © {new Date().getFullYear()} Mercado LPA. Todos os direitos reservados.
+                            © {new Date().getFullYear()} {t("common.appName")}. {t("landing.rightsReserved")}
                         </Text>
                     </Flex>
                 </Box>

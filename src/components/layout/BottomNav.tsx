@@ -11,6 +11,7 @@ import {
     LuUsers,
     LuMessageCircle,
 } from "react-icons/lu";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
@@ -21,15 +22,16 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-    { label: "Inicio", href: "/", icon: LuHouse },
-    { label: "Mercado", href: "/marketplace", icon: LuStore },
-    { label: "Bazar", href: "/desapega", icon: LuMessageCircle },
-    { label: "Mentorias", href: "/mentorship", icon: LuUsers },
-    { label: "Perfil", href: "/profile", icon: LuUser },
+    { label: "navigation.home", href: "/", icon: LuHouse },
+    { label: "navigation.marketplace", href: "/marketplace", icon: LuStore },
+    { label: "navigation.bazaar", href: "/desapega", icon: LuMessageCircle },
+    { label: "navigation.mentorship", href: "/mentorship", icon: LuUsers },
+    { label: "navigation.profile", href: "/profile", icon: LuUser },
 ];
 
 export function BottomNav() {
     const pathname = usePathname();
+    const { t } = useLanguage();
 
     // Hide on auth pages and complete-profile
     if (
@@ -44,7 +46,7 @@ export function BottomNav() {
     return (
         <Box
             as="nav"
-            aria-label="Navegacao principal"
+            aria-label={t("navigation.mainLabel")}
             position="fixed"
             bottom="0"
             left="0"
@@ -109,7 +111,7 @@ export function BottomNav() {
                                     lineHeight="1"
                                     transition="color 0.2s"
                                 >
-                                    {item.label}
+                                    {t(item.label)}
                                 </Text>
                             </Flex>
                         </Link>

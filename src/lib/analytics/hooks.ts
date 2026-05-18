@@ -93,15 +93,18 @@ export function usePageTracking() {
 
 export function usePresenceTracking() {
     const pathname = usePathname();
+    const user = useAuthStore((s) => s.user);
     const profile = useAuthStore((s) => s.profile);
+    const initialized = useAuthStore((s) => s.initialized);
 
     useEffect(() => {
-        if (!pathname) return;
+        const userId = profile?.uid || user?.uid;
+        if (!pathname || !initialized || !userId) return;
 
         const stop = startPresenceTracking(
             {
-                userId: profile?.uid,
-                userEmail: profile?.email,
+                userId,
+                userEmail: profile?.email || user?.email || undefined,
                 userRole: profile?.role,
                 region: profile?.region,
             },
@@ -109,5 +112,5 @@ export function usePresenceTracking() {
         );
 
         return stop;
-    }, [pathname, profile?.uid, profile?.email, profile?.role, profile?.region]);
+    }, [initialized, pathname, user?.uid, user?.email, profile?.uid, profile?.email, profile?.role, profile?.region]);
 }

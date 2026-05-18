@@ -58,9 +58,10 @@ type StoreFormData = z.infer<typeof storeSchema>;
 
 interface StoreFormProps {
     initialData?: Store;
+    onSuccess?: () => void;
 }
 
-export function StoreForm({ initialData }: StoreFormProps) {
+export function StoreForm({ initialData, onSuccess }: StoreFormProps) {
     const { user, profile } = useAuthStore();
     const [logoUrl, setLogoUrl] = useState(initialData?.logoImage || "");
     const [coverUrl, setCoverUrl] = useState(initialData?.coverImage || "");
@@ -112,6 +113,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                 toaster.success({
                     title: "Loja atualizada!",
                 });
+                if (onSuccess) onSuccess();
             } else {
                 // Use the new registerStore flow instead of legacy createStore
                 const storeId = await registerStore(user.uid, {

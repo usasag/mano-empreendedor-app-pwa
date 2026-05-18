@@ -37,6 +37,7 @@ export const NativeSelectField = React.forwardRef<
 >(function NativeSelectField(props, ref) {
   const { items: itemsProp, children, ...rest } = props
   const { colorMode } = useColorMode()
+  const stableColorMode = colorMode || "light"
 
   const items = React.useMemo(
     () =>
@@ -49,7 +50,8 @@ export const NativeSelectField = React.forwardRef<
   return (
     <Select.Field
       ref={ref}
-      colorScheme={colorMode}
+      suppressHydrationWarning
+      colorScheme={stableColorMode}
       minH={{ base: "44px", md: "40px" }}
       px="3"
       borderWidth="1px"
