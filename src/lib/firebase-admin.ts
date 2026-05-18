@@ -1,7 +1,7 @@
 import { initializeApp, getApps, cert, type ServiceAccount } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { createLogger } from "./logger";
+import { createLogger } from "@/lib/logger";
 
 const log = createLogger("firebase-admin");
 
