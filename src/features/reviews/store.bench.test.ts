@@ -22,7 +22,7 @@ describe("store benchmark", () => {
     it("should measure createReview time", async () => {
         const store = useReviewsStore.getState();
         const start = Date.now();
-        await store.createReview('targetId', 'COURSE', 'authorId', {} as any, 5, 'comment');
+        await store.createReview('targetId', 'course', 'authorId', {} as any, 5, 'comment');
         const end = Date.now();
         console.log(`createReview time: ${end - start}ms`);
         expect(true).toBe(true);
