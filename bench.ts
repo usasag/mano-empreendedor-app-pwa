@@ -27,7 +27,7 @@ async function runConcurrent() {
     return end - start;
 }
 
-async function run() {
+export async function runBenchmark() {
     console.log("Running Sequential...");
     const seqTime = await runSequential();
     console.log(`Sequential: ${seqTime.toFixed(2)}ms`);
@@ -39,4 +39,6 @@ async function run() {
     console.log(`Improvement: ${((seqTime - concTime) / seqTime * 100).toFixed(2)}%`);
 }
 
-run();
+if (require.main === module) {
+    void runBenchmark();
+}
