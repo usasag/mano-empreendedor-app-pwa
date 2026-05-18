@@ -18,7 +18,7 @@ function initAdmin() {
                 projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
             });
         } catch (error) {
-            log.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:", error instanceof Error ? error.message : String(error));
+            log.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:", error);
         }
     }
 
