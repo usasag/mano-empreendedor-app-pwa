@@ -65,7 +65,7 @@ export function ReviewsSection({
         try {
             await deleteReview(reviewId, parentDocId);
             toaster.success({ title: "Avaliação excluída." });
-        } catch (error) {
+        } catch {
             toaster.error({ title: "Erro ao excluir avaliação." });
         }
     };
@@ -96,16 +96,16 @@ export function ReviewsSection({
                 <Box
                     mt="16px"
                     p="16px"
-                    bg="blue.50"
+                    bg="bg.panel"
                     borderRadius="16px"
                     border="1px solid"
-                    borderColor="blue.200"
+                    borderColor="border.default"
                 >
-                    <Text fontWeight="600" fontSize="sm" color="blue.700" mb="8px">
+                    <Text fontWeight="600" fontSize="sm" color="fg.default" mb="8px">
                         Sua avaliação
                     </Text>
                     <Flex align="center" gap="8px">
-                        <Text fontSize="sm" color="blue.600">
+                        <Text fontSize="sm" color="fg.muted">
                             Você avaliou com {userReview.rating} estrela{userReview.rating !== 1 ? "s" : ""}.
                         </Text>
                         <Button

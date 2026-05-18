@@ -61,9 +61,27 @@ export const useResourcesStore = create<ResourcesState>((set, get) => ({
     downloadResourceById: async (resourceId: string, resourceName: string) => {
         set({ downloading: true });
         try {
-            const url = await downloadResource(resourceId);
+            const { url, fallbackFileName } = await downloadResource(resourceId);
+
+            const response = await fetch(url, {
+                method: "GET",
+                cache: "no-store",
+            });
+
+            if (!response.ok) {
+                throw new Error(`Download failed with status ${response.status}`);
+            }
+
+            const blob = await response.blob();
+            const objectUrl = window.URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = objectUrl;
+            anchor.download = fallbackFileName;
+            document.body.appendChild(anchor);
+            anchor.click();
+            document.body.removeChild(anchor);
+            window.URL.revokeObjectURL(objectUrl);
             log.info(`Download initiated for: ${resourceName}`);
-            // In production, this would trigger actual download
         } catch (error) {
             log.error("Failed to download resource:", error);
             throw error;

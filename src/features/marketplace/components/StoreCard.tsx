@@ -1,6 +1,7 @@
 "use client";
 
-import { Box, Flex, Text, Icon, Image, Badge } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, Badge } from "@chakra-ui/react";
+import Image from "next/image";
 import { LuStore, LuMapPin, LuStar } from "react-icons/lu";
 import { Store } from "@/types/store";
 import Link from "next/link";
@@ -26,14 +27,15 @@ export function StoreCard({ store }: StoreCardProps) {
                 position="relative"
             >
                 {/* Store Cover */}
-                <Box h="100px" bg={store.coverImage ? "transparent" : "bg.panel"} position="relative">
+                <Box h="100px" bg={store.coverImage ? "transparent" : "bg.panel"} position="relative" overflow="hidden">
                     {store.coverImage ? (
                         <Image
                             src={store.coverImage}
                             alt={store.name}
-                            w="100%"
-                            h="100%"
-                            objectFit="cover"
+                            fill
+                            sizes="(max-width: 768px) 50vw, 280px"
+                            loading="lazy"
+                            style={{ objectFit: "cover" }}
                         />
                     ) : (
                         <Flex w="100%" h="100%" align="center" justify="center" bg="brand.primary">
@@ -53,9 +55,16 @@ export function StoreCard({ store }: StoreCardProps) {
                         p="3px"
                         boxShadow="0 2px 8px rgba(0,0,0,0.15)"
                     >
-                        <Box w="100%" h="100%" borderRadius="13px" overflow="hidden" bg="bg.panel">
+                        <Box w="100%" h="100%" borderRadius="13px" overflow="hidden" bg="bg.panel" position="relative">
                             {store.logoImage ? (
-                                <Image src={store.logoImage} alt={store.name} w="100%" h="100%" objectFit="cover" />
+                                <Image
+                                    src={store.logoImage}
+                                    alt={store.name}
+                                    fill
+                                    sizes="56px"
+                                    loading="lazy"
+                                    style={{ objectFit: "cover" }}
+                                />
                             ) : (
                                 <Flex w="100%" h="100%" align="center" justify="center">
                                     <Icon as={LuStore} boxSize="24px" color="fg.muted" />
@@ -79,9 +88,9 @@ export function StoreCard({ store }: StoreCardProps) {
                             </Flex>
                         </Box>
                         {store.rating_avg > 0 && (
-                            <Flex align="center" gap="2px" bg="orange.50" px="6px" py="2px" borderRadius="lg" flexShrink={0}>
+                            <Flex align="center" gap="2px" bg="bg.panel" px="6px" py="2px" borderRadius="lg" flexShrink={0}>
                                 <Icon as={LuStar} boxSize="14px" color="orange.400" />
-                                <Text fontSize="xs" fontWeight="700" color="orange.600">
+                                <Text fontSize="xs" fontWeight="700" color="fg.default">
                                     {store.rating_avg.toFixed(1)}
                                 </Text>
                             </Flex>

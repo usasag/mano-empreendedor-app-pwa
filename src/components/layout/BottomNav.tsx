@@ -7,12 +7,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
     LuHouse,
     LuStore,
-    LuBookOpen,
     LuUser,
     LuUsers,
     LuMessageCircle,
 } from "react-icons/lu";
-import { useEffect, useState } from "react";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
@@ -23,20 +22,16 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-    { label: "Inicio", href: "/", icon: LuHouse },
-    { label: "Mano Empreendedor", href: "/marketplace", icon: LuStore },
-    { label: "Bazar", href: "/desapega", icon: LuMessageCircle },
-    { label: "Mentorias", href: "/mentorship", icon: LuUsers },
-    { label: "Perfil", href: "/profile", icon: LuUser },
+    { label: "navigation.home", href: "/", icon: LuHouse },
+    { label: "navigation.marketplace", href: "/marketplace", icon: LuStore },
+    { label: "navigation.bazaar", href: "/desapega", icon: LuMessageCircle },
+    { label: "navigation.mentorship", href: "/mentorship", icon: LuUsers },
+    { label: "navigation.profile", href: "/profile", icon: LuUser },
 ];
 
 export function BottomNav() {
     const pathname = usePathname();
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+    const { t } = useLanguage();
 
     // Hide on auth pages and complete-profile
     if (
@@ -51,7 +46,7 @@ export function BottomNav() {
     return (
         <Box
             as="nav"
-            aria-label="Navegacao principal"
+            aria-label={t("navigation.mainLabel")}
             position="fixed"
             bottom="0"
             left="0"
@@ -82,26 +77,24 @@ export function BottomNav() {
                                 role="listitem"
                                 aria-current={isActive ? "page" : undefined}
                             >
-                                {mounted && (
-                                    <AnimatePresence>
-                                        {isActive && (
-                                            <MotionBox
-                                                layoutId="nav-indicator"
-                                                position="absolute"
-                                                top="-1px"
-                                                left="25%"
-                                                right="25%"
-                                                h="3px"
-                                                bg="brand.primary"
-                                                borderRadius="full"
-                                                initial={{ opacity: 0 }}
-                                                animate={{ opacity: 1 }}
-                                                exit={{ opacity: 0 }}
-                                                transition={{ type: "spring", stiffness: 400, damping: 30 } as never}
-                                            />
-                                        )}
-                                    </AnimatePresence>
-                                )}
+                                <AnimatePresence>
+                                    {isActive && (
+                                        <MotionBox
+                                            layoutId="nav-indicator"
+                                            position="absolute"
+                                            top="-1px"
+                                            left="25%"
+                                            right="25%"
+                                            h="3px"
+                                            bg="brand.primary"
+                                            borderRadius="full"
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            exit={{ opacity: 0 }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 30 } as never}
+                                        />
+                                    )}
+                                </AnimatePresence>
                                 <Box position="relative">
                                     <Icon
                                         as={item.icon}
@@ -118,7 +111,7 @@ export function BottomNav() {
                                     lineHeight="1"
                                     transition="color 0.2s"
                                 >
-                                    {item.label}
+                                    {t(item.label)}
                                 </Text>
                             </Flex>
                         </Link>

@@ -5,14 +5,23 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Casa da União — Mano Empreendedor & Cursos",
+  title: "Mercado Pró-Familia - UDV",
   description:
-    "Plataforma de empreendedorismo e educação para comunidade. Mano Empreendedor regionalizado e cursos online.",
+    "Plataforma de empreendedorismo e educação para comunidade. Empreendedorismo regionalizado e cursos online.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon-light.png", media: "(prefers-color-scheme: light)" },
+      { url: "/favicon-dark.png", media: "(prefers-color-scheme: dark)" },
+      { url: "/icons/icon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    shortcut: ["/icons/icon-32.png"],
+    apple: [{ url: "/icons/icon-180.png", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Casa da União",
+    title: "Mercado Pró-Familia",
   },
   formatDetection: {
     telephone: false,
@@ -23,9 +32,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Casa da União",
-    description: "Mano Empreendedor e cursos para empreendedores",
-    siteName: "Casa da União",
+    title: "Mercado Pró-Familia",
+    description: "Empreendedorismo e cursos para empreendedores",
+    siteName: "Mercado Pró-Familia",
     locale: "pt_BR",
   },
 };

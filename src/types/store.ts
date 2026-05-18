@@ -22,6 +22,8 @@ export interface Store {
     categories: string[];
     coverImage?: string;
     logoImage?: string;
+    // Ofertas / Monetização
+    subscriptionPlan?: "free" | "premium";
     // 2-stage approval fields
     goal?: string;
     adminComment?: string;
@@ -40,6 +42,10 @@ export interface Product {
     images: string[];
     tags: string[];
     is_featured: boolean;
+    // Ofertas
+    featuredUntil?: Date;
+    viewCount?: number;
+    //
     status: "pending" | "approved" | "rejected";
     rating_avg: number;
     rating_count: number;

@@ -13,14 +13,13 @@ import { REGIONS } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import { useRouter } from "next/navigation";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
-import { useColorMode } from "@/components/ui/color-mode";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
 const MotionBox = motion.create(Box);
 
 export default function DesapegaPage() {
     const router = useRouter();
     const { profile } = useAuthStore();
-    const { colorMode } = useColorMode();
     const [items, setItems] = useState<DesapegaItem[]>([]);
     const [chatGroups, setChatGroups] = useState<DesapegaChatGroup[]>([]);
     const [loading, setLoading] = useState(true);
@@ -35,16 +34,6 @@ export default function DesapegaPage() {
     const [selectedCategory, setSelectedCategory] = useState<string>("");
     const [loadingStates, setLoadingStates] = useState(false);
     const [loadingCities, setLoadingCities] = useState(false);
-
-    const selectStyle = {
-        width: "100%",
-        padding: "12px 0",
-        border: "none",
-        outline: "none",
-        background: colorMode === "dark" ? "#1a1a2e" : "white",
-        color: colorMode === "dark" ? "white" : "inherit",
-        fontSize: "14px",
-    };
 
     useEffect(() => {
         setLoadingStates(true);
@@ -86,12 +75,13 @@ export default function DesapegaPage() {
             });
             setItems(itemsData);
             
-            if (effectiveRegion) {
-                const groupsData = await getChatGroupsByRegion(effectiveRegion as UDVRegion);
-                setChatGroups(groupsData);
-            } else {
-                setChatGroups([]);
-            }
+            // Group chat temporarily disabled
+            // if (effectiveRegion) {
+            //     const groupsData = await getChatGroupsByRegion(effectiveRegion as UDVRegion);
+            //     setChatGroups(groupsData);
+            // } else {
+            //     setChatGroups([]);
+            // }
         } catch (error) {
             console.error("Error loading desapega data:", error);
             toaster.error({ title: "Erro ao carregar dados" });
@@ -149,7 +139,7 @@ export default function DesapegaPage() {
             <MotionBox
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                bg="linear-gradient(135deg, var(--chakra-colors-brand-secondary) 0%, var(--chakra-colors-brand-secondary-dark) 100%)"
                 px="24px"
                 pt="48px"
                 pb="24px"
@@ -163,7 +153,7 @@ export default function DesapegaPage() {
                 </Text>
             </MotionBox>
 
-            {/* Tabs */}
+            {/* Tabs - Group chat temporarily disabled */}
             <Flex bg="bg.surface" borderBottom="1px solid" borderColor="border.default">
                 <Flex flex="1" justify="center">
                     <Button
@@ -181,6 +171,8 @@ export default function DesapegaPage() {
                         Anúncios
                     </Button>
                 </Flex>
+                {/* Group chat temporarily disabled */}
+                {/* 
                 <Flex flex="1" justify="center">
                     <Button
                         variant="ghost"
@@ -197,6 +189,7 @@ export default function DesapegaPage() {
                         Grupos
                     </Button>
                 </Flex>
+                */}
             </Flex>
 
             {/* Filter Toggle Button */}
@@ -244,16 +237,20 @@ export default function DesapegaPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="18px" color="fg.muted" mr="8px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                                <NativeSelectField
                                     value={selectedRegion}
-                                    onChange={(e) => setSelectedRegion(e.target.value as UDVRegion | "")}
-                                    style={selectStyle}
+                                    onChange={(e) => setSelectedRegion(e.currentTarget.value as UDVRegion | "")}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">Todas as regiões</option>
                                     {REGIONS.map((r) => (
                                         <option key={r} value={r}>{r}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -271,20 +268,23 @@ export default function DesapegaPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="18px" color="fg.muted" mr="8px" />
-                                <select
-                                    value={selectedState?.id || ""}
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={loadingStates}>
+                                <NativeSelectField
+                                    value={selectedState?.id?.toString() || ""}
                                     onChange={(e) => {
-                                        const state = states.find(s => s.id === Number(e.target.value));
+                                        const state = states.find(s => s.id === Number(e.currentTarget.value));
                                         setSelectedState(state || null);
                                     }}
-                                    disabled={loadingStates}
-                                    style={selectStyle}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">{loadingStates ? "Carregando..." : "Todos os estados"}</option>
                                     {states.map((s) => (
                                         <option key={s.id} value={s.id}>{s.nome}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -302,19 +302,22 @@ export default function DesapegaPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="18px" color="fg.muted" mr="8px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={!selectedState || loadingCities}>
+                                <NativeSelectField
                                     value={selectedCity}
-                                    onChange={(e) => setSelectedCity(e.target.value)}
-                                    disabled={!selectedState || loadingCities}
-                                    style={selectStyle}
+                                    onChange={(e) => setSelectedCity(e.currentTarget.value)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">
-                                        {!selectedState ? "Selecione um estado" : loadingCities ? "Carregando..." : "Todas as cidades"}
+                                        {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Todas as cidades"}
                                     </option>
                                     {cities.map((c) => (
                                         <option key={c.id} value={c.nome}>{c.nome}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
@@ -332,16 +335,20 @@ export default function DesapegaPage() {
                                 px="14px"
                             >
                                 <Icon as={LuTag} boxSize="18px" color="fg.muted" mr="8px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                                <NativeSelectField
                                     value={selectedCategory}
-                                    onChange={(e) => setSelectedCategory(e.target.value)}
-                                    style={selectStyle}
+                                    onChange={(e) => setSelectedCategory(e.currentTarget.value)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">Todas as categorias</option>
                                     {DESAPEGA_CATEGORIES.map((cat: string) => (
                                         <option key={cat} value={cat}>{cat}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
                     </Flex>
@@ -473,7 +480,7 @@ export default function DesapegaPage() {
                         {/* Chat Groups */}
                         <Button
                             w="100%"
-                            bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                            bg="linear-gradient(135deg, var(--chakra-colors-brand-secondary) 0%, var(--chakra-colors-brand-secondary-dark) 100%)"
                             color="white"
                             py="14px"
                             borderRadius="14px"
@@ -547,7 +554,7 @@ export default function DesapegaPage() {
                         position="fixed"
                         bottom={{ base: "80px", md: "24px" }}
                         right="24px"
-                        bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
+                        bg="linear-gradient(135deg, var(--chakra-colors-brand-secondary) 0%, var(--chakra-colors-brand-secondary-dark) 100%)"
                         color="white"
                         w="56px"
                         h="56px"

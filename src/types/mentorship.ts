@@ -28,6 +28,8 @@ export interface MentorshipRequest {
     menteeName?: string;
     contactInfo?: string;
     message: string;
+    mentorResponseMessage?: string;
+    mentorContactInfo?: string;
     status: MentorshipStatus;
     createdAt: unknown;
     updatedAt: unknown;

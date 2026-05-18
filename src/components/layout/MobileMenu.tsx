@@ -15,10 +15,13 @@ import {
     LuCalendar,
     LuFileText,
     LuMenu,
+    LuLifeBuoy,
+    LuChartNoAxesCombined,
+    LuBell,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
-import { useCartStore } from "@/features/cart/store";
-import { useEffect, useState } from "react";
+import { useCartCount } from "@/features/cart/store";
+import { useState, useSyncExternalStore } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
 import {
     DrawerRoot,
@@ -28,12 +31,14 @@ import {
 } from "@/components/ui/drawer";
 
 const mainNavItems = [
-    { label: "Inicio", href: "/", icon: LuHouse },
-    { label: "Mano Empreendedor", href: "/marketplace", icon: LuStore },
+    { label: "Início", href: "/", icon: LuHouse },
+    { label: "Mercado", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Recursos", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
+    { label: "Tickets", href: "/tickets", icon: LuLifeBuoy },
+    { label: "Notificações", href: "/notifications", icon: LuBell },
     { label: "Perfil", href: "/profile", icon: LuUser },
 ];
 
@@ -47,23 +52,20 @@ const instructorNavItems = [
 
 const adminNavItems = [
     { label: "Painel Admin", href: "/admin", icon: LuShieldCheck },
+    { label: "Métricas", href: "/admin/metrics", icon: LuChartNoAxesCombined },
 ];
 
 export function MobileMenu() {
     const pathname = usePathname();
     const { profile } = useAuthStore();
-    const getItemCount = useCartStore((s) => s.getItemCount);
-    const [mounted, setMounted] = useState(false);
+    const itemCount = useCartCount();
     const [open, setOpen] = useState(false);
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartCount = hydrated ? itemCount : 0;
 
-    useEffect(() => {
-        setMounted(true);
-    }, []);
-
-    const cartCount = mounted ? getItemCount() : 0;
-    const role = mounted ? profile?.role : null;
-    const showSeller = role === "vendedor" || role === "administrador" || (mounted && profile?.interests?.includes("vendedor"));
-    const showInstructor = role === "instrutor" || role === "administrador";
+    const role = profile?.role;
+    const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
+    const showInstructor = role === "instrutor" || role === "administrador" || profile?.interests?.includes("instrutor");
     const showAdmin = role === "administrador";
 
     const handleNavClick = () => {
@@ -88,18 +90,29 @@ export function MobileMenu() {
                     <Flex direction="column" h="100%">
                         <Flex direction="column" align="center" px="16px" py="24px" borderBottom="1px solid" borderColor="border.default">
                             <Image
-                                src="/casa_da_uniao_logo.png"
-                                alt="Casa da União"
+                                src="/pro-familia-logo-light.png"
+                                alt="Mercado Pró-Familia"
                                 w="80px"
                                 h="auto"
                                 objectFit="contain"
                                 mb="8px"
+                                _dark={{ display: "none" }}
+                            />
+                            <Image
+                                src="/pro-familia-logo-dark.png"
+                                alt="Mercado Pró-Familia"
+                                w="80px"
+                                h="auto"
+                                objectFit="contain"
+                                mb="8px"
+                                display="none"
+                                _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="800" color="brand.primary">
-                                Casa da União
+                                Mercado Pró-Familia
                             </Text>
                             <Text fontSize="xs" color="fg.muted" mt="2px">
-                                Empreendedorismo & Educação
+                                Impulsionando o Empreendedorismo
                             </Text>
                         </Flex>
 
@@ -239,10 +252,12 @@ export function MobileMenu() {
                                 <>
                                     <Box h="1px" bg="border.default" my="8px" mx="8px" />
                                     <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
-                                        Administracao
+                                        Administração
                                     </Text>
                                     {adminNavItems.map((item) => {
-                                        const isActive = pathname.startsWith(item.href);
+                                        const isActive = item.href === "/admin"
+                                            ? pathname === "/admin"
+                                            : pathname.startsWith(item.href);
                                         return (
                                             <Link key={item.href} href={item.href} onClick={handleNavClick}>
                                                 <Flex

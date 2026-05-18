@@ -12,12 +12,16 @@ import {
     LuMapPin,
     LuTag,
     LuDollarSign,
+    LuPencil,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { createDesapegaItem } from "@/features/desapega/services";
+import imageCompression from "browser-image-compression";
 import { DESAPEGA_CATEGORIES } from "@/types";
 import { toaster } from "@/components/ui/toaster";
-import { useColorMode } from "@/components/ui/color-mode";
+import { validateProhibitedContent } from "@/lib/constants";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 
 const MotionBox = motion.create(Box);
 
@@ -30,7 +34,6 @@ const CONDITIONS = [
 export default function NewDesapegaItemPage() {
     const router = useRouter();
     const { profile } = useAuthStore();
-    const { colorMode } = useColorMode();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [loading, setLoading] = useState(false);
     const [title, setTitle] = useState("");
@@ -40,11 +43,14 @@ export default function NewDesapegaItemPage() {
     const [condition, setCondition] = useState<"novo" | "semi-novo" | "usado">("novo");
     const [images, setImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+    const previewsRef = useRef<string[]>([]);
 
-    // Ref to track previews for cleanup on unmount
-    const previewsRef = useRef(imagePreviews);
-    previewsRef.current = imagePreviews;
+    // Update ref when state changes to ensure we have the latest list for cleanup
+    useEffect(() => {
+        previewsRef.current = imagePreviews;
+    }, [imagePreviews]);
 
+    // Cleanup object URLs on unmount
     useEffect(() => {
         return () => {
             previewsRef.current.forEach((url) => {
@@ -54,17 +60,69 @@ export default function NewDesapegaItemPage() {
             });
         };
     }, []);
+    const [originalPrice, setOriginalPrice] = useState("");
+    const [editingLocation, setEditingLocation] = useState(false);
+    const [states, setStates] = useState<IBGEState[]>([]);
+    const [cities, setCities] = useState<IBGECity[]>([]);
+    const [loadingStates, setLoadingStates] = useState(false);
+    const [loadingCities, setLoadingCities] = useState(false);
+    const [selectedStateId, setSelectedStateId] = useState<number | null>(null);
+    const [selectedState, setSelectedState] = useState<string>("");
+    const [selectedStateName, setSelectedStateName] = useState<string>("");
+    const [selectedCity, setSelectedCity] = useState<string>("");
 
-    const selectStyle = {
-        width: "100%",
-        padding: "14px 0",
-        border: "none",
-        outline: "none",
-        background: "transparent",
-        fontSize: "14px",
-        color: "inherit",
-        colorScheme: colorMode as "light" | "dark",
-    };
+    useEffect(() => {
+        if (!profile) return;
+        setSelectedState(profile.state || "");
+        setSelectedStateName(profile.stateName || profile.state || "");
+        setSelectedCity(profile.city || "");
+    }, [profile]);
+
+    useEffect(() => {
+        if (!editingLocation) return;
+
+        const loadStates = async () => {
+            setLoadingStates(true);
+            try {
+                const res = await fetchStates();
+                setStates(res);
+
+                if (selectedState) {
+                    const match = res.find((s) => s.sigla === selectedState);
+                    if (match) {
+                        setSelectedStateId(match.id);
+                    }
+                }
+            } catch {
+                toaster.error({ title: "Erro ao carregar estados" });
+            } finally {
+                setLoadingStates(false);
+            }
+        };
+
+        void loadStates();
+    }, [editingLocation, selectedState]);
+
+    useEffect(() => {
+        if (!editingLocation || !selectedStateId) {
+            setCities([]);
+            return;
+        }
+
+        const loadCities = async () => {
+            setLoadingCities(true);
+            try {
+                const res = await fetchCitiesByState(selectedStateId);
+                setCities(res);
+            } catch {
+                toaster.error({ title: "Erro ao carregar cidades" });
+            } finally {
+                setLoadingCities(false);
+            }
+        };
+
+        void loadCities();
+    }, [editingLocation, selectedStateId]);
 
     const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
@@ -73,20 +131,17 @@ export default function NewDesapegaItemPage() {
             return;
         }
         
-        // Create URLs only for new files to avoid recreating existing ones
         const newPreviews = files.map((file) => URL.createObjectURL(file));
 
-        setImages([...images, ...files]);
-        setImagePreviews([...imagePreviews, ...newPreviews]);
+        setImages((prev) => [...prev, ...files]);
+        setImagePreviews((prev) => [...prev, ...newPreviews]);
     };
 
     const removeImage = (index: number) => {
-        // Revoke the URL being removed
         const urlToRemove = imagePreviews[index];
-        if (urlToRemove && urlToRemove.startsWith("blob:")) {
+        if (urlToRemove?.startsWith("blob:")) {
             URL.revokeObjectURL(urlToRemove);
         }
-
         const newImages = images.filter((_, i) => i !== index);
         const newPreviews = imagePreviews.filter((_, i) => i !== index);
         setImages(newImages);
@@ -113,20 +168,48 @@ export default function NewDesapegaItemPage() {
             return;
         }
 
-        if (!profile.state || !profile.city) {
+        if (!(selectedState || profile.state) || !(selectedCity || profile.city)) {
             toaster.error({ title: "Complete seu perfil com cidade e estado" });
             return;
         }
 
         setLoading(true);
         try {
+            // Validate prohibited content
+            const titleViolations = validateProhibitedContent(title);
+            if (titleViolations.length > 0) {
+                toaster.error({ title: `Título contém termos proibidos: ${titleViolations.join(", ")}` });
+                setLoading(false);
+                return;
+            }
+            const descViolations = validateProhibitedContent(description);
+            if (descViolations.length > 0) {
+                toaster.error({ title: `Descrição contém termos proibidos: ${descViolations.join(", ")}` });
+                setLoading(false);
+                return;
+            }
+
             const priceNumber = parseFloat(price.replace(/[R$\s.,]/g, "").replace(",", ".")) / 100;
-            
+            const originalPriceNumber = originalPrice
+                ? parseFloat(originalPrice.replace(/[R$\s.,]/g, "").replace(",", ".")) / 100
+                : undefined;
+
+            // Compress images before upload
+            const compressionOptions = {
+                maxSizeMB: 1,
+                maxWidthOrHeight: 1280,
+                useWebWorker: true,
+            };
+            const compressedImages = await Promise.all(
+                images.map((img) => imageCompression(img, compressionOptions))
+            );
+
             await createDesapegaItem(
                 {
                     title,
                     description,
                     price: priceNumber,
+                    originalPrice: originalPriceNumber,
                     condition,
                     images: [],
                     status: "available",
@@ -137,11 +220,11 @@ export default function NewDesapegaItemPage() {
                     sellerPhone: profile.phone,
                     region: profile.region,
                     nucleo: profile.nucleo_local,
-                    state: profile.state,
-                    stateName: profile.stateName || profile.state,
-                    city: profile.city,
+                    state: selectedState || profile.state || "",
+                    stateName: selectedStateName || profile.stateName || profile.state || "",
+                    city: selectedCity || profile.city || "",
                 },
-                images
+                compressedImages
             );
 
             toaster.success({ title: "Anúncio criado com sucesso!" });
@@ -286,6 +369,46 @@ export default function NewDesapegaItemPage() {
                         />
                     </Box>
 
+                    {/* Original Price (New Value) */}
+                    <Box>
+                        <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
+                            Valor quando novo (opcional)
+                        </Text>
+                        <Flex
+                            align="center"
+                            bg="bg.panel"
+                            borderRadius="12px"
+                            border="1.5px solid"
+                            borderColor="border.default"
+                            px="16px"
+                            _focusWithin={{ borderColor: "brand.secondary" }}
+                        >
+                            <Icon as={LuDollarSign} boxSize="20px" color="fg.muted" mr="8px" />
+                            <Input
+                                value={originalPrice}
+                                onChange={(e) => {
+                                    const formatted = formatPriceInput(e.target.value);
+                                    setOriginalPrice(formatted);
+                                    // Auto-calculate 50% suggested price
+                                    const numeric = e.target.value.replace(/\D/g, "");
+                                    if (numeric && Number(numeric) > 0) {
+                                        const halfValue = Math.floor(Number(numeric) / 2);
+                                        setPrice((halfValue / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+                                    }
+                                }}
+                                placeholder="R$ 0,00"
+                                border="none"
+                                bg="transparent"
+                                py="14px"
+                                px="0"
+                                _focus={{ outline: "none", boxShadow: "none" }}
+                            />
+                        </Flex>
+                        <Text fontSize="xs" color="fg.muted" mt="4px">
+                            💡 O preço sugerido será 50% deste valor
+                        </Text>
+                    </Box>
+
                     {/* Price */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
@@ -328,16 +451,20 @@ export default function NewDesapegaItemPage() {
                             px="16px"
                         >
                             <Icon as={LuTag} boxSize="20px" color="fg.muted" mr="8px" />
-                            <select
+                            <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                            <NativeSelectField
                                 value={category}
-                                onChange={(e) => setCategory(e.target.value)}
-                                style={selectStyle}
+                                onChange={(e) => setCategory(e.currentTarget.value)}
+                                fontSize="sm"
+                                bg="transparent"
+                                border="none"
                             >
                                 <option value="">Selecione uma categoria</option>
                                 {DESAPEGA_CATEGORIES.map((cat: string) => (
                                     <option key={cat} value={cat}>{cat}</option>
                                 ))}
-                            </select>
+                            </NativeSelectField>
+                            </NativeSelectRoot>
                         </Flex>
                     </Box>
 
@@ -377,18 +504,77 @@ export default function NewDesapegaItemPage() {
                         borderRadius="12px"
                         p="16px"
                     >
-                        <Flex align="center" gap="8px" mb="8px">
+                        <Flex align="center" justify="space-between" gap="8px" mb="8px">
+                            <Flex align="center" gap="8px">
                             <Icon as={LuMapPin} boxSize="18px" color="brand.secondary" />
                             <Text fontSize="sm" fontWeight="600" color="fg.default">
                                 Localização
                             </Text>
+                            </Flex>
+                            <Button
+                                size="xs"
+                                variant="ghost"
+                                onClick={() => setEditingLocation((prev) => !prev)}
+                                px={2}
+                            >
+                                <Icon as={LuPencil} mr={1} />
+                                {editingLocation ? "Fechar" : "Editar"}
+                            </Button>
                         </Flex>
                         <Text fontSize="sm" color="fg.muted">
-                            {profile?.city || "Cidade não definida"}, {profile?.stateName || profile?.state || "Estado não definido"}
+                            {(selectedCity || profile?.city || "Cidade não definida")}, {(selectedStateName || profile?.stateName || profile?.state || "Estado não definido")}
                         </Text>
                         <Text fontSize="xs" color="fg.muted" mt="4px">
                             Região: {profile?.region}
                         </Text>
+
+                        {editingLocation && (
+                            <Flex direction="column" gap={3} mt={3}>
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Estado</Text>
+                                    <NativeSelectRoot size="sm" disabled={loadingStates}>
+                                        <NativeSelectField
+                                            value={selectedStateId?.toString() || ""}
+                                            onChange={(e) => {
+                                                const nextId = Number(e.currentTarget.value);
+                                                const state = states.find((s) => s.id === nextId);
+                                                if (!state) return;
+                                                setSelectedStateId(state.id);
+                                                setSelectedState(state.sigla);
+                                                setSelectedStateName(state.nome);
+                                                setSelectedCity("");
+                                            }}
+                                        >
+                                            <option value="">{loadingStates ? "Carregando estados..." : "Selecione um estado"}</option>
+                                            {states.map((s) => (
+                                                <option key={s.id} value={s.id}>{s.nome}</option>
+                                            ))}
+                                        </NativeSelectField>
+                                    </NativeSelectRoot>
+                                </Box>
+
+                                <Box>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Cidade</Text>
+                                    <NativeSelectRoot size="sm" disabled={!selectedStateId || loadingCities}>
+                                        <NativeSelectField
+                                            value={selectedCity}
+                                            onChange={(e) => setSelectedCity(e.currentTarget.value)}
+                                        >
+                                            <option value="">
+                                                {!selectedStateId
+                                                    ? "Selecione um estado primeiro"
+                                                    : loadingCities
+                                                        ? "Carregando cidades..."
+                                                        : "Selecione uma cidade"}
+                                            </option>
+                                            {cities.map((c) => (
+                                                <option key={c.id} value={c.nome}>{c.nome}</option>
+                                            ))}
+                                        </NativeSelectField>
+                                    </NativeSelectRoot>
+                                </Box>
+                            </Flex>
+                        )}
                     </Box>
 
                     {/* Submit */}
@@ -404,7 +590,7 @@ export default function NewDesapegaItemPage() {
                         _hover={{ opacity: 0.9 }}
                         onClick={handleSubmit}
                         loading={loading}
-                        disabled={loading}
+                        disabled={loading || (editingLocation && (!selectedState || !selectedCity))}
                     >
                         Publicar Anúncio
                     </Button>

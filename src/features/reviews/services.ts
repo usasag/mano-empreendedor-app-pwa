@@ -11,13 +11,11 @@ import {
     orderBy,
     limit,
     serverTimestamp,
-    increment,
     runTransaction,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Review, ReviewTargetType, ReviewStats } from "@/types/review";
 import type { OwnerRef } from "@/types/user";
-import { removeUndefined } from "@/lib/utils";
 
 const REVIEWS_COLLECTION = "reviews";
 
@@ -30,10 +28,13 @@ const TARGET_COLLECTIONS: Record<ReviewTargetType, string> = {
     lesson: "courses",
 };
 
-const TARGET_SUBCOLLECTIONS: Partial<Record<ReviewTargetType, string>> = {
-    product: "products",
-    lesson: "modules",
-};
+function isPermissionDeniedError(error: unknown): boolean {
+    if (!(error instanceof Error)) return false;
+    const message = error.message.toLowerCase();
+    return message.includes("missing or insufficient permissions")
+        || message.includes("permission-denied")
+        || message.includes("insufficient permissions");
+}
 
 export const createReview = async (
     targetId: string,
@@ -46,7 +47,7 @@ export const createReview = async (
 ): Promise<string> => {
     const existingReview = await getUserReviewForTarget(authorId, targetId, targetType);
     if (existingReview) {
-        throw new Error("Voce ja avaliou este item.");
+        throw new Error("Você já avaliou este item.");
     }
 
     const reviewData = {
@@ -62,7 +63,13 @@ export const createReview = async (
 
     const docRef = await addDoc(collection(db, REVIEWS_COLLECTION), reviewData);
 
-    await updateTargetRatingStats(targetId, targetType, parentDocId);
+    try {
+        await updateTargetRatingStats(targetId, targetType, parentDocId);
+    } catch (error) {
+        if (!isPermissionDeniedError(error)) {
+            throw error;
+        }
+    }
 
     return docRef.id;
 };
@@ -88,7 +95,13 @@ export const updateReview = async (
         updatedAt: serverTimestamp(),
     });
 
-    await updateTargetRatingStats(reviewData.targetId, reviewData.targetType, parentDocId);
+    try {
+        await updateTargetRatingStats(reviewData.targetId, reviewData.targetType, parentDocId);
+    } catch (error) {
+        if (!isPermissionDeniedError(error)) {
+            throw error;
+        }
+    }
 };
 
 export const deleteReview = async (reviewId: string, parentDocId?: string): Promise<void> => {
@@ -103,7 +116,13 @@ export const deleteReview = async (reviewId: string, parentDocId?: string): Prom
 
     await deleteDoc(reviewRef);
 
-    await updateTargetRatingStats(reviewData.targetId, reviewData.targetType, parentDocId);
+    try {
+        await updateTargetRatingStats(reviewData.targetId, reviewData.targetType, parentDocId);
+    } catch (error) {
+        if (!isPermissionDeniedError(error)) {
+            throw error;
+        }
+    }
 };
 
 export const getReview = async (reviewId: string): Promise<Review | null> => {

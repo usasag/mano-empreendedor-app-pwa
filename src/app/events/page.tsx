@@ -3,12 +3,14 @@
 import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button, Spinner } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuCalendar, LuMapPin, LuSearch } from "react-icons/lu";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { REGIONS, EVENT_CATEGORIES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { useEventsStore } from "@/features/events/store";
 import { useAuthStore } from "@/features/auth/store";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { formatDateShort } from "@/lib/i18n/format";
 
 const MotionBox = motion.create(Box);
 
@@ -19,8 +21,10 @@ const fadeInUp = {
 
 export default function EventsPage() {
     const user = useAuthStore((state) => state.user);
+    const { locale, t } = useLanguage();
     const {
         fetchEvents,
+        events,
         getFilteredEvents,
         regionFilter,
         categoryFilter,
@@ -29,12 +33,22 @@ export default function EventsPage() {
         setCategoryFilter,
         setSearchFilter,
         registerUserForEvent,
+        fetchUserRegistrations,
+        isUserRegisteredForEvent,
         loadingEvents,
+        loadingRegistrations,
     } = useEventsStore();
+    const [pendingEventId, setPendingEventId] = useState<string | null>(null);
 
     useEffect(() => {
         fetchEvents();
     }, [fetchEvents]);
+
+    useEffect(() => {
+        if (!user?.uid) return;
+        if (!events.length) return;
+        fetchUserRegistrations(user.uid);
+    }, [user?.uid, events.length, fetchUserRegistrations]);
 
     const filteredEvents = getFilteredEvents();
 
@@ -47,17 +61,28 @@ export default function EventsPage() {
             return;
         }
 
+        if (isUserRegisteredForEvent(eventId)) {
+            toaster.info({
+                title: "Você já está inscrito",
+                description: `Sua inscrição em "${eventName}" já está confirmada.`,
+            });
+            return;
+        }
+
         try {
+            setPendingEventId(eventId);
             await registerUserForEvent(user.uid, eventId, eventName);
             toaster.success({
                 title: "Inscrição realizada!",
                 description: `Você se inscreveu em "${eventName}" com sucesso.`,
             });
-        } catch (error) {
+        } catch {
             toaster.error({
                 title: "Erro na inscrição",
                 description: "Não foi possível completar sua inscrição. Tente novamente.",
             });
+        } finally {
+            setPendingEventId(null);
         }
     };
 
@@ -177,7 +202,7 @@ export default function EventsPage() {
                             <Box borderTop="1px solid" borderColor="border.default" pt="16px" mt="auto">
                                 <Flex align="center" gap="8px" mb="8px" color="fg.muted">
                                     <Icon as={LuCalendar} boxSize="16px" />
-                                    <Text fontSize="sm">{new Date(event.date).toLocaleDateString('pt-BR')} às {event.time}</Text>
+                                    <Text fontSize="sm">{formatDateShort(event.date, locale)} {t("events.atTimeConnector")} {event.time}</Text>
                                 </Flex>
                                 <Flex align="center" gap="8px" mb="16px" color="fg.muted">
                                     <Icon as={LuMapPin} boxSize="16px" />
@@ -187,10 +212,22 @@ export default function EventsPage() {
                                 <Button
                                     w="100%"
                                     colorPalette="blue"
+                                    variant={isUserRegisteredForEvent(event.id) ? "outline" : "solid"}
+                                    disabled={
+                                        isUserRegisteredForEvent(event.id) ||
+                                        (pendingEventId === event.id) ||
+                                        loadingRegistrations
+                                    }
+                                    loading={pendingEventId === event.id}
                                     onClick={() => handleRegister(event.id, event.title)}
                                 >
-                                    Inscrever-se
+                                    {isUserRegisteredForEvent(event.id) ? "Inscrito" : "Inscrever-se"}
                                 </Button>
+                                {isUserRegisteredForEvent(event.id) && (
+                                    <Text mt="8px" fontSize="sm" color="green.600" fontWeight="600">
+                                        Sua inscrição está confirmada.
+                                    </Text>
+                                )}
                             </Box>
                         </MotionBox>
                     ))}

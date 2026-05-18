@@ -12,7 +12,9 @@ import {
     where,
     orderBy,
     limit,
+    increment,
     serverTimestamp,
+    QueryConstraint,
 } from "firebase/firestore";
 import {
     ref,
@@ -21,8 +23,9 @@ import {
 } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import { Store, StoreStatus, Product } from "@/types/store";
-import type { OwnerRef } from "@/types/user";
+import type { OwnerRef, UDVRegion, UserRole } from "@/types/user";
 import { removeUndefined } from "@/lib/utils";
+import { analyticsTracker } from "@/lib/analytics/tracker";
 
 const STORES_COLLECTION = "stores";
 const PRODUCTS_SUBCOLLECTION = "products";
@@ -69,6 +72,10 @@ export const registerStore = async (
         updatedAt: serverTimestamp(),
     };
     const docRef = await addDoc(collection(db, STORES_COLLECTION), storeData);
+    void analyticsTracker.storeCreated(docRef.id, data.name, data.categories, {
+        userId,
+        userEmail: data.owner.email,
+    });
     return docRef.id;
 };
 
@@ -87,7 +94,7 @@ export const getStore = async (storeId: string): Promise<Store | null> => {
     const docRef = doc(db, STORES_COLLECTION, storeId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Store;
+        return { ...docSnap.data(), id: docSnap.id } as Store;
     }
     return null;
 };
@@ -102,7 +109,7 @@ export const getStoreByOwner = async (ownerId: string): Promise<Store | null> =>
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
         const docSnap = querySnapshot.docs[0];
-        return { id: docSnap.id, ...docSnap.data() } as Store;
+        return { ...docSnap.data(), id: docSnap.id } as Store;
     }
     return null;
 };
@@ -112,12 +119,13 @@ export const getStoresByOwner = async (ownerId: string): Promise<Store[]> => {
     const q = query(
         collection(db, STORES_COLLECTION),
         where("ownerId", "==", ownerId),
-        orderBy("createdAt", "desc")
+        orderBy("createdAt", "desc"),
+        limit(100)
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((d) => ({
-        id: d.id,
         ...d.data(),
+        id: d.id,
     })) as Store[];
 };
 
@@ -125,12 +133,16 @@ export const listStores = async (
     filters?: { region?: string; category?: string },
     limitCount: number = 20
 ): Promise<Store[]> => {
-    const constraints: any[] = [
+    const constraints: QueryConstraint[] = [
         where("status", "==", "approved"),
     ];
 
     if (filters?.region) {
-        constraints.push(where("region", "==", filters.region));
+        if (filters.region === "Global") {
+            constraints.push(where("region", "in", ["Global", ""]));
+        } else {
+            constraints.push(where("region", "in", [filters.region, "Global"]));
+        }
     }
 
     if (filters?.category) {
@@ -143,8 +155,8 @@ export const listStores = async (
     const q = query(collection(db, STORES_COLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
         ...doc.data(),
+        id: doc.id,
     })) as Store[];
 };
 
@@ -156,8 +168,8 @@ export const listAllStores = async (limitCount: number = 50): Promise<Store[]> =
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
         ...doc.data(),
+        id: doc.id,
     })) as Store[];
 };
 
@@ -172,6 +184,7 @@ export const submitStoreForReview = async (storeId: string): Promise<void> => {
         adminComment: "",
         updatedAt: serverTimestamp(),
     });
+    void analyticsTracker.storeSubmitted(storeId);
 };
 
 // --- Product Services (subcollection: /stores/{storeId}/products/{productId}) ---
@@ -193,12 +206,14 @@ export const createProduct = async (
         storeId,
         titleLower: data.title.toLowerCase(),
         status: "approved" as Product["status"],
+        viewCount: 0,
         rating_avg: 0,
         rating_count: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };
     const docRef = await addDoc(productsCol(storeId), productData);
+    void analyticsTracker.productCreated(docRef.id, storeId, data.title);
     return docRef.id;
 };
 
@@ -208,7 +223,7 @@ export const updateProduct = async (
     data: Partial<Product>
 ): Promise<void> => {
     const docRef = productDoc(storeId, productId);
-    const updateData: Record<string, any> = removeUndefined({
+    const updateData: Record<string, unknown> = removeUndefined({
         ...data,
         updatedAt: serverTimestamp(),
     });
@@ -236,6 +251,23 @@ export const getProduct = async (storeId: string, productId: string): Promise<Pr
     return null;
 };
 
+export const incrementProductView = async (
+    storeId: string,
+    productId: string,
+    actor?: { userId?: string; userEmail?: string; userRole?: UserRole; region?: UDVRegion }
+): Promise<void> => {
+    const docRef = productDoc(storeId, productId);
+    try {
+        await updateDoc(docRef, {
+            viewCount: increment(1),
+        });
+    } catch {
+        // Document may not exist; silently ignore
+        return;
+    }
+    void analyticsTracker.productViewed(productId, storeId, actor);
+};
+
 /** List products for a specific store (direct subcollection query). */
 export const listStoreProducts = async (storeId: string): Promise<Product[]> => {
     const q = query(
@@ -254,12 +286,16 @@ export const listAllProducts = async (
     filters?: { region?: string; search?: string },
     limitCount: number = 40
 ): Promise<Product[]> => {
-    const constraints: any[] = [
+    const constraints: QueryConstraint[] = [
         where("status", "==", "approved"),
     ];
 
     if (filters?.region) {
-        constraints.push(where("region", "==", filters.region));
+        if (filters.region === "Global") {
+            constraints.push(where("region", "in", ["Global", ""]));
+        } else {
+            constraints.push(where("region", "in", [filters.region, "Global"]));
+        }
     }
 
     // Server-side prefix search on titleLower field
@@ -275,7 +311,7 @@ export const listAllProducts = async (
 
     const q = query(collectionGroup(db, PRODUCTS_SUBCOLLECTION), ...constraints);
     const querySnapshot = await getDocs(q);
-    let products = querySnapshot.docs.map((doc) => ({
+    const products = querySnapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
     })) as Product[];
@@ -307,7 +343,7 @@ export const updateStoreStatus = async (
     adminComment?: string
 ): Promise<void> => {
     const docRef = doc(db, STORES_COLLECTION, storeId);
-    const updateData: Record<string, any> = {
+    const updateData: Record<string, unknown> = {
         status,
         updatedAt: serverTimestamp(),
     };
@@ -315,6 +351,7 @@ export const updateStoreStatus = async (
         updateData.adminComment = adminComment;
     }
     await updateDoc(docRef, updateData);
+    void analyticsTracker.storeStatusUpdated(storeId, status);
 };
 
 export const updateProductStatus = async (

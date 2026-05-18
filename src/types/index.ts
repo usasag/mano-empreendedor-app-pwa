@@ -23,8 +23,18 @@ export {
     type DesapegaItem,
     type DesapegaItemStatus,
     type DesapegaItemCondition,
+    type DesapegaDonationType,
     type DesapegaChatGroup,
     type DesapegaChatMessage,
     type DesapegaChatMembership,
     DESAPEGA_CATEGORIES,
 } from "./desapega";
+export {
+    type SupportTicket,
+    type TicketMessage,
+    type TicketCategory,
+    type TicketPriority,
+    type TicketStatus,
+    type TicketContext,
+    type TicketMessageAuthorType,
+} from "./ticket";

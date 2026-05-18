@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
 import { Box, Flex, Text, Icon, Image, SimpleGrid, Spinner, Badge } from "@chakra-ui/react";
 import { motion } from "framer-motion";
@@ -15,7 +15,7 @@ import {
 import Link from "next/link";
 import { getStore, listStoreProducts } from "@/features/marketplace/services";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
-import { useCartStore } from "@/features/cart/store";
+import { useCartCount } from "@/features/cart/store";
 import { Store, Product } from "@/types/store";
 import { createLogger } from "@/lib/logger";
 import { useAuthStore } from "@/features/auth/store";
@@ -31,7 +31,9 @@ export default function StoreDetailPage() {
     const [store, setStore] = useState<Store | null>(null);
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
-    const cartItemCount = useCartStore((s) => s.getItemCount());
+    const itemCount = useCartCount();
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartItemCount = hydrated ? itemCount : 0;
     const { user, profile } = useAuthStore();
 
     useEffect(() => {
@@ -67,7 +69,7 @@ export default function StoreDetailPage() {
                 <Icon as={LuStore} boxSize="64px" color="fg.muted" opacity={0.3} />
                 <Text fontSize="xl" fontWeight="700" color="fg.default">Loja não encontrada</Text>
                 <Link href="/marketplace">
-                    <Text color="brand.primary" fontWeight="600">Voltar ao Mano Empreendedor</Text>
+                    <Text color="brand.primary" fontWeight="600">Voltar ao Mercado Pró-Familia</Text>
                 </Link>
             </Flex>
         );
@@ -137,10 +139,10 @@ export default function StoreDetailPage() {
                         </Flex>
                     </Box>
                     {store.rating_avg > 0 && (
-                        <Flex align="center" gap="4px" bg="orange.50" px="10px" py="4px" borderRadius="lg">
+                        <Flex align="center" gap="4px" bg="bg.panel" px="10px" py="4px" borderRadius="lg">
                             <Icon as={LuStar} boxSize="16px" color="orange.400" />
-                            <Text fontWeight="700" color="orange.600">{store.rating_avg.toFixed(1)}</Text>
-                            <Text fontSize="xs" color="orange.500">({store.rating_count})</Text>
+                            <Text fontWeight="700" color="fg.default">{store.rating_avg.toFixed(1)}</Text>
+                            <Text fontSize="xs" color="fg.muted">({store.rating_count})</Text>
                         </Flex>
                     )}
                 </Flex>
@@ -162,7 +164,7 @@ export default function StoreDetailPage() {
                 {store.whatsappPhone && (
                     <Flex align="center" gap="6px" mt="12px" color="green.600" fontSize="sm">
                         <Icon as={LuPhone} boxSize="14px" />
-                        <Text fontWeight="500">WhatsApp disponivel para pedidos</Text>
+                        <Text fontWeight="500">WhatsApp disponível para pedidos</Text>
                     </Flex>
                 )}
             </Box>

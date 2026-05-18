@@ -23,9 +23,9 @@ import { ImageUpload } from "./ImageUpload";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toaster";
-import { REGIONS, CATEGORIES } from "@/lib/constants";
+import { REGIONS, CATEGORIES, validateProhibitedContent } from "@/lib/constants";
 import { createLogger } from "@/lib/logger";
-import { useColorMode } from "@/components/ui/color-mode";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 
 const log = createLogger("store-form");
 
@@ -35,28 +35,38 @@ const storeSchema = z.object({
     region: z.string().min(1, "Selecione uma região"),
     categories: z.string().min(1, "Selecione pelo menos uma categoria"),
     whatsappPhone: z.string().min(10, "WhatsApp deve ter pelo menos 10 dígitos (ex: 11999998888)").max(15, "Número inválido"),
+}).superRefine((data, ctx) => {
+    const nameViolations = validateProhibitedContent(data.name);
+    if (nameViolations.length > 0) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Nome contém termos proibidos: ${nameViolations.join(", ")}. Bebidas alcoólicas, sex shop e itens similares não são permitidos.`,
+            path: ["name"],
+        });
+    }
+    const descViolations = validateProhibitedContent(data.description);
+    if (descViolations.length > 0) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Descrição contém termos proibidos: ${descViolations.join(", ")}. Bebidas alcoólicas, sex shop e itens similares não são permitidos.`,
+            path: ["description"],
+        });
+    }
 });
 
 type StoreFormData = z.infer<typeof storeSchema>;
 
 interface StoreFormProps {
     initialData?: Store;
+    onSuccess?: () => void;
 }
 
-export function StoreForm({ initialData }: StoreFormProps) {
+export function StoreForm({ initialData, onSuccess }: StoreFormProps) {
     const { user, profile } = useAuthStore();
-    const { colorMode } = useColorMode();
     const [logoUrl, setLogoUrl] = useState(initialData?.logoImage || "");
     const [coverUrl, setCoverUrl] = useState(initialData?.coverImage || "");
     const [loading, setLoading] = useState(false);
     const router = useRouter();
-
-    const selectStyle = {
-        width: "100%",
-        outline: "none",
-        background: colorMode === "dark" ? "#1a1a2e" : "white",
-        color: colorMode === "dark" ? "white" : "inherit",
-    };
 
     const {
         register,
@@ -103,6 +113,7 @@ export function StoreForm({ initialData }: StoreFormProps) {
                 toaster.success({
                     title: "Loja atualizada!",
                 });
+                if (onSuccess) onSuccess();
             } else {
                 // Use the new registerStore flow instead of legacy createStore
                 const storeId = await registerStore(user.uid, {
@@ -183,9 +194,9 @@ export function StoreForm({ initialData }: StoreFormProps) {
                 <Box>
                     <Text fontWeight="medium" mb={2}>Região</Text>
                     <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
-                        <select
+                        <NativeSelectRoot size="sm">
+                        <NativeSelectField
                             {...register("region")}
-                            style={selectStyle}
                         >
                             <option value="">Selecione a região</option>
                             {REGIONS.map((r) => (
@@ -193,7 +204,8 @@ export function StoreForm({ initialData }: StoreFormProps) {
                                     {r}
                                 </option>
                             ))}
-                        </select>
+                        </NativeSelectField>
+                        </NativeSelectRoot>
                     </Box>
                     {errors.region && <Text color="error" fontSize="sm" mt={1}>{errors.region.message}</Text>}
                 </Box>
@@ -201,9 +213,9 @@ export function StoreForm({ initialData }: StoreFormProps) {
                 <Box>
                     <Text fontWeight="medium" mb={2}>Categoria Principal</Text>
                     <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
-                        <select
+                        <NativeSelectRoot size="sm">
+                        <NativeSelectField
                             {...register("categories")}
-                            style={selectStyle}
                         >
                             <option value="">Selecione uma categoria</option>
                             {CATEGORIES.map((c) => (
@@ -211,7 +223,8 @@ export function StoreForm({ initialData }: StoreFormProps) {
                                     {c}
                                 </option>
                             ))}
-                        </select>
+                        </NativeSelectField>
+                        </NativeSelectRoot>
                     </Box>
                     {errors.categories && <Text color="error" fontSize="sm" mt={1}>{errors.categories.message}</Text>}
                 </Box>

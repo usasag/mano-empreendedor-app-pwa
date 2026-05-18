@@ -4,11 +4,14 @@ export type DesapegaItemStatus = "available" | "sold" | "reserved";
 
 export type DesapegaItemCondition = "novo" | "semi-novo" | "usado";
 
+export type DesapegaDonationType = "receive" | "donate";
+
 export interface DesapegaItem {
     id: string;
     title: string;
     description: string;
     price: number;
+    originalPrice?: number; // Valor quando novo — preço sugerido = 50% deste valor
     condition: DesapegaItemCondition;
     images: string[];
     status: DesapegaItemStatus;
@@ -23,6 +26,8 @@ export interface DesapegaItem {
     stateName: string;
     city: string;
     whatsappLink?: string;
+    donationType?: DesapegaDonationType; // Escolha ao vender: receber ou doar ao núcleo
+    donationNucleo?: string; // Núcleo que recebeu a doação (quando donationType = "donate")
     createdAt: Date;
     updatedAt: Date;
 }

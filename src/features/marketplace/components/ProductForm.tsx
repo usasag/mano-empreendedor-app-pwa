@@ -10,7 +10,6 @@ import {
     Textarea,
     VStack,
     Text,
-    SimpleGrid,
 } from "@chakra-ui/react";
 import { createProduct, updateProduct } from "../services";
 import { Product } from "@/types/store";
@@ -20,6 +19,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
+import { validateProhibitedContent } from "@/lib/constants";
 
 const log = createLogger("product-form");
 
@@ -27,6 +27,23 @@ const productSchema = z.object({
     title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
     description: z.string().min(10, "Descrição deve ter pelo menos 10 caracteres"),
     price: z.string().min(1, "Preço é obrigatório"), // Tratando como string no input, convertendo depois
+}).superRefine((data, ctx) => {
+    const titleViolations = validateProhibitedContent(data.title);
+    if (titleViolations.length > 0) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Título contém termos proibidos: ${titleViolations.join(", ")}. Bebidas alcoólicas, sex shop e itens similares não são permitidos.`,
+            path: ["title"],
+        });
+    }
+    const descViolations = validateProhibitedContent(data.description);
+    if (descViolations.length > 0) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Descrição contém termos proibidos: ${descViolations.join(", ")}. Bebidas alcoólicas, sex shop e itens similares não são permitidos.`,
+            path: ["description"],
+        });
+    }
 });
 
 type ProductFormData = z.infer<typeof productSchema>;

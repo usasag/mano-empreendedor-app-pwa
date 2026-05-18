@@ -22,29 +22,26 @@ import {
 import { useAuthStore, type SignUpData } from "@/features/auth/store";
 import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
-import { REGIONS, NUCLEOS, INTEREST_OPTIONS } from "@/lib/constants";
+import { USER_REGION_OPTIONS, getUserSelectableNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
-import { useColorMode } from "@/components/ui/color-mode";
+import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { isOutsideBrazilRegion } from "@/lib/constants";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
-const step1Schema = z.object({
-    displayName: z.string().min(3, "Mínimo 3 caracteres"),
-    email: z.string().email("Email inválido"),
-    phone: z.string().min(10, "Telefone inválido (mín. 10 dígitos)").max(15, "Telefone inválido"),
-    password: z.string().min(6, "Mínimo 6 caracteres"),
-    confirmPassword: z.string().min(6, "Confirme sua senha"),
-}).refine((data) => data.password === data.confirmPassword, {
-    message: "As senhas não coincidem",
-    path: ["confirmPassword"],
-});
-
-type Step1Form = z.infer<typeof step1Schema>;
+type Step1Form = {
+    displayName: string;
+    email: string;
+    phone: string;
+    password: string;
+    confirmPassword: string;
+};
 
 export default function RegisterPage() {
     const router = useRouter();
     const { signUp, loading } = useAuthStore();
-    const { colorMode } = useColorMode();
     const [step, setStep] = useState(1);
     const [showPassword, setShowPassword] = useState(false);
     const [step1Data, setStep1Data] = useState<Step1Form | null>(null);
@@ -55,46 +52,49 @@ export default function RegisterPage() {
     const [selectedState, setSelectedState] = useState<IBGEState | null>(null);
     const [cities, setCities] = useState<IBGECity[]>([]);
     const [selectedCity, setSelectedCity] = useState("");
-    const [loadingStates, setLoadingStates] = useState(false);
+    const [loadingStates, setLoadingStates] = useState(true);
     const [loadingCities, setLoadingCities] = useState(false);
-
-    const selectStyle = {
-        width: "100%",
-        padding: "13px 0",
-        border: "none",
-        outline: "none",
-        background: "transparent",
-        fontSize: "14px",
-        color: "inherit",
-        colorScheme: colorMode as "light" | "dark",
-    };
+    const [outsideBrazil, setOutsideBrazil] = useState(false);
+    const [outsideBrazilLocation, setOutsideBrazilLocation] = useState("");
+    const [preferEnglish, setPreferEnglish] = useState(false);
+    const { t } = useLanguage();
 
     useEffect(() => {
-        setLoadingStates(true);
         fetchStates()
             .then(setStates)
-            .catch(() => toaster.error({ title: "Erro ao carregar estados" }))
+            .catch(() => toaster.error({ title: t("register.errorLoadStates") }))
             .finally(() => setLoadingStates(false));
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         if (selectedState) {
-            setLoadingCities(true);
-            setSelectedCity("");
-            setCities([]);
             fetchCitiesByState(selectedState.id)
                 .then(setCities)
-                .catch(() => toaster.error({ title: "Erro ao carregar cidades" }))
+                .catch(() => toaster.error({ title: t("register.errorLoadCities") }))
                 .finally(() => setLoadingCities(false));
         }
-    }, [selectedState]);
+    }, [selectedState, t]);
 
     const {
         register,
         handleSubmit,
         formState: { errors },
     } = useForm<Step1Form>({
-        resolver: zodResolver(step1Schema),
+        resolver: zodResolver(
+            z.object({
+                displayName: z.string().min(3, t("register.minName")),
+                email: z.string().email(t("register.invalidEmail")),
+                phone: z
+                    .string()
+                    .min(10, t("register.invalidPhoneLong"))
+                    .max(15, t("register.invalidPhoneShort")),
+                password: z.string().min(6, t("register.minPassword")),
+                confirmPassword: z.string().min(6, t("register.confirmPassword")),
+            }).refine((data) => data.password === data.confirmPassword, {
+                message: t("register.passwordMismatch"),
+                path: ["confirmPassword"],
+            })
+        ),
     });
 
     const onStep1Submit = (data: Step1Form) => {
@@ -111,7 +111,15 @@ export default function RegisterPage() {
     };
 
     const onFinalSubmit = async () => {
-        if (!step1Data || !selectedRegion || !selectedState || !selectedCity) return;
+        if (!step1Data || !selectedRegion) return;
+        if (outsideBrazil && !outsideBrazilLocation.trim()) {
+            toaster.error({ title: t("register.errorOutsideLocation") });
+            return;
+        }
+        if (!outsideBrazil && (!selectedState || !selectedCity)) {
+            toaster.error({ title: t("register.errorStateCity") });
+            return;
+        }
 
         const data: SignUpData = {
             email: step1Data.email,
@@ -120,9 +128,12 @@ export default function RegisterPage() {
             phone: step1Data.phone,
             region: selectedRegion,
             nucleo_local: nucleo,
-            state: selectedState.sigla,
-            stateName: selectedState.nome,
-            city: selectedCity,
+            state: outsideBrazil ? "" : (selectedState?.sigla || ""),
+            stateName: outsideBrazil ? "" : (selectedState?.nome || ""),
+            city: outsideBrazil ? "" : selectedCity,
+            outsideBrazil,
+            outsideBrazilLocation: outsideBrazil ? outsideBrazilLocation.trim() : "",
+            languagePreference: preferEnglish ? "en-US" : "pt-BR",
             interests: selectedInterests,
         };
 
@@ -130,8 +141,8 @@ export default function RegisterPage() {
             await signUp(data);
             if (selectedInterests.includes("vendedor")) {
                 toaster.success({
-                    title: "Conta criada!",
-                    description: "Vamos cadastrar sua loja.",
+                    title: t("register.accountCreatedTitle"),
+                    description: t("register.accountCreatedSeller"),
                 });
                 router.push("/my-store");
             } else {
@@ -139,8 +150,8 @@ export default function RegisterPage() {
             }
         } catch {
             toaster.error({
-                title: "Erro ao criar conta",
-                description: "Tente novamente mais tarde.",
+                title: t("register.errorCreateTitle"),
+                description: t("register.errorCreateDesc"),
             });
         }
     };
@@ -165,15 +176,15 @@ export default function RegisterPage() {
                     <Flex align="center" gap="6px" mb="16px" opacity={0.85}>
                         <Icon as={LuArrowLeft} boxSize="20px" />
                         <Text fontSize="sm" fontWeight="500">
-                            Voltar
+                            {t("register.back")}
                         </Text>
                     </Flex>
                 </Link>
                 <Text fontSize="2xl" fontWeight="900">
-                    Criar Conta
+                    {t("register.createAccountTitle")}
                 </Text>
                 <Text fontSize="sm" opacity={0.8} mt="4px">
-                    Passo {step} de 2
+                    {t("register.stepLabel", { step })}
                 </Text>
 
                 {/* Progress bar */}
@@ -206,7 +217,7 @@ export default function RegisterPage() {
                 {step === 1 ? (
                     <>
                         <Text fontSize="lg" fontWeight="700" color="fg.default" mb="20px">
-                            Seus dados
+                            {t("register.yourData")}
                         </Text>
                         <form onSubmit={handleSubmit(onStep1Submit)}>
                             <Flex direction="column" gap="14px">
@@ -224,7 +235,7 @@ export default function RegisterPage() {
                                         <Icon as={LuUser} boxSize="20px" color="fg.muted" mr="10px" />
                                         <Input
                                             {...register("displayName")}
-                                            placeholder="Nome completo"
+                                            placeholder={t("register.fullNamePlaceholder")}
                                             border="none"
                                             bg="transparent"
                                             py="13px"
@@ -256,7 +267,7 @@ export default function RegisterPage() {
                                         <Input
                                             {...register("email")}
                                             type="email"
-                                            placeholder="Seu email"
+                                            placeholder={t("register.emailPlaceholder")}
                                             border="none"
                                             bg="transparent"
                                             py="13px"
@@ -288,7 +299,7 @@ export default function RegisterPage() {
                                         <Input
                                             {...register("phone")}
                                             type="tel"
-                                            placeholder="Telefone (ex: 11999998888)"
+                                            placeholder={t("register.phonePlaceholder")}
                                             border="none"
                                             bg="transparent"
                                             py="13px"
@@ -320,7 +331,7 @@ export default function RegisterPage() {
                                         <Input
                                             {...register("password")}
                                             type={showPassword ? "text" : "password"}
-                                            placeholder="Criar senha"
+                                            placeholder={t("register.createPasswordPlaceholder")}
                                             border="none"
                                             bg="transparent"
                                             py="13px"
@@ -363,7 +374,7 @@ export default function RegisterPage() {
                                         <Input
                                             {...register("confirmPassword")}
                                             type="password"
-                                            placeholder="Confirmar senha"
+                                            placeholder={t("register.confirmPasswordPlaceholder")}
                                             border="none"
                                             bg="transparent"
                                             py="13px"
@@ -393,7 +404,7 @@ export default function RegisterPage() {
                                     _hover={{ opacity: 0.9 }}
                                 >
                                     <Flex justify="center" align="center" gap="8px">
-                                        <Text>Próximo</Text>
+                                        <Text>{t("register.next")}</Text>
                                         <Icon as={LuArrowRight} boxSize="20px" />
                                     </Flex>
                                 </Button>
@@ -403,16 +414,16 @@ export default function RegisterPage() {
                 ) : (
                     <>
                         <Text fontSize="lg" fontWeight="700" color="fg.default" mb="4px">
-                            Sua Região e Interesses
+                            {t("register.regionInterestsTitle")}
                         </Text>
                         <Text fontSize="sm" color="fg.muted" mb="20px">
-                            Selecione sua região, núcleo e como deseja participar
+                            {t("register.regionInterestsDescription")}
                         </Text>
 
                         {/* Region Dropdown */}
                         <Box mb="14px">
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Região
+                                {t("register.regionLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -423,23 +434,40 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={loadingStates}>
+                                <NativeSelectField
                                     value={selectedRegion}
-                                    onChange={(e) => setSelectedRegion(e.target.value as UDVRegion)}
-                                    style={selectStyle}
+                                    onChange={(e) => {
+                                        const nextRegion = e.currentTarget.value as UDVRegion;
+                                        const autoOutside = isOutsideBrazilRegion(nextRegion);
+                                        setSelectedRegion(nextRegion);
+                                        setNucleo("");
+                                        if (autoOutside) {
+                                            setOutsideBrazil(true);
+                                            setPreferEnglish(true);
+                                            setSelectedState(null);
+                                            setSelectedCity("");
+                                            setCities([]);
+                                        }
+                                    }}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
-                                    <option value="">Selecione sua região</option>
-                                    {REGIONS.map((r) => (
+                                    <option value="">{t("register.selectRegion")}</option>
+                                    <option value="" disabled>{loadingStates ? t("register.loadingStatesRegions") : t("register.selectRegion")}</option>
+                                    {USER_REGION_OPTIONS.map((r) => (
                                         <option key={r} value={r}>{r}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
                         {/* Núcleo Dropdown */}
                         <Box mb="14px">
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Núcleo Local (opcional)
+                                {t("register.nucleoLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -450,23 +478,76 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={!selectedRegion}>
+                                <NativeSelectField
                                     value={nucleo}
-                                    onChange={(e) => setNucleo(e.target.value)}
-                                    style={selectStyle}
+                                    onChange={(e) => setNucleo(e.currentTarget.value)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
-                                    <option value="">Selecione seu núcleo</option>
-                                    {NUCLEOS.map((n) => (
+                                    <option value="">{!selectedRegion ? t("register.selectRegionFirst") : t("register.selectNucleo")}</option>
+                                    {getUserSelectableNucleosByRegion(selectedRegion).map((n) => (
                                         <option key={n} value={n}>{n}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
 
-                        {/* State Dropdown */}
+                        {/* Outside Brazil toggle + State/Location */}
                         <Box mb="14px">
+                            <Checkbox
+                                checked={outsideBrazil}
+                                onCheckedChange={(e) => {
+                                    const checked = Boolean(e.checked);
+                                    setOutsideBrazil(checked);
+                                    if (checked) {
+                                        setPreferEnglish(true);
+                                        setSelectedState(null);
+                                        setSelectedCity("");
+                                        setCities([]);
+                                    } else {
+                                        setOutsideBrazilLocation("");
+                                    }
+                                }}
+                                mb="10px"
+                            >
+                                {t("register.outsideBrazilToggle")}
+                            </Checkbox>
+
+                            {outsideBrazil ? (
+                                <>
+                                    <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
+                                        {t("register.whereDoYouLive")}
+                                    </Text>
+                                    <Flex
+                                        align="center"
+                                        bg="bg.panel"
+                                        borderRadius="14px"
+                                        border="1.5px solid"
+                                        borderColor={outsideBrazilLocation ? "brand.secondary" : "border.default"}
+                                        px="14px"
+                                    >
+                                        <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
+                                        <Input
+                                            value={outsideBrazilLocation}
+                                            onChange={(e) => setOutsideBrazilLocation(e.target.value)}
+                                            placeholder={t("register.whereDoYouLivePlaceholder")}
+                                            border="none"
+                                            bg="transparent"
+                                            py="13px"
+                                            px="0"
+                                            _focus={{ outline: "none", boxShadow: "none" }}
+                                            _placeholder={{ color: "fg.muted" }}
+                                            color="fg.default"
+                                        />
+                                    </Flex>
+                                </>
+                            ) : (
+                                <>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Estado
+                                {t("register.stateLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -477,27 +558,36 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
-                                    value={selectedState?.id || ""}
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none">
+                                <NativeSelectField
+                                    value={selectedState?.id?.toString() || ""}
                                     onChange={(e) => {
-                                        const state = states.find(s => s.id === Number(e.target.value));
+                                        const state = states.find(s => s.id === Number(e.currentTarget.value));
+                                        setSelectedCity("");
+                                        setCities([]);
+                                        setLoadingCities(Boolean(state));
                                         setSelectedState(state || null);
                                     }}
-                                    disabled={loadingStates}
-                                    style={selectStyle}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
-                                    <option value="">{loadingStates ? "Carregando..." : "Selecione seu estado"}</option>
+                                    <option value="">{loadingStates ? t("register.loading") : t("register.selectState")}</option>
                                     {states.map((s) => (
                                         <option key={s.id} value={s.id}>{s.nome}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
+                                </>
+                            )}
                         </Box>
 
                         {/* City Dropdown */}
+                        {!outsideBrazil && (
                         <Box mb="14px">
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Cidade
+                                {t("register.cityLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -508,29 +598,33 @@ export default function RegisterPage() {
                                 px="14px"
                             >
                                 <Icon as={LuMapPin} boxSize="20px" color="fg.muted" mr="10px" />
-                                <select
+                                <NativeSelectRoot flex="1" size="sm" bg="transparent" border="none" disabled={!selectedState || loadingCities}>
+                                <NativeSelectField
                                     value={selectedCity}
-                                    onChange={(e) => setSelectedCity(e.target.value)}
-                                    disabled={!selectedState || loadingCities}
-                                    style={selectStyle}
+                                    onChange={(e) => setSelectedCity(e.currentTarget.value)}
+                                    fontSize="sm"
+                                    bg="transparent"
+                                    border="none"
                                 >
                                     <option value="">
-                                        {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Selecione sua cidade"}
+                                        {!selectedState ? t("register.selectStateFirstCity") : loadingCities ? t("register.loading") : t("register.selectCity")}
                                     </option>
                                     {cities.map((c) => (
                                         <option key={c.id} value={c.nome}>{c.nome}</option>
                                     ))}
-                                </select>
+                                </NativeSelectField>
+                                </NativeSelectRoot>
                             </Flex>
                         </Box>
+                        )}
 
                         {/* Interest Chips */}
                         <Box mb="20px">
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Como deseja participar?
+                                {t("register.participationLabel")}
                             </Text>
                             <Text fontSize="xs" color="fg.muted" mb="10px">
-                                Selecione uma ou mais opções
+                                {t("register.participationHint")}
                             </Text>
                             <Flex gap="10px" flexWrap="wrap">
                                 {INTEREST_OPTIONS.map((opt) => (
@@ -557,6 +651,19 @@ export default function RegisterPage() {
                             </Flex>
                         </Box>
 
+                        <Box mb="20px" bg="bg.panel" border="1px solid" borderColor="border.default" borderRadius="12px" p="12px">
+                            <Checkbox
+                                checked={preferEnglish}
+                                onCheckedChange={(e) => setPreferEnglish(Boolean(e.checked))}
+                                mb="6px"
+                            >
+                                {t("register.languageOptIn")}
+                            </Checkbox>
+                            <Text fontSize="xs" color="fg.muted" ml="26px">
+                                {outsideBrazil ? t("register.languageHintOutsideBrazil") : t("register.languageHint")}
+                            </Text>
+                        </Box>
+
                         <Flex gap="12px">
                             <Button
                                 onClick={() => setStep(1)}
@@ -569,7 +676,7 @@ export default function RegisterPage() {
                                 cursor="pointer"
                                 _hover={{ bg: "bg.subtle" }}
                             >
-                                Voltar
+                                {t("register.back")}
                             </Button>
                             <Button
                                 onClick={onFinalSubmit}
@@ -579,12 +686,12 @@ export default function RegisterPage() {
                                 py="15px"
                                 borderRadius="14px"
                                 fontWeight="700"
-                                opacity={!selectedRegion || !selectedState || !selectedCity ? 0.6 : 1}
+                                opacity={!selectedRegion || (!outsideBrazil && (!selectedState || !selectedCity)) || (outsideBrazil && !outsideBrazilLocation.trim()) ? 0.6 : 1}
                                 _hover={{ opacity: 0.9 }}
                                 loading={loading}
-                                disabled={!selectedRegion || !selectedState || !selectedCity || loading}
+                                disabled={!selectedRegion || (!outsideBrazil && (!selectedState || !selectedCity)) || (outsideBrazil && !outsideBrazilLocation.trim()) || loading}
                             >
-                                {!loading && "Criar Conta"}
+                                {!loading && t("register.createAccountButton")}
                             </Button>
                         </Flex>
                     </>
@@ -593,11 +700,31 @@ export default function RegisterPage() {
                 {/* Login Link */}
                 <Flex justify="center" mt="24px" gap="6px">
                     <Text fontSize="sm" color="fg.muted">
-                        Já tem conta?
+                        {t("register.haveAccount")}
                     </Text>
                     <Link href="/login">
                         <Text fontSize="sm" fontWeight="700" color="brand.secondary">
-                            Entrar
+                            {t("register.signIn")}
+                        </Text>
+                    </Link>
+                </Flex>
+
+                {/* Legal Links */}
+                <Flex justify="center" mt="16px" gap="4px" wrap="wrap">
+                    <Text fontSize="xs" color="fg.muted">
+                        {t("register.legalIntro")}
+                    </Text>
+                </Flex>
+                <Flex justify="center" gap="4px" wrap="wrap">
+                    <Link href="/termos">
+                        <Text fontSize="xs" color="brand.secondary" _hover={{ textDecoration: "underline" }}>
+                            {t("register.terms")}
+                        </Text>
+                    </Link>
+                    <Text fontSize="xs" color="fg.muted">{t("register.and")}</Text>
+                    <Link href="/privacidade">
+                        <Text fontSize="xs" color="brand.secondary" _hover={{ textDecoration: "underline" }}>
+                            {t("register.privacy")}
                         </Text>
                     </Link>
                 </Flex>

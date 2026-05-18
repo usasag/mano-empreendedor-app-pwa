@@ -100,7 +100,7 @@ function ErrorFallback({ error, onReset }: { error: Error | null; onReset: () =>
                         size="sm"
                         onClick={() => { window.location.href = "/"; }}
                     >
-                        Ir para Inicio
+                        Ir para Início
                     </Button>
                 </Flex>
             </Box>

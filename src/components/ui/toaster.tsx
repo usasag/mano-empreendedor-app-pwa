@@ -19,13 +19,22 @@ export const Toaster = () => {
     <Portal>
       <ChakraToaster toaster={toaster} insetInline={{ mdDown: "4" }}>
         {(toast) => (
-          <Toast.Root width={{ md: "sm" }}>
+          <Toast.Root
+            width={{ base: "full", md: "sm" }}
+            p="4"
+            borderRadius="xl"
+            border="1px solid"
+            borderColor="border.default"
+            bg="bg.surface"
+            boxShadow="lg"
+            gap="3"
+          >
             {toast.type === "loading" ? (
               <Spinner size="sm" color="blue.solid" />
             ) : (
               <Toast.Indicator />
             )}
-            <Stack gap="1" flex="1" maxWidth="100%">
+            <Stack gap="1" flex="1" maxWidth="100%" pr="1">
               {toast.title && <Toast.Title>{toast.title}</Toast.Title>}
               {toast.description && (
                 <Toast.Description>{toast.description}</Toast.Description>

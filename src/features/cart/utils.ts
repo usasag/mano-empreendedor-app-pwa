@@ -23,7 +23,7 @@ export function generateWhatsAppMessage(
     }
 
     message += `\n*TOTAL: ${formatCurrency(total)}*\n`;
-    message += `\n--- Enviado via Casa da Uniao ---`;
+    message += `\n--- Enviado via Mercado Pró-Familia ---`;
 
     return message;
 }

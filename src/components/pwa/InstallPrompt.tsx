@@ -9,20 +9,19 @@ const MotionBox = motion.create(Box);
 
 function isIOS(): boolean {
     if (typeof navigator === "undefined") return false;
-    return /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 }
 
 function isInStandaloneMode(): boolean {
     if (typeof window === "undefined") return false;
     return (
-        ("standalone" in window.navigator && (window.navigator as any).standalone) ||
+        Boolean(window.navigator.standalone) ||
         window.matchMedia("(display-mode: standalone)").matches
     );
 }
 
 export function InstallPrompt() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+    const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const [showBanner, setShowBanner] = useState(false);
     const [showIOSInstructions, setShowIOSInstructions] = useState(false);
 
@@ -46,7 +45,7 @@ export function InstallPrompt() {
         }
 
         // Android/Desktop: use beforeinstallprompt
-        const handler = (e: Event) => {
+        const handler = (e: BeforeInstallPromptEvent) => {
             e.preventDefault();
             setDeferredPrompt(e);
             setShowBanner(true);
@@ -98,10 +97,10 @@ export function InstallPrompt() {
                         <Icon as={LuDownload} boxSize="28px" />
                         <Box flex="1">
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Casa da União
+                                Instalar Mercado Pró-Família
                             </Text>
                             <Text fontSize="xs" opacity={0.85}>
-                                Acesse mais rapido direto da sua tela inicial
+                                Acesse mais rápido direto da sua tela inicial
                             </Text>
                         </Box>
                         <Flex gap="4px" align="center">
@@ -162,7 +161,7 @@ export function InstallPrompt() {
                         <Flex align="center" gap="8px">
                             <Icon as={LuDownload} boxSize="24px" />
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Casa da União
+                                Instalar Mercado Pró-Família
                             </Text>
                         </Flex>
                         <Box
@@ -185,7 +184,7 @@ export function InstallPrompt() {
                                 1
                             </Text>
                             <Flex align="center" gap="4px">
-                                <Text>Toque no botao</Text>
+                                <Text>Toque no botão</Text>
                                 <Icon as={LuShare} boxSize="16px" />
                                 <Text fontWeight="600">Compartilhar</Text>
                             </Flex>
@@ -195,7 +194,7 @@ export function InstallPrompt() {
                                 2
                             </Text>
                             <Text>
-                                Role e toque em <Text as="span" fontWeight="600">&quot;Adicionar a Tela de Inicio&quot;</Text>
+                                Role e toque em <Text as="span" fontWeight="600">&quot;Adicionar a Tela de Início&quot;</Text>
                             </Text>
                         </Flex>
                         <Flex align="center" gap="8px">

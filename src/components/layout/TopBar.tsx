@@ -4,21 +4,21 @@ import { Box, Flex, Text, Image, Icon } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ColorModeButton } from "@/components/ui/color-mode";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { LuShoppingCart } from "react-icons/lu";
-import { useEffect, useState } from "react";
-import { useCartStore } from "@/features/cart/store";
+import { useSyncExternalStore } from "react";
+import { useCartCount } from "@/features/cart/store";
 import { MobileMenu } from "./MobileMenu";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+
+import { LanguageToggle } from "./LanguageToggle";
 
 export function TopBar() {
     const pathname = usePathname();
-    const [mounted, setMounted] = useState(false);
-    const getItemCount = useCartStore((s) => s.getItemCount);
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
-
-    const cartCount = mounted ? getItemCount() : 0;
+    const { t } = useLanguage();
+    const itemCount = useCartCount();
+    const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+    const cartCount = hydrated ? itemCount : 0;
 
     // Hide on auth pages
     if (
@@ -56,21 +56,32 @@ export function TopBar() {
                     <Link href="/">
                         <Flex align="center" gap="8px">
                             <Image
-                                src="/casa_da_uniao_logo.png"
-                                alt="Casa da União"
+                                src="/pro-familia-logo-light.png"
+                                alt="Mercado Pró-Familia"
                                 w="32px"
                                 h="32px"
                                 objectFit="contain"
+                                _dark={{ display: "none" }}
+                            />
+                            <Image
+                                src="/pro-familia-logo-dark.png"
+                                alt="Mercado Pró-Familia"
+                                w="32px"
+                                h="32px"
+                                objectFit="contain"
+                                display="none"
+                                _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="700" color="brand.primary">
-                                Casa da União
+                                {t("common.appName")}
                             </Text>
                         </Flex>
                     </Link>
                 </Flex>
 
-                {/* Right side: Cart + Dark mode toggle */}
+                {/* Right side: Notifications + Cart + Dark mode toggle */}
                 <Flex align="center" gap="4px">
+                    <NotificationBell />
                     <Link href="/cart">
                         <Box position="relative" p="8px" opacity={cartCount === 0 ? 0.4 : 1}>
                             <Icon
@@ -98,7 +109,8 @@ export function TopBar() {
                             )}
                         </Box>
                     </Link>
-                    <ColorModeButton />
+                    <LanguageToggle />
+                    <ColorModeButton size="md" />
                 </Flex>
             </Flex>
         </Box>

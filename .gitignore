@@ -2,6 +2,8 @@
 
 # dependencies (npm install)
 /node_modules
+functions/node_modules
+functions/lib/
 /.pnp
 .pnp.*
 .yarn/*
@@ -16,6 +18,7 @@
 # firebase
 .firebase
 firebase-debug.log
+firestore-debug.log
 
 # github
 .github
@@ -65,3 +68,20 @@ Desktop.ini
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Graphify
+.graphify*
+graphify-out/
+
+# opencode
+.opencode/
+
+# local admin scripts (never publish)
+
+nul
+.agents/
+skills-lock.json
+scripts/*.ts
+
+# IDEs
+.cursor/

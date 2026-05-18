@@ -37,6 +37,7 @@ export const NativeSelectField = React.forwardRef<
 >(function NativeSelectField(props, ref) {
   const { items: itemsProp, children, ...rest } = props
   const { colorMode } = useColorMode()
+  const stableColorMode = colorMode || "light"
 
   const items = React.useMemo(
     () =>
@@ -47,7 +48,29 @@ export const NativeSelectField = React.forwardRef<
   )
 
   return (
-    <Select.Field ref={ref} colorScheme={colorMode} {...rest}>
+    <Select.Field
+      ref={ref}
+      suppressHydrationWarning
+      colorScheme={stableColorMode}
+      minH={{ base: "44px", md: "40px" }}
+      px="3"
+      borderWidth="1px"
+      borderColor="border.default"
+      borderRadius="md"
+      bg="bg.surface"
+      color="fg.default"
+      _focusVisible={{
+        borderColor: "brand.primary",
+        boxShadow: "0 0 0 2px var(--chakra-colors-color-palette-focus-ring)",
+      }}
+      _disabled={{
+        opacity: 0.7,
+        cursor: "not-allowed",
+        bg: "bg.muted",
+        color: "fg.muted",
+      }}
+      {...rest}
+    >
       {children}
       {items?.map((item) => (
         <option key={item.value} value={item.value} disabled={item.disabled}>

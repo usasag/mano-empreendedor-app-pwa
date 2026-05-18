@@ -1,0 +1,74 @@
+import { AppLocale, MessageCatalog } from "../types";
+import { commonMessages } from "./common";
+import { eventsMessages } from "./events";
+import { completeProfileMessages } from "./complete-profile";
+import { homeMessages } from "./home";
+import { landingMessages } from "./landing";
+import { legalPagesMessages } from "./legal-pages";
+import { loginMessages } from "./login";
+import { navigationMessages } from "./navigation";
+import { productMessages } from "./product";
+import { profileMessages } from "./profile";
+import { profilePageMessages } from "./profile-page";
+import { registerMessages } from "./register";
+
+export type { AppLocale } from "../types";
+
+export const DEFAULT_LOCALE: AppLocale = "pt-BR";
+
+export const SUPPORTED_LOCALES: AppLocale[] = ["pt-BR", "en-US"];
+
+export const messages: Record<AppLocale, MessageCatalog> = {
+    "pt-BR": {
+        common: commonMessages["pt-BR"],
+        register: registerMessages["pt-BR"],
+        completeProfile: completeProfileMessages["pt-BR"],
+        login: loginMessages["pt-BR"],
+        profile: profileMessages["pt-BR"],
+        profilePage: profilePageMessages["pt-BR"],
+        navigation: navigationMessages["pt-BR"],
+        home: homeMessages["pt-BR"],
+        landing: landingMessages["pt-BR"],
+        events: eventsMessages["pt-BR"],
+        product: productMessages["pt-BR"],
+        legalPages: legalPagesMessages["pt-BR"],
+    },
+    "en-US": {
+        common: commonMessages["en-US"],
+        register: registerMessages["en-US"],
+        completeProfile: completeProfileMessages["en-US"],
+        login: loginMessages["en-US"],
+        profile: profileMessages["en-US"],
+        profilePage: profilePageMessages["en-US"],
+        navigation: navigationMessages["en-US"],
+        home: homeMessages["en-US"],
+        landing: landingMessages["en-US"],
+        events: eventsMessages["en-US"],
+        product: productMessages["en-US"],
+        legalPages: legalPagesMessages["en-US"],
+    },
+};
+
+export function normalizeLocale(value?: string | null): AppLocale {
+    if (value === "en-US") return "en-US";
+    return DEFAULT_LOCALE;
+}
+
+export function getMessage(locale: AppLocale, key: string): string {
+    const keys = key.split(".");
+    let current: string | MessageCatalog | undefined = messages[locale];
+
+    for (const part of keys) {
+        if (!current || typeof current === "string") return key;
+        current = current[part];
+    }
+
+    return typeof current === "string" ? current : key;
+}
+
+export function interpolateMessage(template: string, values?: Record<string, string | number>): string {
+    if (!values) return template;
+    return Object.entries(values).reduce((result, [key, value]) => {
+        return result.replaceAll(`{${key}}`, String(value));
+    }, template);
+}
