@@ -10,7 +10,17 @@ vi.mock("./services", () => ({
     }),
     getReviewStats: vi.fn().mockImplementation(async () => {
         await new Promise(resolve => setTimeout(resolve, 100));
-        return { averageRating: 5, totalReviews: 1, distribution: { '5': 1 } };
+        return {
+            rating_avg: 5,
+            rating_count: 1,
+            rating_distribution: {
+                1: 0,
+                2: 0,
+                3: 0,
+                4: 0,
+                5: 1,
+            },
+        };
     }),
     getUserReviewForTarget: vi.fn().mockImplementation(async () => {
         await new Promise(resolve => setTimeout(resolve, 100));
