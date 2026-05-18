@@ -88,7 +88,7 @@ describe('generateWhatsAppMessage', () => {
         const expectedPedido = `--- PEDIDO ---\n`;
         const expectedItem = `2x Produto 1 - R$ 10,50 (subtotal: R$ 21,00)\n`;
         const expectedTotal = `\n*TOTAL: R$ 21,00*\n`;
-        const expectedFooter = `\n--- Enviado via Casa da Uniao ---`;
+        const expectedFooter = `\n--- Enviado via Mercado Pró-Familia ---`;
 
         expect(message).toContain(expectedStart);
         expect(message).toContain(expectedPedido);

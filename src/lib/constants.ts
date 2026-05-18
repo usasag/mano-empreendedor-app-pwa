@@ -1,5 +1,19 @@
 import { UDVRegion, UserInterest } from "@/types";
 
+export const CDU_ADMIN_UID = "5zDo2RxiAXOItfHSwuAfB5KgBbD2";
+export const CDU_ADMIN_EMAIL = "ti.profamilia@casadauniao.org.br";
+
+export function isCasaDaUniaoUser(uid?: string | null, email?: string | null): boolean {
+    if (uid && uid === CDU_ADMIN_UID) return true;
+    if (email && email.toLowerCase() === CDU_ADMIN_EMAIL) return true;
+    return false;
+}
+
+export const CDU_COURSE_CATEGORIES = [
+    "Empregabilidade e Profissionalização",
+    "Empreendedorismo e Inovação",
+];
+
 export const REGIONS: UDVRegion[] = [
     "Global",
     "1ª Região",
@@ -23,6 +37,8 @@ export const REGIONS: UDVRegion[] = [
     "19ª Região"
 ];
 
+export const USER_REGION_OPTIONS: UDVRegion[] = REGIONS.filter((region) => region !== "Global");
+
 export const OUTSIDE_BRAZIL_REGIONS: UDVRegion[] = ["18ª Região", "19ª Região"];
 
 export function isOutsideBrazilRegion(region: UDVRegion | ""): boolean {
@@ -36,7 +52,7 @@ export function isOutsideBrazilRegion(region: UDVRegion | ""): boolean {
  */
 export const NUCLEOS_POR_REGIAO: Record<UDVRegion, string[]> = {
     "Global": [
-        "Casa da Uniao"
+        "Casa da União"
     ],
     "1ª Região": [
         "Núcleo Estrela do Norte",
@@ -121,6 +137,14 @@ export function getNucleosByRegion(region: UDVRegion | ""): string[] {
     if (!region) return [];
     return NUCLEOS_POR_REGIAO[region as UDVRegion] ?? [];
 }
+
+export function getUserSelectableNucleosByRegion(region: UDVRegion | ""): string[] {
+    return getNucleosByRegion(region).filter(
+        (nucleo) => nucleo !== "Casa da União" && nucleo !== "Casa da Uniao"
+    );
+}
+
+export const USER_SELECTABLE_REGIONS_SET = new Set<UDVRegion>(USER_REGION_OPTIONS);
 
 export const INTEREST_OPTIONS: { value: UserInterest; label: string }[] = [
     { value: "comprador", label: "Comprador" },

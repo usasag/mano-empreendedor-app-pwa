@@ -18,11 +18,20 @@ async function sendNotificationEmail(params) {
         return false;
     }
     try {
+        const locale = params.locale === "en-US" ? "en-US" : "pt-BR";
+        const htmlLang = locale === "en-US" ? "en-US" : "pt-BR";
+        const defaultButtonText = locale === "en-US" ? "View details" : "Ver detalhes";
+        const rightsReserved = locale === "en-US"
+            ? "All rights reserved."
+            : "Todos os direitos reservados.";
+        const managePrefsText = locale === "en-US"
+            ? "Manage notification preferences"
+            : "Gerenciar preferencias de notificacao";
         const unsubscribeUrl = `${APP_URL}/profile/notifications`;
         const actionUrl = params.link || APP_URL;
         const html = `
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="${htmlLang}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -48,7 +57,7 @@ async function sendNotificationEmail(params) {
                                 <tr>
                                     <td style="background:linear-gradient(135deg,#3B82F6 0%,#2563EB 100%);border-radius:12px;">
                                         <a href="${actionUrl}" style="display:inline-block;padding:14px 32px;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;">
-                                            ${params.buttonText || "Ver detalhes"}
+                                            ${params.buttonText || defaultButtonText}
                                         </a>
                                     </td>
                                 </tr>
@@ -60,10 +69,10 @@ async function sendNotificationEmail(params) {
                     <tr>
                         <td style="padding:24px 40px;border-top:1px solid #e2e8f0;text-align:center;">
                             <p style="color:#a0aec0;font-size:12px;margin:0 0 8px;">
-                                © ${new Date().getFullYear()} Mercado Pró-Familia. Todos os direitos reservados.
+                                © ${new Date().getFullYear()} Mercado Pro-Familia. ${rightsReserved}
                             </p>
                             <a href="${unsubscribeUrl}" style="color:#a0aec0;font-size:12px;text-decoration:underline;">
-                                Gerenciar preferências de notificação
+                                ${managePrefsText}
                             </a>
                         </td>
                     </tr>

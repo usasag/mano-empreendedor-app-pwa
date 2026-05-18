@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 "use strict";
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
@@ -41,25 +40,32 @@ const secrets_1 = require("../helpers/secrets");
 const admin = __importStar(require("firebase-admin"));
 const db = admin.firestore();
 exports.onResourceCreated = (0, firestore_1.onDocumentCreated)({ document: "resources/{resourceId}", secrets: [secrets_1.RESEND_API_KEY] }, async (event) => {
-    const data = event.data?.data();
-    if (!data)
-        return;
-    const resourceTitle = data.title || "Novo recurso";
-    const resourceCategory = data.category || "";
-    const snapshot = await db.collection("users").select().get();
-    const userIds = snapshot.docs.map((doc) => doc.id);
-    if (userIds.length === 0)
-        return;
-    const batchSize = 400;
-    for (let i = 0; i < userIds.length; i += batchSize) {
-        const batch = userIds.slice(i, i + batchSize);
-        await (0, helpers_1.createNotificationsForUsers)(batch, {
-            type: "resource_created",
-            title: "Novo recurso disponível",
-            message: `"${resourceTitle}"${resourceCategory ? ` (${resourceCategory})` : ""} foi adicionado à biblioteca de recursos.`,
-            link: `/resources`,
-            metadata: { resourceId: event.params.resourceId, resourceTitle },
-            dedupeKey: `resource:${event.params.resourceId}:created`,
-        });
+    try {
+        const data = event.data?.data();
+        if (!data)
+            return;
+        const resourceTitle = data.title || "Novo recurso";
+        const resourceCategory = data.category || "";
+        const snapshot = await db.collection("users").select().get();
+        const userIds = snapshot.docs.map((doc) => doc.id);
+        if (userIds.length === 0)
+            return;
+        const batchSize = 400;
+        for (let i = 0; i < userIds.length; i += batchSize) {
+            const batch = userIds.slice(i, i + batchSize);
+            await (0, helpers_1.createNotificationsForUsers)(batch, {
+                type: "resource_created",
+                title: "Novo recurso disponível",
+                message: `"${resourceTitle}"${resourceCategory ? ` (${resourceCategory})` : ""} foi adicionado à biblioteca de recursos.`,
+                titleEn: "New resource available",
+                messageEn: `"${resourceTitle}"${resourceCategory ? ` (${resourceCategory})` : ""} was added to the resources library.`,
+                link: `/resources`,
+                metadata: { resourceId: event.params.resourceId, resourceTitle },
+                dedupeKey: `resource:${event.params.resourceId}:created`,
+            });
+        }
+    }
+    catch (error) {
+        console.error(`onResourceCreated failed for resource ${event.params.resourceId}:`, error);
     }
 });

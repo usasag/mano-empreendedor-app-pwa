@@ -25,13 +25,19 @@ import { analyticsTracker } from "@/lib/analytics/tracker";
 
 const COURSES_COLLECTION = "courses";
 
+export function countCourseLessons(modules: Course["modules"] | undefined): number {
+    if (!modules?.length) return 0;
+    return modules.reduce((acc, module) => acc + (module.lessons?.length || 0), 0);
+}
+
 // --- Course Services ---
 
-export const listCourses = async (): Promise<Course[]> => {
+export const listCourses = async (limitCount: number = 50): Promise<Course[]> => {
     const q = query(
         collection(db, COURSES_COLLECTION),
         where("status", "==", "approved"),
-        orderBy("createdAt", "desc")
+        orderBy("createdAt", "desc"),
+        limit(limitCount)
     );
     const querySnapshot = await getDocs(q);
     const courses = querySnapshot.docs.map((doc) => ({
@@ -159,8 +165,10 @@ export const updateCourse = async (
     data: Partial<Pick<Course, "title" | "description" | "level" | "tags" | "coverImage" | "categories" | "modules" | "isFree" | "price" | "modality" | "meetingUrl" | "address" | "salesMode" | "providerWhatsApp">>
 ): Promise<void> => {
     const docRef = doc(db, COURSES_COLLECTION, courseId);
+    const lessonCount = data.modules !== undefined ? countCourseLessons(data.modules) : undefined;
     await updateDoc(docRef, removeUndefined({
         ...data,
+        ...(lessonCount !== undefined ? { lessonCount } : {}),
         updatedAt: serverTimestamp(),
     }));
 };
@@ -200,12 +208,14 @@ export const enrollCourse = async (userId: string, courseId: string): Promise<vo
     }
 
     const enrollmentStatus = course.isFree ? "approved" : "pending_payment";
+    const lessonCount = course.lessonCount ?? countCourseLessons(course.modules);
 
     const enrollmentId = `${userId}_${courseId}`;
     const enrollmentData = {
         userId,
         courseId,
         progress: 0,
+        lessonCount,
         status: enrollmentStatus,
         completed_lessons: [],
         requestedAt: serverTimestamp(),

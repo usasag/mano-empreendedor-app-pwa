@@ -63,9 +63,18 @@ const getFilteredEvents = () => {
   });
 };
 
+vi.mock('@/lib/i18n/LanguageProvider', () => ({
+  useLanguage: () => ({
+    locale: 'pt-BR' as const,
+    t: (key: string) => key,
+    setLocale: vi.fn(),
+  }),
+}));
+
 vi.mock('@/features/events/store', () => ({
   useEventsStore: () => ({
     fetchEvents: mockFetchEvents,
+    events: mockEvents,
     getFilteredEvents,
     regionFilter: mockRegionFilter,
     categoryFilter: mockCategoryFilter,
@@ -83,7 +92,10 @@ vi.mock('@/features/events/store', () => ({
       mockSetSearchFilter(val);
     },
     registerUserForEvent: mockRegisterUserForEvent,
+    fetchUserRegistrations: vi.fn(),
+    isUserRegisteredForEvent: () => false,
     loadingEvents: false,
+    loadingRegistrations: false,
   }),
 }));
 

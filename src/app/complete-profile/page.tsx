@@ -11,20 +11,19 @@ import { LuUser, LuPhone, LuMapPin, LuArrowRight } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
-import { REGIONS, getNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
+import { USER_REGION_OPTIONS, getUserSelectableNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { isOutsideBrazilRegion } from "@/lib/constants";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
-const profileSchema = z.object({
-    displayName: z.string().min(3, "Mínimo 3 caracteres"),
-    phone: z.string().min(10, "Telefone inválido (mín. 10 dígitos)").max(15, "Telefone inválido"),
-});
-
-type ProfileForm = z.infer<typeof profileSchema>;
+type ProfileForm = {
+    displayName: string;
+    phone: string;
+};
 
 export default function CompleteProfilePage() {
     const router = useRouter();
@@ -40,6 +39,14 @@ export default function CompleteProfilePage() {
     const [loadingCities, setLoadingCities] = useState(false);
     const [outsideBrazil, setOutsideBrazil] = useState(false);
     const [outsideBrazilLocation, setOutsideBrazilLocation] = useState("");
+    const { t } = useLanguage();
+
+    useEffect(() => {
+        if (!selectedRegion) return;
+        if (USER_REGION_OPTIONS.includes(selectedRegion)) return;
+        setSelectedRegion("");
+        setNucleo("");
+    }, [selectedRegion]);
 
     useEffect(() => {
         const load = async () => {
@@ -48,13 +55,13 @@ export default function CompleteProfilePage() {
                 const res = await fetchStates();
                 setStates(res);
             } catch {
-                toaster.error({ title: "Erro ao carregar estados" });
+                toaster.error({ title: t("completeProfile.errorLoadStates") });
             } finally {
                 setLoadingStates(false);
             }
         };
         load();
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         if (selectedState) {
@@ -66,21 +73,29 @@ export default function CompleteProfilePage() {
                     const res = await fetchCitiesByState(selectedState.id);
                     setCities(res);
                 } catch {
-                    toaster.error({ title: "Erro ao carregar cidades" });
+                    toaster.error({ title: t("completeProfile.errorLoadCities") });
                 } finally {
                     setLoadingCities(false);
                 }
             };
             load();
         }
-    }, [selectedState]);
+    }, [selectedState, t]);
 
     const {
         register,
         handleSubmit,
         formState: { errors },
     } = useForm<ProfileForm>({
-        resolver: zodResolver(profileSchema),
+        resolver: zodResolver(
+            z.object({
+                displayName: z.string().min(3, t("completeProfile.minName")),
+                phone: z
+                    .string()
+                    .min(10, t("completeProfile.invalidPhoneLong"))
+                    .max(15, t("completeProfile.invalidPhoneShort")),
+            })
+        ),
         defaultValues: {
             displayName: profile?.displayName || user?.displayName || "",
             phone: profile?.phone || "",
@@ -97,15 +112,15 @@ export default function CompleteProfilePage() {
 
     const onSubmit = async (data: ProfileForm) => {
         if (!selectedRegion) {
-            toaster.error({ title: "Selecione uma região" });
+            toaster.error({ title: t("completeProfile.errorSelectRegion") });
             return;
         }
         if (outsideBrazil && !outsideBrazilLocation.trim()) {
-            toaster.error({ title: "Informe onde você mora (cidade, estado, país)." });
+            toaster.error({ title: t("completeProfile.errorOutsideLocation") });
             return;
         }
         if (!outsideBrazil && (!selectedState || !selectedCity)) {
-            toaster.error({ title: "Selecione estado e cidade" });
+            toaster.error({ title: t("completeProfile.errorSelectStateCity") });
             return;
         }
 
@@ -124,18 +139,18 @@ export default function CompleteProfilePage() {
             });
             if (selectedInterests.includes("vendedor")) {
                 toaster.success({
-                    title: "Perfil completo!",
-                    description: "Vamos cadastrar sua loja.",
+                    title: t("completeProfile.successTitle"),
+                    description: t("completeProfile.successSellerDescription"),
                 });
                 router.push("/my-store");
             } else {
-                toaster.success({ title: "Perfil completo!" });
+                toaster.success({ title: t("completeProfile.successTitle") });
                 router.push("/");
             }
         } catch {
             toaster.error({
-                title: "Erro ao completar perfil",
-                description: "Tente novamente.",
+                title: t("completeProfile.errorTitle"),
+                description: t("completeProfile.errorDescription"),
             });
         }
     };
@@ -156,10 +171,10 @@ export default function CompleteProfilePage() {
                 color="white"
             >
                 <Text fontSize="2xl" fontWeight="900">
-                    Completar Perfil
+                    {t("completeProfile.pageTitle")}
                 </Text>
                 <Text fontSize="sm" opacity={0.8} mt="4px">
-                    Precisamos de algumas informações para continuar
+                    {t("completeProfile.pageSubtitle")}
                 </Text>
             </MotionBox>
 
@@ -192,7 +207,7 @@ export default function CompleteProfilePage() {
                                 <Icon as={LuUser} boxSize="20px" color="fg.muted" mr="10px" />
                                 <Input
                                     {...register("displayName")}
-                                    placeholder="Nome completo"
+                                    placeholder={t("completeProfile.fullNamePlaceholder")}
                                     border="none"
                                     bg="transparent"
                                     py="13px"
@@ -223,7 +238,7 @@ export default function CompleteProfilePage() {
                                 <Input
                                     {...register("phone")}
                                     type="tel"
-                                    placeholder="Telefone (ex: 11999998888)"
+                                    placeholder={t("completeProfile.phonePlaceholder")}
                                     border="none"
                                     bg="transparent"
                                     py="13px"
@@ -243,7 +258,7 @@ export default function CompleteProfilePage() {
                         {/* Region Dropdown */}
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px" mt="8px">
-                                Região
+                                {t("completeProfile.regionLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -273,8 +288,8 @@ export default function CompleteProfilePage() {
                                     bg="transparent"
                                     border="none"
                                 >
-                                    <option value="">Selecione sua região</option>
-                                    {REGIONS.map((r) => (
+                                    <option value="">{t("completeProfile.selectRegion")}</option>
+                                    {USER_REGION_OPTIONS.map((r) => (
                                         <option key={r} value={r}>{r}</option>
                                     ))}
                                 </NativeSelectField>
@@ -285,7 +300,7 @@ export default function CompleteProfilePage() {
                         {/* Núcleo Dropdown */}
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Núcleo Local (opcional)
+                                {t("completeProfile.nucleoLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -304,8 +319,8 @@ export default function CompleteProfilePage() {
                                     bg="transparent"
                                     border="none"
                                 >
-                                    <option value="">{!selectedRegion ? "Selecione uma região primeiro" : "Selecione seu núcleo"}</option>
-                                    {getNucleosByRegion(selectedRegion).map((n) => (
+                                    <option value="">{!selectedRegion ? t("completeProfile.selectRegionFirst") : t("completeProfile.selectNucleo")}</option>
+                                    {getUserSelectableNucleosByRegion(selectedRegion).map((n) => (
                                         <option key={n} value={n}>{n}</option>
                                     ))}
                                 </NativeSelectField>
@@ -330,13 +345,13 @@ export default function CompleteProfilePage() {
                                 }}
                                 mb="10px"
                             >
-                                Não moro no Brasil
+                                {t("completeProfile.outsideBrazilToggle")}
                             </Checkbox>
 
                             {outsideBrazil ? (
                                 <>
                                     <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                        Onde você mora?
+                                        {t("completeProfile.whereLiveLabel")}
                                     </Text>
                                     <Flex
                                         align="center"
@@ -350,7 +365,7 @@ export default function CompleteProfilePage() {
                                         <Input
                                             value={outsideBrazilLocation}
                                             onChange={(e) => setOutsideBrazilLocation(e.target.value)}
-                                            placeholder="Onde você mora? (cidade, estado, país)"
+                                            placeholder={t("completeProfile.whereLivePlaceholder")}
                                             border="none"
                                             bg="transparent"
                                             py="13px"
@@ -364,7 +379,7 @@ export default function CompleteProfilePage() {
                             ) : (
                                 <>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Estado
+                                {t("completeProfile.stateLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -386,7 +401,7 @@ export default function CompleteProfilePage() {
                                     bg="transparent"
                                     border="none"
                                 >
-                                    <option value="">{loadingStates ? "Carregando..." : "Selecione seu estado"}</option>
+                                    <option value="">{loadingStates ? t("completeProfile.loading") : t("completeProfile.selectState")}</option>
                                     {states.map((s) => (
                                         <option key={s.id} value={s.id}>{s.nome}</option>
                                     ))}
@@ -401,7 +416,7 @@ export default function CompleteProfilePage() {
                         {!outsideBrazil && (
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Cidade
+                                {t("completeProfile.cityLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -421,7 +436,7 @@ export default function CompleteProfilePage() {
                                     border="none"
                                 >
                                     <option value="">
-                                        {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Selecione sua cidade"}
+                                        {!selectedState ? t("completeProfile.selectStateFirstCity") : loadingCities ? t("completeProfile.loading") : t("completeProfile.selectCity")}
                                     </option>
                                     {cities.map((c) => (
                                         <option key={c.id} value={c.nome}>{c.nome}</option>
@@ -435,10 +450,10 @@ export default function CompleteProfilePage() {
                         {/* Interest Chips */}
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                                Como deseja participar?
+                                {t("completeProfile.participationLabel")}
                             </Text>
                             <Text fontSize="xs" color="fg.muted" mb="10px">
-                                Selecione uma ou mais opções
+                                {t("completeProfile.participationHint")}
                             </Text>
                             <Flex gap="10px" flexWrap="wrap">
                                 {INTEREST_OPTIONS.map((opt) => (
@@ -482,7 +497,7 @@ export default function CompleteProfilePage() {
                         >
                             {!loading && (
                                 <Flex justify="center" align="center" gap="8px">
-                                    <Text>Concluir</Text>
+                                    <Text>{t("completeProfile.submit")}</Text>
                                     <Icon as={LuArrowRight} boxSize="20px" />
                                 </Flex>
                             )}

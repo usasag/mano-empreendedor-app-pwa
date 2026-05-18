@@ -12,8 +12,8 @@ import {
     where,
     orderBy,
     limit,
-    serverTimestamp,
     increment,
+    serverTimestamp,
     QueryConstraint,
 } from "firebase/firestore";
 import {
@@ -257,9 +257,14 @@ export const incrementProductView = async (
     actor?: { userId?: string; userEmail?: string; userRole?: UserRole; region?: UDVRegion }
 ): Promise<void> => {
     const docRef = productDoc(storeId, productId);
-    await updateDoc(docRef, {
-        viewCount: increment(1)
-    });
+    try {
+        await updateDoc(docRef, {
+            viewCount: increment(1),
+        });
+    } catch {
+        // Document may not exist; silently ignore
+        return;
+    }
     void analyticsTracker.productViewed(productId, storeId, actor);
 };
 

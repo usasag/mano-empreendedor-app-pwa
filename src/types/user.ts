@@ -53,6 +53,7 @@ export interface UserProfile {
     city?: string;
     outsideBrazil?: boolean;
     outsideBrazilLocation?: string;
+    languagePreference?: "pt-BR" | "en-US";
     interests: UserInterest[];
     badges: string[];
     storesCount?: number;

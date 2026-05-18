@@ -11,6 +11,8 @@ import Link from "next/link";
 import { ReviewsSection } from "@/features/reviews/components";
 import { useCartStore, openWhatsApp } from "@/features/cart/store";
 import { toaster } from "@/components/ui/toaster";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { formatCurrencyBRL } from "@/lib/i18n/format";
 
 export default function CourseDetailsPage() {
     const params = useParams();
@@ -28,6 +30,8 @@ export default function CourseDetailsPage() {
         enrollUser
     } = useLearnStore();
     const { addCourseItem } = useCartStore();
+    const { locale } = useLanguage();
+    const hasValidCoverImage = Boolean(activeCourse?.coverImage && activeCourse.coverImage.trim().length > 0);
 
     const enrollment = activeCourse ? userEnrollments.find((e) => e.courseId === activeCourse.id) : undefined;
     const enrollmentStatus = enrollment?.status || null;
@@ -99,7 +103,7 @@ export default function CourseDetailsPage() {
     const handleWhatsAppCourse = () => {
         if (!activeCourse || !activeCourse.providerWhatsApp) return;
         const buyerName = user?.displayName || "Interessado";
-        const price = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(activeCourse.price || 0));
+        const price = formatCurrencyBRL(Number(activeCourse.price || 0), locale);
         const message = `Olá! Sou *${buyerName}* e tenho interesse no curso *${activeCourse.title}* (${price}). Podemos alinhar pagamento e liberação da matrícula?`;
         openWhatsApp(activeCourse.providerWhatsApp, message);
     };
@@ -140,7 +144,7 @@ export default function CourseDetailsPage() {
                     right={0}
                     bottom={0}
                     opacity={0.3}
-                    backgroundImage={`url(${activeCourse.coverImage || "/images/course-placeholder.jpg"})`}
+                    backgroundImage={hasValidCoverImage ? `url(${activeCourse.coverImage})` : "linear-gradient(135deg, #1F2937 0%, #111827 100%)"}
                     backgroundSize="cover"
                     backgroundPosition="center"
                     filter="blur(20px)"
@@ -283,12 +287,23 @@ export default function CourseDetailsPage() {
                             boxShadow="2xl"
                             border="4px solid rgba(255,255,255,0.1)"
                         >
-                            <Image
-                                src={activeCourse.coverImage || "/images/course-placeholder.jpg"}
-                                alt={activeCourse.title}
-                                w="100%"
-                                h="auto"
-                            />
+                            {hasValidCoverImage ? (
+                                <Image
+                                    src={activeCourse.coverImage}
+                                    alt={activeCourse.title}
+                                    w="100%"
+                                    h="auto"
+                                    onError={(e) => {
+                                        const target = e.currentTarget;
+                                        target.style.display = "none";
+                                    }}
+                                />
+                            ) : (
+                                <Flex w="100%" h="220px" bg="gray.800" align="center" justify="center" direction="column" gap={2}>
+                                    <Icon as={MdPlayCircle} boxSize="36px" color="whiteAlpha.700" />
+                                    <Text fontSize="sm" color="whiteAlpha.700">Curso sem imagem de capa</Text>
+                                </Flex>
+                            )}
                         </Box>
                     </Flex>
                 </Container>

@@ -54,6 +54,8 @@ export interface Course {
     tags: string[];
     categories?: string[];
     enrollmentCount: number;
+    /** Denormalized total lessons (modules) for security rules and progress. */
+    lessonCount?: number;
     rating_avg: number;
     rating_count: number;
     // 2-stage approval fields
@@ -69,6 +71,8 @@ export interface Enrollment {
     courseId: string;
     progress: number; // 0-100
     status: EnrollmentStatus;
+    /** Snapshot of course lesson count at enrollment time. */
+    lessonCount?: number;
     completed_lessons: string[];
     requestedAt?: Date;
     approvedAt?: Date;

@@ -12,27 +12,39 @@ import { LuMail, LuLock, LuEye, LuEyeOff } from "react-icons/lu";
 import { FcGoogle } from "react-icons/fc";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster } from "@/components/ui/toaster";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
-const loginSchema = z.object({
-    email: z.string().email("Email inválido"),
-    password: z.string().min(6, "Mínimo 6 caracteres"),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
+type LoginForm = {
+    email: string;
+    password: string;
+};
 
 export default function LoginPage() {
     const router = useRouter();
     const { signIn, signInWithGoogle, loading } = useAuthStore();
     const [showPassword, setShowPassword] = useState(false);
+    const { t } = useLanguage();
+
+    const getSafeNext = () => {
+        if (typeof window === "undefined") return "/";
+        const params = new URLSearchParams(window.location.search);
+        const next = params.get("next") || "/";
+        return next.startsWith("/") ? next : "/";
+    };
 
     const {
         register,
         handleSubmit,
         formState: { errors },
     } = useForm<LoginForm>({
-        resolver: zodResolver(loginSchema),
+        resolver: zodResolver(
+            z.object({
+                email: z.string().email(t("login.invalidEmail")),
+                password: z.string().min(6, t("login.minPassword")),
+            })
+        ),
     });
 
     const onSubmit = async (data: LoginForm) => {
@@ -42,12 +54,12 @@ export default function LoginPage() {
             if (profile && !profile.profileComplete) {
                 router.push("/complete-profile");
             } else {
-                router.push("/");
+                router.push(getSafeNext());
             }
         } catch {
             toaster.error({
-                title: "Erro ao fazer login",
-                description: "Verifique suas credenciais e tente novamente.",
+                title: t("login.errorTitle"),
+                description: t("login.errorDescription"),
             });
         }
     };
@@ -58,12 +70,12 @@ export default function LoginPage() {
             if (result.needsProfileCompletion) {
                 router.push("/complete-profile");
             } else {
-                router.push("/");
+                router.push(getSafeNext());
             }
         } catch {
             toaster.error({
-                title: "Erro ao fazer login com Google",
-                description: "Tente novamente mais tarde.",
+                title: t("login.googleErrorTitle"),
+                description: t("login.googleErrorDescription"),
             });
         }
     };
@@ -86,10 +98,10 @@ export default function LoginPage() {
                 textAlign="center"
             >
                 <Text fontSize="3xl" fontWeight="900" mb="4px">
-                    Mercado Pró-Familia
+                    {t("common.appName")}
                 </Text>
                 <Text fontSize="sm" opacity={0.8}>
-                    Empreendedorismo & Educação para a comunidade
+                    {t("login.subtitle")}
                 </Text>
             </MotionBox>
 
@@ -109,10 +121,10 @@ export default function LoginPage() {
                 mb="40px"
             >
                 <Text fontSize="xl" fontWeight="800" color="fg.default" mb="4px">
-                    Entrar
+                    {t("login.title")}
                 </Text>
                 <Text fontSize="sm" color="fg.muted" mb="24px">
-                    Acesse sua conta para continuar
+                    {t("login.description")}
                 </Text>
 
                 <form onSubmit={handleSubmit(onSubmit)}>
@@ -133,7 +145,7 @@ export default function LoginPage() {
                                 <Input
                                     {...register("email")}
                                     type="email"
-                                    placeholder="Seu email"
+                                    placeholder={t("login.emailPlaceholder")}
                                     border="none"
                                     bg="transparent"
                                     py="14px"
@@ -167,7 +179,7 @@ export default function LoginPage() {
                                 <Input
                                     {...register("password")}
                                     type={showPassword ? "text" : "password"}
-                                    placeholder="Sua senha"
+                                    placeholder={t("login.passwordPlaceholder")}
                                     border="none"
                                     bg="transparent"
                                     py="14px"
@@ -209,7 +221,7 @@ export default function LoginPage() {
                                     color="brand.primary"
                                     _hover={{ textDecoration: "underline" }}
                                 >
-                                    Esqueci minha senha
+                                    {t("login.forgotPassword")}
                                 </Text>
                             </Link>
                         </Flex>
@@ -229,14 +241,14 @@ export default function LoginPage() {
                             _active={{ transform: "translateY(0)" }}
                             loading={loading}
                         >
-                            {!loading && "Entrar"}
+                            {!loading && t("login.submit")}
                         </Button>
 
                         {/* Divider */}
                         <Flex align="center" gap="12px" my="4px">
                             <Box flex="1" h="1px" bg="border.default" />
                             <Text fontSize="xs" color="fg.muted" fontWeight="500">
-                                ou continue com
+                                {t("common.orContinueWith")}
                             </Text>
                             <Box flex="1" h="1px" bg="border.default" />
                         </Flex>
@@ -268,11 +280,11 @@ export default function LoginPage() {
                 {/* Register Link */}
                 <Flex justify="center" mt="24px" gap="6px">
                     <Text fontSize="sm" color="fg.muted">
-                        Não tem conta?
+                        {t("login.noAccount")}
                     </Text>
                     <Link href="/register">
                         <Text fontSize="sm" fontWeight="700" color="brand.primary">
-                            Criar conta
+                            {t("login.createAccount")}
                         </Text>
                     </Link>
                 </Flex>
@@ -281,13 +293,13 @@ export default function LoginPage() {
                 <Flex justify="center" mt="16px" gap="4px" wrap="wrap">
                     <Link href="/termos">
                         <Text fontSize="xs" color="fg.muted" _hover={{ color: "brand.primary" }}>
-                            Termos de Uso
+                            {t("login.terms")}
                         </Text>
                     </Link>
                     <Text fontSize="xs" color="fg.muted">•</Text>
                     <Link href="/privacidade">
                         <Text fontSize="xs" color="fg.muted" _hover={{ color: "brand.primary" }}>
-                            Política de Privacidade
+                            {t("login.privacy")}
                         </Text>
                     </Link>
                     <Text fontSize="xs" color="fg.muted">•</Text>

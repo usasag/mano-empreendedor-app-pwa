@@ -9,6 +9,8 @@ import { toaster } from "@/components/ui/toaster";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { useEventsStore } from "@/features/events/store";
 import { useAuthStore } from "@/features/auth/store";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { formatDateShort } from "@/lib/i18n/format";
 
 const MotionBox = motion.create(Box);
 
@@ -19,6 +21,7 @@ const fadeInUp = {
 
 export default function EventsPage() {
     const user = useAuthStore((state) => state.user);
+    const { locale, t } = useLanguage();
     const {
         fetchEvents,
         events,
@@ -199,7 +202,7 @@ export default function EventsPage() {
                             <Box borderTop="1px solid" borderColor="border.default" pt="16px" mt="auto">
                                 <Flex align="center" gap="8px" mb="8px" color="fg.muted">
                                     <Icon as={LuCalendar} boxSize="16px" />
-                                    <Text fontSize="sm">{new Date(event.date).toLocaleDateString('pt-BR')} às {event.time}</Text>
+                                    <Text fontSize="sm">{formatDateShort(event.date, locale)} {t("events.atTimeConnector")} {event.time}</Text>
                                 </Flex>
                                 <Flex align="center" gap="8px" mb="16px" color="fg.muted">
                                     <Icon as={LuMapPin} boxSize="16px" />

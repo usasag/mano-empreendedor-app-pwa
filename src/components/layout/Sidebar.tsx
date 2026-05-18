@@ -24,6 +24,7 @@ import { useCartCount } from "@/features/cart/store";
 import { useNotificationStore } from "@/features/notifications/store";
 import { useSyncExternalStore } from "react";
 import { ColorModeButton } from "@/components/ui/color-mode";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const mainNavItems = [
     { label: "Início", href: "/", icon: LuHouse },
@@ -51,8 +52,11 @@ const adminNavItems = [
     { label: "Métricas", href: "/admin/metrics", icon: LuChartNoAxesCombined },
 ];
 
+import { LanguageToggle } from "./LanguageToggle";
+
 export function Sidebar() {
     const pathname = usePathname();
+    const { t } = useLanguage();
     const { profile } = useAuthStore();
     const itemCount = useCartCount();
     const unreadCount = useNotificationStore((s) => s.unreadCount);
@@ -66,7 +70,7 @@ export function Sidebar() {
     return (
         <Box
             as="aside"
-            aria-label="Menu lateral"
+            aria-label={t("navigation.sidebarLabel")}
             display={{ base: "none", md: "flex" }}
             flexDirection="column"
             w="240px"
@@ -86,7 +90,7 @@ export function Sidebar() {
             <Flex direction="column" align="center" px="12px" mb="32px">
                 <Image
                     src="/pro-familia-logo-light.png"
-                    alt="Mercado Pró-Familia"
+                    alt={t("common.appName")}
                     w="120px"
                     h="auto"
                     objectFit="contain"
@@ -95,7 +99,7 @@ export function Sidebar() {
                 />
                 <Image
                     src="/pro-familia-logo-dark.png"
-                    alt="Mercado Pró-Familia"
+                    alt={t("common.appName")}
                     w="120px"
                     h="auto"
                     objectFit="contain"
@@ -104,10 +108,10 @@ export function Sidebar() {
                     _dark={{ display: "block" }}
                 />
                 <Text fontSize="lg" fontWeight="800" color="brand.primary">
-                    Mercado Pró-Familia
+                    {t("common.appName")}
                 </Text>
                 <Text fontSize="xs" color="fg.muted" mt="2px">
-                    Empreendedorismo & Educação
+                    {t("login.subtitle")}
                 </Text>
             </Flex>
 
@@ -141,7 +145,19 @@ export function Sidebar() {
                                 }
                             >
                                 <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
-                                <Text>{item.label}</Text>
+                                <Text>{
+                                    item.href === "/" ? t("navigation.home")
+                                    : item.href === "/marketplace" ? t("navigation.marketplace")
+                                    : item.href === "/desapega" ? t("navigation.bazaar")
+                                    : item.href === "/learn" ? t("navigation.learn")
+                                    : item.href === "/events" ? t("navigation.events")
+                                    : item.href === "/resources" ? t("navigation.resources")
+                                    : item.href === "/mentorship" ? t("navigation.mentorship")
+                                    : item.href === "/tickets" ? t("navigation.tickets")
+                                    : item.href === "/notifications" ? t("navigation.notifications")
+                                    : item.href === "/profile" ? t("navigation.profile")
+                                    : item.label
+                                }</Text>
                                 {item.href === "/notifications" && unreadCount > 0 && (
                                     <Flex
                                         ml="auto"
@@ -202,7 +218,7 @@ export function Sidebar() {
                                 </Flex>
                             )}
                         </Box>
-                        <Text>Carrinho</Text>
+                        <Text>{t("navigation.cart")}</Text>
                     </Flex>
                 </Link>
 
@@ -211,7 +227,7 @@ export function Sidebar() {
                     <>
                         <Box h="1px" bg="border.default" my="8px" mx="12px" />
                         <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
-                            Vendedor
+                            {t("navigation.seller")}
                         </Text>
                         {sellerNavItems.map((item) => {
                             const isActive = pathname.startsWith(item.href);
@@ -231,7 +247,7 @@ export function Sidebar() {
                                         _hover={{ bg: isActive ? "green.100" : "bg.panel" }}
                                     >
                                         <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
-                                        <Text>{item.label}</Text>
+                                        <Text>{item.href === "/my-store" ? t("navigation.myStores") : item.label}</Text>
                                     </Flex>
                                 </Link>
                             );
@@ -244,7 +260,7 @@ export function Sidebar() {
                     <>
                         {!showSeller && <Box h="1px" bg="border.default" my="8px" mx="12px" />}
                         <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
-                            Instrutor
+                            {t("navigation.instructor")}
                         </Text>
                         {instructorNavItems.map((item) => {
                             const isActive = pathname.startsWith(item.href);
@@ -265,7 +281,7 @@ export function Sidebar() {
                                         data-tour={item.href === "/my-courses" ? "sidebar-my-courses" : undefined}
                                     >
                                         <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
-                                        <Text>{item.label}</Text>
+                                        <Text>{item.href === "/my-courses" ? t("navigation.myCourses") : item.label}</Text>
                                     </Flex>
                                 </Link>
                             );
@@ -278,7 +294,7 @@ export function Sidebar() {
                     <>
                         <Box h="1px" bg="border.default" my="8px" mx="12px" />
                         <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
-                            Administração
+                            {t("navigation.administration")}
                         </Text>
                         {adminNavItems.map((item) => {
                             const isActive = item.href === "/admin"
@@ -300,13 +316,29 @@ export function Sidebar() {
                                         _hover={{ bg: isActive ? "red.100" : "bg.panel" }}
                                     >
                                         <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
-                                        <Text>{item.label}</Text>
+                                        <Text>{item.href === "/admin" ? t("navigation.adminPanel") : item.href === "/admin/metrics" ? t("navigation.metrics") : item.label}</Text>
                                     </Flex>
                                 </Link>
                             );
                         })}
                     </>
                 )}
+            </Flex>
+
+            {/* Language Toggle */}
+            <Flex
+                flexShrink={0}
+                align="center"
+                justify="space-between"
+                px="12px"
+                py="12px"
+                borderTop="1px solid"
+                borderColor="border.default"
+            >
+                <Text fontSize="sm" fontWeight="500" color="fg.default">
+                    {t("navigation.language")}
+                </Text>
+                <LanguageToggle />
             </Flex>
 
             {/* Dark/Light Mode Toggle */}
@@ -318,12 +350,12 @@ export function Sidebar() {
                 py="12px"
                 borderTop="1px solid"
                 borderColor="border.default"
-                mt="8px"
+                mt="0"
             >
                 <Text fontSize="sm" fontWeight="500" color="fg.default">
-                    Modo escuro
+                    {t("navigation.darkMode")}
                 </Text>
-                <ColorModeButton />
+                <ColorModeButton size="md" />
             </Flex>
         </Box>
     );

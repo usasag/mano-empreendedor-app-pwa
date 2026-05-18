@@ -42,7 +42,7 @@ import {
 import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
 import { registerCourse, submitCourseForReview } from "@/features/learn/services";
-import { COURSE_CATEGORIES } from "@/lib/constants";
+import { CDU_COURSE_CATEGORIES, COURSE_CATEGORIES, isCasaDaUniaoUser } from "@/lib/constants";
 import type { Course, CourseLevel, CourseStatus } from "@/types/course";
 import Link from "next/link";
 import { ImageUpload } from "@/features/marketplace/components/ImageUpload";
@@ -54,7 +54,7 @@ const log = createLogger("my-courses");
 const MotionBox = motion.create(Box);
 
 const statusLabels: Record<CourseStatus, string> = {
-    pending_registration: "Aguardando Aprovacao",
+    pending_registration: "Aguardando Aprovação",
     draft: "Rascunho",
     pending_review: "Em Revisão",
     approved: "Aprovado",
@@ -104,6 +104,13 @@ export default function MyCoursesPage() {
     const [editMeetingUrl, setEditMeetingUrl] = useState("");
     const [editAddress, setEditAddress] = useState("");
     const [saving, setSaving] = useState(false);
+
+    const isCasaDaUniao = isCasaDaUniaoUser(user?.uid, profile?.email || user?.email);
+    const availableCourseCategories = isCasaDaUniao ? CDU_COURSE_CATEGORIES : COURSE_CATEGORIES;
+
+    useEffect(() => {
+        setRegCategories((prev) => prev.filter((category) => availableCourseCategories.includes(category)));
+    }, [availableCourseCategories]);
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -438,7 +445,7 @@ export default function MyCoursesPage() {
                                     Categorias do Curso *
                                 </Text>
                                 <Flex gap={2} flexWrap="wrap">
-                                    {COURSE_CATEGORIES.map((cat) => (
+                                    {availableCourseCategories.map((cat) => (
                                         <Button
                                             key={cat}
                                             size="sm"

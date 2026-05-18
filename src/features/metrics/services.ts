@@ -204,7 +204,7 @@ function aggregateTopProductsByRegion(logs: PurchaseIntentLog[]): TopItemMetric[
 
     logs.forEach((log) => {
         const items = log.metadata?.items || [];
-        const region = log.context?.region || "Sem regiao";
+        const region = log.context?.region || "Sem região";
 
         items.forEach((item) => {
             const key = `${region}::${item.productId}`;

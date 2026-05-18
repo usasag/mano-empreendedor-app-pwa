@@ -137,7 +137,8 @@ export function subscribeToUnreadCount(
     const q = query(
         collection(db, "notifications"),
         where("userId", "==", userId),
-        where("read", "==", false)
+        where("read", "==", false),
+        limit(100)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {

@@ -37,21 +37,21 @@ async function main() {
             <table width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
                 <tr>
                     <td style="background:linear-gradient(135deg,#3B82F6 0%,#2563EB 60%,#14B8A6 100%);padding:32px 40px;text-align:center;">
-                        <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;">Mercado Pró-Familia</h1>
+                        <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;">Mercado Pró-Família</h1>
                     </td>
                 </tr>
                 <tr>
                     <td style="padding:40px;">
                         <h2 style="color:#1a202c;margin:0 0 16px;font-size:20px;font-weight:700;">Teste de Notificação</h2>
                         <p style="color:#4a5568;margin:0 0 24px;font-size:16px;line-height:1.6;">
-                            Este é um e-mail de teste do sistema de notificações do Mercado Pró-Familia.
+                            Este é um e-mail de teste do sistema de notificações do Mercado Pró-Família.
                             Se você recebeu esta mensagem, a integração com Resend está funcionando corretamente!
                         </p>
                         <table cellpadding="0" cellspacing="0" style="margin:0 auto;">
                             <tr>
                                 <td style="background:linear-gradient(135deg,#3B82F6 0%,#2563EB 100%);border-radius:12px;">
                                     <a href="https://mercado-profamilia-app.web.app" style="display:inline-block;padding:14px 32px;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;">
-                                        Abrir Mercado Pró-Familia
+                                        Abrir Mercado Pró-Família
                                     </a>
                                 </td>
                             </tr>
@@ -61,7 +61,7 @@ async function main() {
                 <tr>
                     <td style="padding:24px 40px;border-top:1px solid #e2e8f0;text-align:center;">
                         <p style="color:#a0aec0;font-size:12px;margin:0;">
-                            © ${new Date().getFullYear()} Mercado Pró-Familia. Todos os direitos reservados.
+                            © ${new Date().getFullYear()} Mercado Pró-Família. Todos os direitos reservados.
                         </p>
                     </td>
                 </tr>
@@ -73,9 +73,9 @@ async function main() {
 
     try {
         const result = await resend.emails.send({
-            from: "Mercado Pró-Familia <onboarding@resend.dev>",
+            from: "Mercado Pró-Família <onboarding@resend.dev>",
             to: TO_EMAIL,
-            subject: "Mercado Pró-Familia - Teste de Notificação por E-mail",
+            subject: "Mercado Pró-Família - Teste de Notificação por E-mail",
             html,
         });
 

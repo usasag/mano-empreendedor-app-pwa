@@ -29,6 +29,8 @@ export interface NotificationPayload {
     type: NotificationType;
     title: string;
     message: string;
+    titleEn?: string;
+    messageEn?: string;
     link?: string;
     metadata?: Record<string, string>;
     dedupeKey?: string;

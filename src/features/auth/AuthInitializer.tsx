@@ -25,6 +25,14 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
 
+    const redirectToLoginWithNext = () => {
+        const currentPath = typeof window !== "undefined"
+            ? `${window.location.pathname}${window.location.search}`
+            : pathname;
+        const safeNext = currentPath.startsWith("/") ? currentPath : "/";
+        router.replace(`/login?next=${encodeURIComponent(safeNext)}`);
+    };
+
     useEffect(() => {
         if (!initialized_ref.current) {
             initialized_ref.current = true;
@@ -44,7 +52,7 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
         }
 
         if (!user && !isPublicPage) {
-            router.replace("/");
+            redirectToLoginWithNext();
         }
     }, [initialized, loading, user, profile, pathname, router]);
 

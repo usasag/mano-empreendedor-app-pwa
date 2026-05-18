@@ -5,137 +5,24 @@ import { motion } from "framer-motion";
 import { LuArrowLeft, LuCircleHelp, LuStore, LuBookOpen, LuUsers, LuShield, LuCreditCard } from "react-icons/lu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { faqContent } from "@/content/legal/faq";
 
 const MotionBox = motion.create(Box);
 
-const faqData = [
-    {
-        category: "Geral",
-        icon: LuCircleHelp,
-        color: "#3B82F6",
-        questions: [
-            {
-                q: "O que é o Mercado Pró-Familia?",
-                a: "O Mercado Pró-Familia é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as Regiões da UDV."
-            },
-            {
-                q: "Quem pode usar a plataforma?",
-                a: "A plataforma é destinada exclusivamente a sócios da União do Vegetal (UDV) e seus familiares próximos. Para se cadastrar, você precisa ser sócio da UDV ou familiar próximo e ter pelo menos 18 anos."
-            },
-            {
-                q: "A plataforma é gratuita?",
-                a: "Sim! A utilização da plataforma é completamente gratuita. Não cobramos taxas de cadastro, anúncios ou transações."
-            }
-        ]
-    },
-    {
-        category: "Marketplace e Vendas",
-        icon: LuStore,
-        color: "#10B981",
-        questions: [
-            {
-                q: "Como me tornar um vendedor?",
-                a: "Durante o cadastro, selecione 'Vendedor' como interesse. Caso não tenha selecionado durante o cadastro, você poderá selecionar na edição do seu perfil, na aba \"Editar Perfil\". Após criar sua conta, você poderá cadastrar sua loja em 'Minhas Lojas' no menu do perfil. Sua loja passará por aprovação antes de ficar visível."
-            },
-            {
-                q: "Como faço para comprar produtos?",
-                a: "Navegue pelo Marketplace, adicione produtos ao carrinho e envie seu pedido diretamente para o vendedor via WhatsApp. O pagamento e a entrega são acordados diretamente entre você e o vendedor."
-            },
-            {
-                q: "A plataforma processa pagamentos?",
-                a: "Não. A plataforma apenas conecta compradores e vendedores. Todos os pagamentos são combinados diretamente entre as partes (PIX, transferência, dinheiro, etc.)."
-            },
-            {
-                q: "Posso vender produtos de qualquer tipo?",
-                a: "Você pode vender produtos que estejam de acordo com a legislação brasileira e os Termos de Uso da plataforma. Produtos ilegais, ofensivos, que violem direitos de terceiros, ou que não estejam alinhados com a prática da UDV também não são permitidos."
-            }
-        ]
-    },
-    {
-        category: "Cursos e Educação",
-        icon: LuBookOpen,
-        color: "#8B5CF6",
-        questions: [
-            {
-                q: "Como me tornar um instrutor?",
-                a: "Durante o cadastro, selecione 'Instrutor' como interesse. Caso não tenha selecionado durante o cadastro, você poderá selecionar na edição do seu perfil, na aba \"Editar Perfil\". Após a aprovação, você poderá criar cursos em 'Meus Cursos' no menu do perfil."
-            },
-            {
-                q: "Os cursos são gratuitos?",
-                a: "A definição de preço é feita pelo instrutor. Alguns cursos podem ser gratuitos, outros pagos. Os cursos oferecidos pela Casa da União são sempre gratuitos. Verifique as informações do curso antes de se inscrever."
-            },
-            {
-                q: "Como funcionam as inscrições?",
-                a: "Acesse a aba 'Aprender', escolha um curso e clique em 'Inscrever-se'. Após a inscrição, você terá acesso a todos os módulos e aulas do curso."
-            }
-        ]
-    },
-    {
-        category: "Mentoria",
-        icon: LuUsers,
-        color: "#F59E0B",
-        questions: [
-            {
-                q: "O que é o programa de mentoria?",
-                a: "O programa de mentoria conecta empreendedores a mentores experientes da comunidade. Você pode solicitar orientação em áreas específicas de negócio."
-            },
-            {
-                q: "Como solicitar uma mentoria?",
-                a: "Acesse a aba 'Mentoria', escolha um mentor disponível e envie sua solicitação. O mentor entrará em contato pelo WhatsApp."
-            },
-            {
-                q: "Posso me tornar um mentor?",
-                a: "Sim! Entre em contato com a administração da plataforma para solicitar o perfil de mentor. É necessário experiência comprovada em sua área de atuação."
-            }
-        ]
-    },
-    {
-        category: "Desapega",
-        icon: LuStore,
-        color: "#EF4444",
-        questions: [
-            {
-                q: "O que é o Desapega?",
-                a: "O Desapega é um marketplace de itens usados dentro da plataforma. Você pode vender produtos que não usa mais para outros membros da comunidade."
-            },
-            {
-                q: "Como anunciar um item?",
-                a: "Acesse a aba 'Desapega' e clique em 'Anunciar Item'. Adicione fotos, descrição, preço e categoria. Seu anúncio ficará visível para todos os usuários."
-            },
-            {
-                q: "Como funciona o chat do Desapega?",
-                a: "Quando você demonstra interesse em um item, um chat é aberto com o vendedor. Você pode negociar preço, combinarm forma de pagamento e entrega diretamente pelo chat."
-            }
-        ]
-    },
-    {
-        category: "Privacidade e Segurança",
-        icon: LuShield,
-        color: "#14B8A6",
-        questions: [
-            {
-                q: "Meus dados estão seguros?",
-                a: "Sim! Utilizamos Firebase (Google Cloud) com criptografia para armazenar seus dados. Seguimos todas as diretrizes da LGPD (Lei Geral de Proteção de Dados)."
-            },
-            {
-                q: "Quem pode ver minhas informações?",
-                a: "Seus dados básicos (nome, foto, região) são visíveis para outros usuários. Seu telefone é compartilhado apenas quando você atua como vendedor ou instrutor para contato via WhatsApp."
-            },
-            {
-                q: "Posso excluir minha conta?",
-                a: "Sim. Entre em contato com a administração da plataforma para solicitar a exclusão da sua conta. Seus dados serão removidos em até 30 dias, conforme nossa Política de Privacidade."
-            },
-            {
-                q: "Vocês vendem meus dados?",
-                a: "Não! Jamais vendemos ou compartilhamos seus dados com terceiros para fins comerciais. Seus dados são utilizados apenas para o funcionamento da plataforma."
-            }
-        ]
-    }
-];
+const iconByCategoryId = {
+    general: LuCircleHelp,
+    marketplace: LuStore,
+    courses: LuBookOpen,
+    mentorship: LuUsers,
+    bazaar: LuStore,
+    privacy: LuShield,
+} as const;
 
 export default function FAQPage() {
     const router = useRouter();
+    const { t, locale } = useLanguage();
+    const faqData = faqContent[locale];
 
     return (
         <Box minH="100dvh" bg="bg.canvas">
@@ -159,18 +46,18 @@ export default function FAQPage() {
                     <Flex align="center" gap="6px" mb="16px" opacity={0.85}>
                         <Icon as={LuArrowLeft} boxSize="20px" />
                         <Text fontSize="sm" fontWeight="500">
-                            Voltar
+                            {t("legalPages.back")}
                         </Text>
                     </Flex>
                 </Box>
                 <Flex align="center" gap="12px">
                     <Icon as={LuCircleHelp} boxSize="28px" />
                     <Heading fontSize="2xl" fontWeight="800">
-                        Perguntas Frequentes
+                        {t("legalPages.faqTitle")}
                     </Heading>
                 </Flex>
                 <Text fontSize="sm" opacity={0.8} mt="8px">
-                    Tire suas dúvidas sobre a plataforma
+                    {t("legalPages.faqSubtitle")}
                 </Text>
             </MotionBox>
 
@@ -186,7 +73,7 @@ export default function FAQPage() {
                 <Flex direction="column" gap="24px">
                     {faqData.map((category, catIndex) => (
                         <MotionBox
-                            key={category.category}
+                            key={category.id}
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.1 + catIndex * 0.05 }}
@@ -204,7 +91,7 @@ export default function FAQPage() {
                                     align="center"
                                     justify="center"
                                 >
-                                    <Icon as={category.icon} boxSize="20px" color={category.color} />
+                                    <Icon as={iconByCategoryId[category.id]} boxSize="20px" color={category.color} />
                                 </Flex>
                                 <Heading fontSize="md" fontWeight="700" color="fg.default">
                                     {category.category}
@@ -247,11 +134,11 @@ export default function FAQPage() {
                         <Flex align="center" gap="12px" mb="12px">
                             <Icon as={LuCreditCard} boxSize="20px" color="fg.muted" />
                             <Heading fontSize="md" fontWeight="700" color="fg.default">
-                                Documentos Legais
+                                {t("legalPages.legalDocsTitle")}
                             </Heading>
                         </Flex>
                         <Text fontSize="sm" color="fg.muted" mb="16px">
-                            Para mais informações sobre termos e privacidade, acesse nossos documentos:
+                            {t("legalPages.legalDocsSubtitle")}
                         </Text>
                         <Flex gap="12px" flexWrap="wrap">
                             <Link href="/termos">
@@ -267,7 +154,7 @@ export default function FAQPage() {
                                     cursor="pointer"
                                     _hover={{ opacity: 0.9 }}
                                 >
-                                    Termos de Uso
+                                    {t("legalPages.termsTitle")}
                                 </Box>
                             </Link>
                             <Link href="/privacidade">
@@ -283,7 +170,7 @@ export default function FAQPage() {
                                     cursor="pointer"
                                     _hover={{ opacity: 0.9 }}
                                 >
-                                    Política de Privacidade
+                                    {t("legalPages.privacyTitle")}
                                 </Box>
                             </Link>
                         </Flex>
@@ -291,7 +178,7 @@ export default function FAQPage() {
 
                     <Box bg="bg.surface" borderRadius="20px" p="20px" boxShadow="card">
                         <Text fontSize="sm" color="fg.muted" textAlign="center">
-                            Não encontrou o que procurava? Entre em contato com a administração da plataforma.
+                            {t("legalPages.notFoundHelp")}
                         </Text>
                     </Box>
                 </Flex>

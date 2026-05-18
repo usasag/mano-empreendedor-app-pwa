@@ -22,6 +22,9 @@ export async function sendPushNotification(
 
     const userDoc = await db.collection("users").doc(userId).get();
     if (!userDoc.exists) return result;
+    const locale = userDoc.data()?.languagePreference === "en-US" ? "en-US" : "pt-BR";
+    const title = locale === "en-US" && payload.titleEn ? payload.titleEn : payload.title;
+    const messageText = locale === "en-US" && payload.messageEn ? payload.messageEn : payload.message;
 
     const rawTokens: string[] = userDoc.data()?.fcmTokens || [];
     const tokens = uniqueStrings(rawTokens);
@@ -36,8 +39,8 @@ export async function sendPushNotification(
     const message: admin.messaging.MulticastMessage = {
         tokens,
         notification: {
-            title: payload.title,
-            body: payload.message,
+            title,
+            body: messageText,
         },
         data: {
             type: payload.type,

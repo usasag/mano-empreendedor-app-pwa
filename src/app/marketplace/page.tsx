@@ -51,8 +51,12 @@ export default function MarketplacePage() {
     const [activeTab, setActiveTab] = useState<"products" | "stores">("products");
 
     useEffect(() => {
-        fetchMarketData();
-    }, [fetchMarketData]);
+        if (typeof window === "undefined") return;
+        const regionFromUrl = new URLSearchParams(window.location.search).get("region") || "";
+        if (!regionFromUrl) return;
+        if (regionFilter === regionFromUrl) return;
+        setRegionFilter(regionFromUrl);
+    }, [regionFilter, setRegionFilter]);
 
     useEffect(() => {
         const timeout = setTimeout(() => {

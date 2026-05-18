@@ -45,6 +45,9 @@ async function sendPushNotification(userId, payload) {
     const userDoc = await db.collection("users").doc(userId).get();
     if (!userDoc.exists)
         return result;
+    const locale = userDoc.data()?.languagePreference === "en-US" ? "en-US" : "pt-BR";
+    const title = locale === "en-US" && payload.titleEn ? payload.titleEn : payload.title;
+    const messageText = locale === "en-US" && payload.messageEn ? payload.messageEn : payload.message;
     const rawTokens = userDoc.data()?.fcmTokens || [];
     const tokens = uniqueStrings(rawTokens);
     if (tokens.length === 0)
@@ -57,8 +60,8 @@ async function sendPushNotification(userId, payload) {
     const message = {
         tokens,
         notification: {
-            title: payload.title,
-            body: payload.message,
+            title,
+            body: messageText,
         },
         data: {
             type: payload.type,

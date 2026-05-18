@@ -3,6 +3,7 @@
 import { Box, Flex, Text, Icon, Image, Spinner, Button, Input } from "@chakra-ui/react";
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
+import imageCompression from "browser-image-compression";
 import { LuUpload } from "react-icons/lu";
 import { uploadImage } from "../services";
 import { createLogger } from "@/lib/logger";
@@ -136,7 +137,13 @@ export function ImageUpload({
                 setPreview(objectUrl);
 
                 // Upload to Firebase Storage
-                const downloadUrl = await uploadImage(file, path);
+                const options = {
+                    maxSizeMB: 1,
+                    maxWidthOrHeight: 1280,
+                    useWebWorker: true,
+                };
+                const compressedFile = await imageCompression(file, options);
+                const downloadUrl = await uploadImage(compressedFile, path);
                 onImageUploaded(downloadUrl);
             } catch (error) {
                 log.error("Upload failed:", error);
@@ -163,7 +170,14 @@ export function ImageUpload({
             const localPreview = URL.createObjectURL(processed);
             setPreview(localPreview);
 
-            const downloadUrl = await uploadImage(processed, path);
+            const options = {
+                maxSizeMB: 1,
+                maxWidthOrHeight: 1280,
+                useWebWorker: true,
+            };
+            const compressedFile = await imageCompression(processed, options);
+
+            const downloadUrl = await uploadImage(compressedFile, path);
             onImageUploaded(downloadUrl);
 
             setEditing(false);

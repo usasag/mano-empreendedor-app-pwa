@@ -21,6 +21,7 @@ import {
     LuBell,
     LuHistory,
     LuSparkles,
+    LuLanguages,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -28,7 +29,10 @@ import { useEffect, useState } from "react";
 import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { updateProfile } from "firebase/auth";
-import { REGIONS, getNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { storage } from "@/lib/firebase";
+import { compressImageFile, PROFILE_IMAGE_COMPRESSION } from "@/lib/images/compress";
+import { USER_REGION_OPTIONS, USER_SELECTABLE_REGIONS_SET, getUserSelectableNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import type { UDVRegion, UserInterest } from "@/types";
 import { getUserEnrollments } from "@/features/learn/services";
@@ -54,6 +58,8 @@ import {
     instructorTourSteps,
     vendorTourSteps,
 } from "@/components/onboarding/tour-definitions";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { type AppLocale, normalizeLocale } from "@/lib/i18n/messages";
 
 const log = createLogger("profile");
 
@@ -132,6 +138,7 @@ function MenuItem({ icon, label, desc, color, onClick, href }: MenuItemProps) {
 
 export default function ProfilePage() {
     const { user, profile, signOut } = useAuthStore();
+    const { locale, setLocale, t } = useLanguage();
     const router = useRouter();
     const [mounted, setMounted] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -139,6 +146,9 @@ export default function ProfilePage() {
     const [historyExpanded, setHistoryExpanded] = useState(false);
     const [tutorialsOpen, setTutorialsOpen] = useState(false);
     const [manualTour, setManualTour] = useState<ManualTourOption | null>(null);
+    const [languageOpen, setLanguageOpen] = useState(false);
+    const [selectedLocale, setSelectedLocale] = useState<AppLocale>(locale);
+    const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
     // Edit form state
     const [editName, setEditName] = useState("");
@@ -177,11 +187,15 @@ export default function ProfilePage() {
         if (profile) {
             setEditName(profile.displayName || "");
             setEditPhone(profile.phone || "");
-            setEditRegion(profile.region as UDVRegion || "1ª Região");
+            setEditRegion((USER_SELECTABLE_REGIONS_SET.has(profile.region as UDVRegion) ? profile.region : "1ª Região") as UDVRegion);
             setEditNucleo(profile.nucleo_local || "");
             setEditInterests(profile.interests || []);
         }
     }, [profile]);
+
+    useEffect(() => {
+        setSelectedLocale(normalizeLocale(profile?.languagePreference || locale));
+    }, [profile?.languagePreference, locale]);
 
     const handleSignOut = async () => {
         await signOut();
@@ -192,7 +206,7 @@ export default function ProfilePage() {
         if (profile) {
             setEditName(profile.displayName || "");
             setEditPhone(profile.phone || "");
-            setEditRegion(profile.region as UDVRegion || "1ª Região");
+            setEditRegion((USER_SELECTABLE_REGIONS_SET.has(profile.region as UDVRegion) ? profile.region : "1ª Região") as UDVRegion);
             setEditNucleo(profile.nucleo_local || "");
             setEditInterests(profile.interests || []);
         }
@@ -257,36 +271,90 @@ export default function ProfilePage() {
             // If user just added "instrutor" interest - redirect to my-courses
             if (shouldBecomeInstructor) {
                 toaster.success({
-                    title: "Perfil atualizado!",
-                    description: "Agora você pode criar e gerenciar seus cursos em Meus Cursos.",
+                    title: t("profilePage.profileUpdatedTitle"),
+                    description: t("profilePage.instructorRedirect"),
                 });
                 router.push("/my-courses");
             } else if (!hadSellerBefore && hasSellerNow) {
                 // If user just added "vendedor" interest - redirect to my-store
                 toaster.success({
-                    title: "Perfil atualizado!",
-                    description: "Agora você pode solicitar a abertura da sua loja em Minhas Lojas.",
+                    title: t("profilePage.profileUpdatedTitle"),
+                    description: t("profilePage.sellerRedirect"),
                 });
                 router.push("/my-store");
             } else {
-                toaster.success({ title: "Perfil atualizado com sucesso!" });
+                toaster.success({ title: t("profilePage.profileUpdatedSuccess") });
             }
         } catch (err) {
             log.error("Failed to update profile:", err);
-            toaster.error({ title: "Erro ao atualizar perfil." });
+            toaster.error({ title: t("profilePage.profileUpdatedError") });
         } finally {
             setSaving(false);
         }
     };
 
+    const handleProfilePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file || !user) return;
+
+        const isImage = file.type.startsWith("image/");
+        const maxBytes = 2 * 1024 * 1024;
+
+        if (!isImage) {
+            toaster.error({ title: "Selecione uma imagem válida." });
+            return;
+        }
+
+        if (file.size > maxBytes) {
+            toaster.error({ title: "A imagem deve ter no máximo 2MB." });
+            return;
+        }
+
+        setUploadingPhoto(true);
+        try {
+            const extension = file.name.split(".").pop() || "jpg";
+            const filePath = `users/${user.uid}/avatar_${Date.now()}.${extension}`;
+            const fileRef = ref(storage, filePath);
+            const compressed = await compressImageFile(file, PROFILE_IMAGE_COMPRESSION);
+
+            await uploadBytes(fileRef, compressed);
+            const photoURL = await getDownloadURL(fileRef);
+
+            await updateProfile(user, { photoURL });
+            await updateDoc(doc(db, "users", user.uid), {
+                photoURL,
+                updatedAt: serverTimestamp(),
+            });
+
+            useAuthStore.setState((state) => ({
+                profile: state.profile
+                    ? {
+                          ...state.profile,
+                          photoURL,
+                      }
+                    : null,
+            }));
+
+            toaster.success({ title: "Foto de perfil atualizada!" });
+        } catch (err) {
+            log.error("Failed to upload profile photo:", err);
+            toaster.error({ title: "Não foi possível atualizar a foto de perfil." });
+        } finally {
+            setUploadingPhoto(false);
+            event.target.value = "";
+        }
+    };
+
     const displayName = mounted
-        ? profile?.displayName || user?.displayName || "Usuário"
-        : "Usuário";
+        ? profile?.displayName || user?.displayName || t("profilePage.userFallback")
+        : t("profilePage.userFallback");
     const displayEmail = mounted ? user?.email || "email@exemplo.com" : "email@exemplo.com";
     const photoURL = mounted ? user?.photoURL : null;
     const regionText = mounted ? profile?.region : null;
     const nucleoText = mounted ? profile?.nucleo_local : null;
-    const regionDesc = mounted ? profile?.region + " - " + nucleoText || "Configurar localizacao" : "Configurar localizacao";
+    const regionDesc = mounted
+        ? (profile?.region ? `${profile.region}${nucleoText ? ` - ${nucleoText}` : ""}` : t("profilePage.configureLocation"))
+        : t("profilePage.configureLocation");
     const roleText = mounted ? profile?.role : null;
 
     const tutorialOptions: ManualTourOption[] = (() => {
@@ -307,8 +375,8 @@ export default function ProfilePage() {
             options.push({
                 id: VENDOR_TOUR_ID,
                 interest: "vendedor",
-                label: "Tour de Vendedor",
-                description: "Cadastro e gestão da sua loja",
+                label: t("profilePage.vendorTourLabel"),
+                description: t("profilePage.vendorTourDescription"),
                 stepsCount: vendorTourSteps.length,
                 steps: vendorTourSteps,
             });
@@ -318,8 +386,8 @@ export default function ProfilePage() {
             options.push({
                 id: BUYER_TOUR_ID,
                 interest: "comprador",
-                label: "Tour de Comprador",
-                description: "Busca, filtros e carrinho",
+                label: t("profilePage.buyerTourLabel"),
+                description: t("profilePage.buyerTourDescription"),
                 stepsCount: buyerTourSteps.length,
                 steps: buyerTourSteps,
             });
@@ -329,8 +397,8 @@ export default function ProfilePage() {
             options.push({
                 id: INSTRUCTOR_TOUR_ID,
                 interest: "instrutor",
-                label: "Tour de Instrutor",
-                description: "Criação e gestão de cursos",
+                label: t("profilePage.instructorTourLabel"),
+                description: t("profilePage.instructorTourDescription"),
                 stepsCount: instructorTourSteps.length,
                 steps: instructorTourSteps,
             });
@@ -346,6 +414,33 @@ export default function ProfilePage() {
     const startManualTour = (option: ManualTourOption) => {
         setTutorialsOpen(false);
         setManualTour(option);
+    };
+
+    const saveLanguagePreference = async () => {
+        if (!user) return;
+        try {
+            const docRef = doc(db, "users", user.uid);
+            await updateDoc(docRef, {
+                languagePreference: selectedLocale,
+                updatedAt: serverTimestamp(),
+            });
+
+            setLocale(selectedLocale);
+            useAuthStore.setState((state) => ({
+                profile: state.profile
+                    ? {
+                          ...state.profile,
+                          languagePreference: selectedLocale,
+                      }
+                    : null,
+            }));
+
+            setLanguageOpen(false);
+            toaster.success({ title: t("profile.languageSaved") });
+        } catch (err) {
+            log.error("Failed to save language preference:", err);
+            toaster.error({ title: t("profile.languageSaveError") });
+        }
     };
 
     return (
@@ -372,7 +467,7 @@ export default function ProfilePage() {
             >
                 <Flex align="center" justify="space-between" mb="20px">
                     <Text as="h1" fontSize="xl" fontWeight="800">
-                        Meu Perfil
+                        {t("profilePage.title")}
                     </Text>
                     {!isEditing ? (
                         <Box
@@ -396,7 +491,7 @@ export default function ProfilePage() {
                                 bg="rgba(255,255,255,0.15)"
                                 cursor="pointer"
                                 _hover={{ bg: "rgba(255,255,255,0.25)" }}
-                                aria-label="Cancelar edicao"
+                                aria-label={t("profilePage.cancel")}
                                 onClick={handleCancelEdit}
                             >
                                 <Icon as={LuX} boxSize="20px" aria-hidden="true" />
@@ -408,7 +503,7 @@ export default function ProfilePage() {
                                 bg="rgba(255,255,255,0.3)"
                                 cursor="pointer"
                                 _hover={{ bg: "rgba(255,255,255,0.4)" }}
-                                aria-label="Salvar perfil"
+                                aria-label={t("profilePage.save")}
                                 onClick={handleSaveProfile}
                             >
                                 {saving ? (
@@ -422,31 +517,68 @@ export default function ProfilePage() {
                 </Flex>
 
                 <Flex align="center" gap="16px">
-                    <Flex
-                        w="64px"
-                        h="64px"
-                        borderRadius="20px"
-                        bg="rgba(255,255,255,0.2)"
-                        align="center"
-                        justify="center"
-                        border="2px solid rgba(255,255,255,0.3)"
-                        overflow="hidden"
-                    >
-                        {photoURL ? (
-                            <Image
-                                src={photoURL}
-                                alt={`Foto de ${displayName}`}
-                                style={{
-                                    width: "100%",
-                                    height: "100%",
-                                    borderRadius: "18px",
-                                    objectFit: "cover",
-                                }}
-                            />
-                        ) : (
-                            <Icon as={LuUser} boxSize="32px" opacity={0.8} aria-hidden="true" />
-                        )}
-                    </Flex>
+                    <Box position="relative">
+                        <Flex
+                            w="64px"
+                            h="64px"
+                            borderRadius="20px"
+                            bg="rgba(255,255,255,0.2)"
+                            align="center"
+                            justify="center"
+                            border="2px solid rgba(255,255,255,0.3)"
+                            overflow="hidden"
+                        >
+                            {photoURL ? (
+                                <Image
+                                    src={photoURL}
+                                    alt={`Foto de ${displayName}`}
+                                    style={{
+                                        width: "100%",
+                                        height: "100%",
+                                        borderRadius: "18px",
+                                        objectFit: "cover",
+                                    }}
+                                />
+                            ) : (
+                                <Icon as={LuUser} boxSize="32px" opacity={0.8} aria-hidden="true" />
+                            )}
+                        </Flex>
+
+                        <label htmlFor="profile-photo-input">
+                            <Flex
+                                as="span"
+                                position="absolute"
+                                right="-4px"
+                                bottom="-4px"
+                                w="26px"
+                                h="26px"
+                                borderRadius="full"
+                                bg="white"
+                                color="#2563EB"
+                                align="center"
+                                justify="center"
+                                border="1px solid rgba(0,0,0,0.1)"
+                                cursor={uploadingPhoto ? "not-allowed" : "pointer"}
+                                opacity={uploadingPhoto ? 0.7 : 1}
+                                pointerEvents={uploadingPhoto ? "none" : "auto"}
+                            >
+                                {uploadingPhoto ? (
+                                    <Spinner size="xs" color="#2563EB" />
+                                ) : (
+                                    <Icon as={LuPencil} boxSize="14px" />
+                                )}
+                            </Flex>
+                        </label>
+
+                        <Input
+                            id="profile-photo-input"
+                            type="file"
+                            accept="image/*"
+                            display="none"
+                            onChange={handleProfilePhotoChange}
+                            disabled={uploadingPhoto}
+                        />
+                    </Box>
 
                     <Box>
                         <Text fontWeight="700" fontSize="lg">
@@ -488,19 +620,19 @@ export default function ProfilePage() {
                         p="20px"
                     >
                         <Text fontWeight="700" fontSize="md" mb={4}>
-                            Editar Perfil
+                            {t("profilePage.editTitle")}
                         </Text>
 
                         <Flex direction="column" gap={4}>
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Nome
+                                    {t("profilePage.nameLabel")}
                                 </Text>
                                 <Input
                                     value={editName}
                                     style={{ padding: "12px" }}
                                     onChange={(e) => setEditName(e.target.value)}
-                                    placeholder="Seu nome completo"
+                                    placeholder={t("profilePage.namePlaceholder")}
                                     size="sm"
                                     borderRadius="lg"
                                 />
@@ -508,13 +640,13 @@ export default function ProfilePage() {
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Telefone
+                                    {t("profilePage.phoneLabel")}
                                 </Text>
                                 <Input
                                     value={editPhone}
                                     style={{ padding: "12px" }}
                                     onChange={(e) => setEditPhone(e.target.value)}
-                                    placeholder="(00) 00000-0000"
+                                    placeholder={t("profilePage.phonePlaceholder")}
                                     size="sm"
                                     borderRadius="lg"
                                 />
@@ -522,7 +654,7 @@ export default function ProfilePage() {
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Região
+                                    {t("profilePage.regionLabel")}
                                 </Text>
                                 <NativeSelectRoot size="sm">
                                 <NativeSelectField
@@ -532,7 +664,7 @@ export default function ProfilePage() {
                                         setEditNucleo("");
                                     }}
                                 >
-                                    {REGIONS.map((r) => (
+                                    {USER_REGION_OPTIONS.map((r) => (
                                         <option key={r} value={r}>
                                             {r}
                                         </option>
@@ -543,15 +675,15 @@ export default function ProfilePage() {
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Núcleo Local
+                                    {t("profilePage.nucleoLabel")}
                                 </Text>
                                 <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     value={editNucleo}
                                     onChange={(e) => setEditNucleo(e.currentTarget.value)}
                                 >
-                                    <option value="">Selecione seu núcleo</option>
-                                    {getNucleosByRegion(editRegion).map((n) => (
+                                    <option value="">{t("profilePage.selectNucleo")}</option>
+                                    {getUserSelectableNucleosByRegion(editRegion).map((n) => (
                                         <option key={n} value={n}>
                                             {n}
                                         </option>
@@ -562,7 +694,7 @@ export default function ProfilePage() {
 
                             <Box>
                                 <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    Como deseja participar?
+                                    {t("profilePage.participationLabel")}
                                 </Text>
                                 <Flex gap="8px" flexWrap="wrap" mt={2}>
                                     {INTEREST_OPTIONS.map((opt) => (
@@ -596,7 +728,7 @@ export default function ProfilePage() {
                                     size="sm"
                                     onClick={handleCancelEdit}
                                 >
-                                    Cancelar
+                                    {t("profilePage.cancel")}
                                 </Button>
                                 <Button
                                     flex="1"
@@ -606,9 +738,9 @@ export default function ProfilePage() {
                                     size="sm"
                                     onClick={handleSaveProfile}
                                     loading={saving}
-                                    loadingText="Salvando..."
+                                    loadingText={t("profilePage.saving")}
                                 >
-                                    Salvar
+                                    {t("profilePage.save")}
                                 </Button>
                             </Flex>
                         </Flex>
@@ -626,19 +758,19 @@ export default function ProfilePage() {
                     boxShadow="card"
                     p="16px"
                     role="region"
-                    aria-label="Estatisticas do perfil"
+                    aria-label={t("profilePage.statsLabel")}
                 >
                     <Flex justify="space-around">
                         <Flex direction="column" align="center" gap="4px">
                             <Icon as={LuStore} boxSize="24px" color="brand.primary" aria-hidden="true" />
                             <Text fontWeight="800" fontSize="lg" color="fg.default">-</Text>
-                            <Text fontSize="xs" color="fg.muted">Compras</Text>
+                            <Text fontSize="xs" color="fg.muted">{t("profilePage.purchases")}</Text>
                         </Flex>
                         <Box w="1px" bg="border.default" aria-hidden="true" />
                         <Flex direction="column" align="center" gap="4px">
                             <Icon as={LuBookOpen} boxSize="24px" color="brand.secondary" aria-hidden="true" />
                             <Text fontWeight="800" fontSize="lg" color="fg.default">{enrollmentCount}</Text>
-                            <Text fontSize="xs" color="fg.muted">Cursos</Text>
+                            <Text fontSize="xs" color="fg.muted">{t("profilePage.courses")}</Text>
                         </Flex>
                         {mounted && profile && (profile.role === "vendedor" || profile.role === "administrador" || profile.interests?.includes("vendedor")) && (
                             <>
@@ -646,7 +778,7 @@ export default function ProfilePage() {
                                 <Flex direction="column" align="center" gap="4px">
                                     <Icon as={LuShoppingBag} boxSize="24px" color="#10B981" aria-hidden="true" />
                                     <Text fontWeight="800" fontSize="lg" color="fg.default">{profile.storesCount || 0}</Text>
-                                    <Text fontSize="xs" color="fg.muted">Lojas</Text>
+                                    <Text fontSize="xs" color="fg.muted">{t("profilePage.stores")}</Text>
                                 </Flex>
                             </>
                         )}
@@ -658,14 +790,14 @@ export default function ProfilePage() {
             <Box px={{ base: "16px", md: "40px" }} mt="20px" pb="32px">
                 <MotionBox {...fadeInUp} transition={{ delay: 0.2 }}>
                     <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
-                        Conta
+                        {t("profilePage.sectionAccount")}
                     </Text>
                     <Flex direction="column" gap="6px" role="list">
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuUser}
-                                label="Dados pessoais"
-                                desc="Editar nome, email e foto"
+                                label={t("profilePage.personalData")}
+                                desc={t("profilePage.personalDataDesc")}
                                 color="#3B82F6"
                                 onClick={handleStartEdit}
                             />
@@ -673,7 +805,7 @@ export default function ProfilePage() {
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuMapPin}
-                                label="Região e Núcleo"
+                                label={t("profilePage.regionAndNucleo")}
                                 desc={regionDesc}
                                 color="#14B8A6"
                                 onClick={handleStartEdit}
@@ -682,8 +814,8 @@ export default function ProfilePage() {
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuShoppingCart}
-                                label="Meu Carrinho"
-                                desc="Ver itens e enviar pedidos"
+                                label={t("profilePage.myCart")}
+                                desc={t("profilePage.myCartDesc")}
                                 color="#F59E0B"
                                 href="/cart"
                             />
@@ -691,18 +823,27 @@ export default function ProfilePage() {
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuBell}
-                                label="Notificações"
-                                desc="Preferências de e-mail e push"
+                                label={t("profilePage.notifications")}
+                                desc={t("profilePage.notificationsDesc")}
                                 color="#8B5CF6"
                                 href="/profile/notifications"
+                            />
+                        </Box>
+                        <Box role="listitem">
+                            <MenuItem
+                                icon={LuLanguages}
+                                label={t("profile.languageLabel")}
+                                desc={t("profile.languageDesc")}
+                                color="#0EA5E9"
+                                onClick={() => setLanguageOpen(true)}
                             />
                         </Box>
                         {tutorialOptions.length > 0 && (
                             <Box role="listitem">
                                 <MenuItem
                                     icon={LuSparkles}
-                                    label="Tutoriais"
-                                    desc="Rever tours por perfil"
+                                    label={t("profilePage.tutorials")}
+                                    desc={t("profilePage.tutorialsDesc")}
                                     color="#6366F1"
                                     onClick={openTutorials}
                                 />
@@ -714,15 +855,15 @@ export default function ProfilePage() {
                 {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor") || profile?.role === "instrutor" || profile?.interests?.includes("instrutor")) && (
                     <MotionBox {...fadeInUp} transition={{ delay: 0.25 }} mt="20px">
                         <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
-                            Meus Espaços
+                            {t("profilePage.sectionMySpaces")}
                         </Text>
                         <Flex direction="column" gap="6px" role="list">
                             {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor")) && (
                                 <Box role="listitem">
                                     <MenuItem
                                         icon={LuStore}
-                                        label="Minhas Lojas"
-                                        desc="Gerenciar suas lojas"
+                                        label={t("profilePage.myStores")}
+                                        desc={t("profilePage.myStoresDesc")}
                                         color="#10B981"
                                         href="/my-store"
                                     />
@@ -732,8 +873,8 @@ export default function ProfilePage() {
                                 <Box role="listitem">
                                     <MenuItem
                                         icon={LuBookOpen}
-                                        label="Meus Cursos"
-                                        desc="Gerenciar cursos como instrutor"
+                                        label={t("profilePage.myCourses")}
+                                        desc={t("profilePage.myCoursesDesc")}
                                         color="#8B5CF6"
                                         href="/my-courses"
                                     />
@@ -743,8 +884,8 @@ export default function ProfilePage() {
                                 <Box role="listitem">
                                     <MenuItem
                                         icon={LuShieldCheck}
-                                        label="Painel Admin"
-                                        desc="Gerenciar plataforma"
+                                        label={t("profilePage.adminPanel")}
+                                        desc={t("profilePage.adminPanelDesc")}
                                         color="#EF4444"
                                         href="/admin"
                                     />
@@ -766,7 +907,7 @@ export default function ProfilePage() {
                         >
                             <Icon as={LuHistory} boxSize="16px" color="fg.muted" />
                             <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" flex="1">
-                                Histórico de Transações
+                                {t("profilePage.transactionHistory")}
                             </Text>
                             <Icon 
                                 as={historyExpanded ? LuChevronRight : LuChevronRight} 
@@ -782,21 +923,21 @@ export default function ProfilePage() {
                             </Box>
                         )}
                         <Text fontSize="xs" color="fg.muted" mt="3" textAlign="center">
-                            Registrar compras e vendas ajuda a mostrar o impacto do Mercado Pró-Familia na comunidade empreendedora!
+                            {t("profilePage.historyImpactMessage")}
                         </Text>
                     </MotionBox>
                 )}
 
                 <MotionBox {...fadeInUp} transition={{ delay: 0.3 }} mt="20px">
                     <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
-                        Ações
+                        {t("profilePage.sectionActions")}
                     </Text>
                     <Flex direction="column" gap="6px" role="list">
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuLogOut}
-                                label="Sair"
-                                desc="Encerrar sessão"
+                                label={t("profilePage.signOut")}
+                                desc={t("profilePage.signOutDesc")}
                                 color="#EF4444"
                                 onClick={handleSignOut}
                             />
@@ -806,14 +947,14 @@ export default function ProfilePage() {
 
                 <MotionBox {...fadeInUp} transition={{ delay: 0.35 }} mt="20px">
                     <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
-                        Suporte
+                        {t("profilePage.sectionSupport")}
                     </Text>
                     <Flex direction="column" gap="6px" role="list">
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuLifeBuoy}
-                                label="Central de Tickets"
-                                desc="Falar com a administração"
+                                label={t("profilePage.ticketsCenter")}
+                                desc={t("profilePage.ticketsCenterDesc")}
                                 color="#0EA5E9"
                                 href="/tickets"
                             />
@@ -821,8 +962,8 @@ export default function ProfilePage() {
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuCircleHelp}
-                                label="Perguntas Frequentes"
-                                desc="Tire suas dúvidas"
+                                label={t("profilePage.faq")}
+                                desc={t("profilePage.faqDesc")}
                                 color="#8B5CF6"
                                 href="/faq"
                             />
@@ -830,8 +971,8 @@ export default function ProfilePage() {
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuFileText}
-                                label="Termos de Uso"
-                                desc="Regras da plataforma"
+                                label={t("profilePage.terms")}
+                                desc={t("profilePage.termsDesc")}
                                 color="#3B82F6"
                                 href="/termos"
                             />
@@ -839,8 +980,8 @@ export default function ProfilePage() {
                         <Box role="listitem">
                             <MenuItem
                                 icon={LuShieldCheck}
-                                label="Política de Privacidade"
-                                desc="Como usamos seus dados"
+                                label={t("profilePage.privacy")}
+                                desc={t("profilePage.privacyDesc")}
                                 color="#14B8A6"
                                 href="/privacidade"
                             />
@@ -852,22 +993,22 @@ export default function ProfilePage() {
             <DialogRoot open={tutorialsOpen} onOpenChange={(e) => setTutorialsOpen(e.open)} placement="center">
                 <DialogContent borderRadius="18px">
                     <DialogHeader px={5} pt={5} pb={2} pr={12}>
-                        <DialogTitle>Tutoriais</DialogTitle>
+                        <DialogTitle>{t("profilePage.tutorialsModalTitle")}</DialogTitle>
                     </DialogHeader>
                     <DialogCloseTrigger />
                     <DialogBody px={5} pb={5} pt={2}>
                         <Text fontSize="sm" color="fg.muted" mb="4">
-                            Escolha um tour para rever. Mostramos apenas tutoriais relevantes ao seu perfil.
+                            {t("profilePage.tutorialsModalDescription")}
                         </Text>
 
                         <Flex direction="column" gap="3">
                             {tutorialOptions.map((option) => {
                                 const state = getTourState(option.id);
                                 const statusText = !state
-                                    ? "Nao iniciado"
+                                    ? t("profilePage.statusNotStarted")
                                     : state.skipped
-                                        ? "Pulado"
-                                        : "Concluido";
+                                        ? t("profilePage.statusSkipped")
+                                        : t("profilePage.statusDone");
 
                                 return (
                                     <Box
@@ -883,7 +1024,7 @@ export default function ProfilePage() {
                                                     {option.label}
                                                 </Text>
                                                 <Text fontSize="xs" color="fg.muted">
-                                                    {option.description} · {option.stepsCount} passos · {statusText}
+                                                    {option.description} · {option.stepsCount} {t("profilePage.stepsLabel")} · {statusText}
                                                 </Text>
                                             </Box>
                                             <Button
@@ -894,12 +1035,60 @@ export default function ProfilePage() {
                                                 px={4}
                                                 borderRadius="full"
                                             >
-                                                Iniciar
+                                                {t("profilePage.start")}
                                             </Button>
                                         </Flex>
                                     </Box>
                                 );
                             })}
+                        </Flex>
+                    </DialogBody>
+                </DialogContent>
+            </DialogRoot>
+
+            <DialogRoot open={languageOpen} onOpenChange={(e) => setLanguageOpen(e.open)} placement="center">
+                <DialogContent borderRadius="18px">
+                    <DialogHeader px={5} pt={5} pb={2} pr={12}>
+                        <DialogTitle>{t("profile.languageDialogTitle")}</DialogTitle>
+                    </DialogHeader>
+                    <DialogCloseTrigger />
+                    <DialogBody px={5} pb={5} pt={2}>
+                        <Text fontSize="sm" color="fg.muted" mb="4">
+                            {t("profile.languageDialogDescription")}
+                        </Text>
+
+                        {profile?.outsideBrazil && (
+                            <Box bg="bg.panel" border="1px solid" borderColor="border.default" borderRadius="10px" p="3" mb="4">
+                                <Text fontSize="xs" color="fg.muted">{t("profile.languageOutsideBrazilHint")}</Text>
+                            </Box>
+                        )}
+
+                        <Flex direction="column" gap="3">
+                            <Button
+                                variant={selectedLocale === "pt-BR" ? "solid" : "outline"}
+                                colorPalette={selectedLocale === "pt-BR" ? "blue" : "gray"}
+                                justifyContent="flex-start"
+                                onClick={() => setSelectedLocale("pt-BR")}
+                            >
+                                {t("profile.languagePt")}
+                            </Button>
+                            <Button
+                                variant={selectedLocale === "en-US" ? "solid" : "outline"}
+                                colorPalette={selectedLocale === "en-US" ? "blue" : "gray"}
+                                justifyContent="flex-start"
+                                onClick={() => setSelectedLocale("en-US")}
+                            >
+                                {t("profile.languageEn")}
+                            </Button>
+                        </Flex>
+
+                        <Flex mt="5" gap="3" justify="flex-end">
+                            <Button variant="ghost" onClick={() => setLanguageOpen(false)}>
+                                {t("profile.languageCancel")}
+                            </Button>
+                            <Button colorPalette="blue" onClick={saveLanguagePreference}>
+                                {t("profile.languageSave")}
+                            </Button>
                         </Flex>
                     </DialogBody>
                 </DialogContent>

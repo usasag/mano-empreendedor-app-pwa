@@ -12,11 +12,12 @@ import {
     updateProfile,
     type User,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, query, where, getCountFromServer } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import type { UserProfile, UserRole, UDVRegion, UserInterest } from "@/types";
 import { createLogger } from "@/lib/logger";
 import { analyticsTracker } from "@/lib/analytics/tracker";
+import { CDU_ADMIN_EMAIL, CDU_ADMIN_UID } from "@/lib/constants";
 
 const log = createLogger("auth");
 
@@ -51,6 +52,7 @@ export interface SignUpData {
     city?: string;
     outsideBrazil?: boolean;
     outsideBrazilLocation?: string;
+    languagePreference?: "pt-BR" | "en-US";
     interests: UserInterest[];
 }
 
@@ -64,6 +66,7 @@ export interface CompleteProfileData {
     city?: string;
     outsideBrazil?: boolean;
     outsideBrazilLocation?: string;
+    languagePreference?: "pt-BR" | "en-US";
     interests: UserInterest[];
 }
 
@@ -82,15 +85,19 @@ async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
                 collection(db, "stores"),
                 where("ownerId", "==", uid)
             );
-            const storesSnap = await getDocs(storesQuery);
-            storesCount = storesSnap.size;
+            const countSnap = await getCountFromServer(storesQuery);
+            storesCount = countSnap.data().count;
         } catch (error) {
             console.warn("Failed to count stores:", error);
         }
 
-        return { 
+        const normalizedEmail = ((profileData?.email as string | undefined) || "").toLowerCase();
+        const isCduAdmin = uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
+
+        return {
             uid, 
             ...profileData,
+            ...(isCduAdmin ? { role: "administrador" as UserRole } : {}),
             storesCount,
         } as UserProfile;
     }
@@ -102,12 +109,14 @@ async function createUserProfile(
     data: Partial<UserProfile>
 ): Promise<UserProfile> {
     log.info("Creating user profile for:", uid);
+    const normalizedEmail = (data.email || "").toLowerCase();
+    const isCduAdmin = uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
     const profile: Omit<UserProfile, "uid"> = {
         email: data.email || "",
         displayName: data.displayName || "",
         photoURL: data.photoURL || "",
         phone: data.phone || "",
-        role: "membro" as UserRole,
+        role: isCduAdmin ? ("administrador" as UserRole) : ("membro" as UserRole),
         region: data.region || "1ª Região",
         nucleo_local: data.nucleo_local || "",
         state: data.state || "",
@@ -115,6 +124,7 @@ async function createUserProfile(
         city: data.city || "",
         outsideBrazil: data.outsideBrazil || false,
         outsideBrazilLocation: data.outsideBrazilLocation || "",
+        languagePreference: data.languagePreference || "pt-BR",
         interests: data.interests || [],
         badges: [],
         profileComplete: data.profileComplete ?? false,
@@ -147,7 +157,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             if (user) {
                 try {
                     const profile = await fetchUserProfile(user.uid);
-                    set({ user, profile, loading: false, initialized: true });
+                    const normalizedEmail = (user.email || "").toLowerCase();
+                    const isCduAdmin = user.uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
+                    const effectiveProfile = isCduAdmin && profile
+                        ? { ...profile, role: "administrador" as UserRole }
+                        : profile;
+
+                    if (isCduAdmin && profile?.role !== "administrador") {
+                        try {
+                            await updateDoc(doc(db, "users", user.uid), {
+                                role: "administrador",
+                                updatedAt: serverTimestamp(),
+                            });
+                        } catch (err) {
+                            log.warn("Could not persist CDU admin role in profile document:", err);
+                        }
+                    }
+
+                    set({ user, profile: effectiveProfile, loading: false, initialized: true });
                 } catch {
                     set({ user, profile: null, loading: false, initialized: true });
                 }
@@ -204,6 +231,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 city: data.city,
                 outsideBrazil: data.outsideBrazil,
                 outsideBrazilLocation: data.outsideBrazilLocation,
+                languagePreference: data.languagePreference,
                 interests: data.interests,
                 profileComplete: true,
                 authProvider: "email",
@@ -283,6 +311,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 interests: data.interests,
                 profileComplete: true,
                 updatedAt: serverTimestamp(),
+                ...(data.languagePreference ? { languagePreference: data.languagePreference } : {}),
             };
             await updateDoc(docRef, updates);
 

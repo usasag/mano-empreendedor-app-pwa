@@ -11,9 +11,71 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Legacy bootstrap admin UID (prod). Prefer role == 'administrador' on users/{uid}.
+    function isLegacyAdminUid() {
+      return request.auth.uid == '5zDo2RxiAXOItfHSwuAfB5KgBbD2';
+    }
+
     function isAdmin() {
       return isAuthenticated() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+        (
+          isLegacyAdminUid()
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
+        );
+    }
+
+    function courseDoc(courseId) {
+      return get(/databases/$(database)/documents/courses/$(courseId));
+    }
+
+    function courseLessonCount(courseId) {
+      return courseDoc(courseId).data.get('lessonCount', 0);
+    }
+
+    function enrollmentLessonCount(enrollment) {
+      return enrollment.data.get('lessonCount', courseLessonCount(enrollment.data.courseId));
+    }
+
+    function roundedLessonProgress(completedCount, lessonCount) {
+      return lessonCount > 0
+        ? (completedCount * 100 + lessonCount / 2) / lessonCount
+        : 0;
+    }
+
+    function isValidPaymentMethod(method) {
+      return method in ['pix', 'dinheiro', 'debito', 'credito', 'transferencia', 'outro', 'nao_informado'];
+    }
+
+    function isValidPurchaseStatus(status) {
+      return status in ['pending', 'completed', 'cancelled'];
+    }
+
+    function purchaseCreateKeys() {
+      return [
+        'buyerId', 'sellerId', 'sellerName', 'storeId', 'storeName',
+        'items', 'totalValue', 'status', 'paymentMethod',
+        'purchaseDate', 'expectedDeliveryDate', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    function isValidAuditAction(action) {
+      return action in [
+        'USER_REGISTERED', 'USER_LOGIN', 'USER_LOGOUT', 'USER_PROFILE_COMPLETED', 'USER_ROLE_CHANGED',
+        'STORE_CREATED', 'STORE_SUBMITTED', 'STORE_STATUS_UPDATED', 'STORE_APPROVED', 'STORE_REJECTED', 'STORE_REVISION_REQUESTED',
+        'PRODUCT_CREATED', 'PRODUCT_UPDATED', 'PRODUCT_DELETED', 'PRODUCT_VIEWED',
+        'PURCHASE_INTENT',
+        'COURSE_CREATED', 'COURSE_SUBMITTED', 'COURSE_STATUS_UPDATED', 'COURSE_APPROVED', 'COURSE_REJECTED', 'COURSE_REVISION_REQUESTED',
+        'COURSE_ENROLLED', 'LESSON_COMPLETED',
+        'MENTOR_REGISTERED', 'MENTORSHIP_REQUESTED', 'MENTORSHIP_ACCEPTED',
+        'EVENT_CREATED', 'EVENT_REGISTERED',
+        'RESOURCE_CREATED', 'RESOURCE_DOWNLOADED',
+        'SESSION_HEARTBEAT', 'SESSION_CLEANUP',
+        'MARKETING_ATTRIBUTION_CAPTURED', 'ERROR'
+      ];
+    }
+
+    function auditCreateKeys() {
+      return ['action', 'entityType', 'entityId', 'entityName', 'metadata', 'context', 'timestamp'];
     }
 
     function isInstructor() {
@@ -29,7 +91,7 @@ service cloud.firestore {
 
     // --- Users Collection ---
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isOwner(userId) || isAdmin();
 
       allow create: if isOwner(userId)
                     && request.resource.data.role == 'membro';
@@ -83,8 +145,21 @@ service cloud.firestore {
         allow read: if true;
         allow create: if isAuthenticated()
                       && (get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid || isAdmin());
-        allow update: if isAuthenticated()
-                      && (get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid || isAdmin());
+        allow update: if (
+                        // Owner/admin full update
+                        isAuthenticated()
+                        && (get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid || isAdmin())
+                      )
+                      || (
+                        // Public-safe view counter increment only
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount'])
+                        && (
+                          // Existing counter increments by +1
+                          (resource.data.viewCount is int && request.resource.data.viewCount == resource.data.viewCount + 1)
+                          // Legacy docs without counter initialize to 1
+                          || (!(resource.data.viewCount is int) && request.resource.data.viewCount == 1)
+                        )
+                      );
         allow delete: if isAuthenticated()
                       && (get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid || isAdmin());
       }
@@ -141,7 +216,17 @@ service cloud.firestore {
                     && (resource.data.userId == request.auth.uid || isAdmin());
 
         allow create: if isAuthenticated()
-                      && request.resource.data.userId == request.auth.uid;
+                      && request.resource.data.userId == request.auth.uid
+                      && request.resource.data.courseId == courseId
+                      && request.resource.data.progress == 0
+                      && request.resource.data.completed_lessons.size() == 0
+                      && request.resource.data.lessonCount >= 0
+                      && (
+                        (courseLessonCount(courseId) > 0
+                          && request.resource.data.lessonCount == courseLessonCount(courseId))
+                        || (courseLessonCount(courseId) == 0
+                          && request.resource.data.lessonCount > 0)
+                      );
 
         allow update: if isAuthenticated()
                       && resource.data.userId == request.auth.uid
@@ -151,15 +236,16 @@ service cloud.firestore {
                         ||
                         // Case 2: Marking a lesson as complete
                         (
-                          // Ensure we are only touching allowed fields
-                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed_lessons', 'progress', 'lastAccessedAt'])
-                          // Ensure progress is valid (non-decreasing, max 100)
+                          enrollmentLessonCount(resource) > 0
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed_lessons', 'progress', 'lastAccessedAt'])
                           && request.resource.data.progress >= resource.data.progress
                           && request.resource.data.progress <= 100
-                          // Ensure completed_lessons grew by exactly 1
                           && request.resource.data.completed_lessons.size() == resource.data.completed_lessons.size() + 1
-                          // Ensure old lessons are still there (no removals)
                           && request.resource.data.completed_lessons.hasAll(resource.data.completed_lessons)
+                          && request.resource.data.progress == roundedLessonProgress(
+                            request.resource.data.completed_lessons.size(),
+                            enrollmentLessonCount(resource)
+                          )
                         )
                       );
 
@@ -246,9 +332,12 @@ service cloud.firestore {
                     )
                   );
 
-      // Any authenticated user can write audit logs for tracked events
-      // (integrity validated in app layer + admin visibility)
-      allow create, update: if isAuthenticated();
+      allow create: if isAuthenticated()
+                    && request.resource.data.keys().hasOnly(auditCreateKeys())
+                    && isValidAuditAction(request.resource.data.action)
+                    && request.resource.data.context.userId == request.auth.uid;
+
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
@@ -337,7 +426,19 @@ service cloud.firestore {
       allow create: if isAuthenticated()
                     && request.resource.data.senderId == request.auth.uid;
       allow update: if isAuthenticated()
-                    && resource.data.senderId == request.auth.uid;
+                    && (
+                      resource.data.senderId == request.auth.uid
+                      || (
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
+                        && request.auth.uid in request.resource.data.readBy
+                        && request.resource.data.readBy.hasAll(
+                          resource.data.keys().hasAny(['readBy']) ? resource.data.readBy : []
+                        )
+                        && request.resource.data.readBy.size() == (
+                          resource.data.keys().hasAny(['readBy']) ? resource.data.readBy.size() : 0
+                        ) + 1
+                      )
+                    );
       allow delete: if isAdmin();
     }
 
@@ -398,12 +499,40 @@ service cloud.firestore {
                   && (resource.data.buyerId == request.auth.uid 
                       || resource.data.sellerId == request.auth.uid 
                       || isAdmin());
+
       allow create: if isAuthenticated()
-                    && request.resource.data.buyerId == request.auth.uid;
+                    && request.resource.data.keys().hasOnly(purchaseCreateKeys())
+                    && request.resource.data.buyerId == request.auth.uid
+                    && request.resource.data.buyerId != request.resource.data.sellerId
+                    && request.resource.data.status == 'completed'
+                    && isValidPurchaseStatus(request.resource.data.status)
+                    && isValidPaymentMethod(request.resource.data.paymentMethod)
+                    && request.resource.data.totalValue >= 0
+                    && request.resource.data.items is list
+                    && request.resource.data.items.size() > 0
+                    && (
+                      request.resource.data.storeId == null
+                      || get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.ownerId == request.resource.data.sellerId
+                    );
+
       allow update: if isAuthenticated()
-                    && (resource.data.buyerId == request.auth.uid 
-                        || resource.data.sellerId == request.auth.uid 
-                        || isAdmin());
+                    && (
+                      isAdmin()
+                      || (
+                        resource.data.sellerId == request.auth.uid
+                        && request.resource.data.buyerId == resource.data.buyerId
+                        && request.resource.data.sellerId == resource.data.sellerId
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'actualDeliveryDate', 'updatedAt'])
+                        && isValidPurchaseStatus(request.resource.data.status)
+                      )
+                      || (
+                        resource.data.buyerId == request.auth.uid
+                        && request.resource.data.buyerId == resource.data.buyerId
+                        && request.resource.data.sellerId == resource.data.sellerId
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notes', 'updatedAt'])
+                      )
+                    );
+
       allow delete: if isAdmin();
     }
 

@@ -10,6 +10,7 @@ import { GlobalOnboardingTour } from "@/components/onboarding/GlobalOnboardingTo
 import { PurchaseTracker } from "@/features/purchases/components/PurchaseTracker";
 import { Toaster } from "@/components/ui/toaster";
 import { AnalyticsBootstrap } from "@/components/analytics/AnalyticsBootstrap";
+import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(
@@ -27,15 +28,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <ChakraProvider>
             <QueryClientProvider client={queryClient}>
-                <AuthInitializer>
-                    <AnalyticsBootstrap />
-                    <NotificationInitializer />
-                    <GlobalOnboardingTour />
-                    <PurchaseTracker />
-                    {children}
-                    <Toaster />
-                    <InstallPrompt />
-                </AuthInitializer>
+                <LanguageProvider>
+                    <AuthInitializer>
+                        <AnalyticsBootstrap />
+                        <NotificationInitializer />
+                        <GlobalOnboardingTour />
+                        <PurchaseTracker />
+                        {children}
+                        <Toaster />
+                        <InstallPrompt />
+                    </AuthInitializer>
+                </LanguageProvider>
             </QueryClientProvider>
         </ChakraProvider>
     );

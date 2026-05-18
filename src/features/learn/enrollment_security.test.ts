@@ -11,7 +11,9 @@ import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 const PROJECT_ID = 'mano-empreendedor-app-pwa';
 let testEnv: RulesTestEnvironment;
 
-describe.skip('Firestore Rules Security', () => {
+// Requires Firestore emulator on 127.0.0.1:8080 (`firebase emulators:start --only firestore`).
+// Run with: FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm test -- src/features/learn/enrollment_security.test.ts
+describe.skip('Firestore Rules Security (emulator)', () => {
   beforeAll(async () => {
     testEnv = await initializeTestEnvironment({
       projectId: PROJECT_ID,

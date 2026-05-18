@@ -25,6 +25,7 @@ import { Store } from "@/types/store";
 import { Course } from "@/types/course";
 import { createLogger } from "@/lib/logger";
 import { LandingPage } from "@/components/LandingPage";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const log = createLogger("home");
 
@@ -38,43 +39,43 @@ const fadeInUp = {
 
 const quickActions = [
   {
-    label: "Mercado Pró-Familia",
-    desc: "Explore lojas e produtos da sua região",
+    labelKey: "home.quickMarketplaceTitle",
+    descKey: "home.quickMarketplaceDesc",
     icon: LuStore,
     href: "/marketplace",
     gradient: "linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)",
   },
   {
-    label: "Aprender",
-    desc: "Cursos e capacitação para empreendedores",
+    labelKey: "home.quickLearnTitle",
+    descKey: "home.quickLearnDesc",
     icon: LuBookOpen,
     href: "/learn",
     gradient: "linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)",
   },
   {
-    label: "Desapego",
-    desc: "Bazar solidário entre sócios da comunidade",
+    labelKey: "home.quickBazaarTitle",
+    descKey: "home.quickBazaarDesc",
     icon: LuHeart,
     href: "/desapega",
     gradient: "linear-gradient(135deg, #EC4899 0%, #DB2777 100%)",
   },
   {
-    label: "Mentoria",
-    desc: "Conecte-se com mentores experientes",
+    labelKey: "home.quickMentorshipTitle",
+    descKey: "home.quickMentorshipDesc",
     icon: LuHandshake,
     href: "/mentorship",
     gradient: "linear-gradient(135deg, #F97316 0%, #EA580C 100%)",
   },
   {
-    label: "Eventos",
-    desc: "Participe de encontros e workshops",
+    labelKey: "home.quickEventsTitle",
+    descKey: "home.quickEventsDesc",
     icon: LuCalendar,
     href: "/events",
     gradient: "linear-gradient(135deg, #F59E0B 0%, #D97706 100%)",
   },
   {
-    label: "Recursos",
-    desc: "Baixe materiais para seu negócio",
+    labelKey: "home.quickResourcesTitle",
+    descKey: "home.quickResourcesDesc",
     icon: LuFileText,
     href: "/resources",
     gradient: "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
@@ -83,6 +84,7 @@ const quickActions = [
 
 export default function HomePage() {
   const { user, profile, initialized } = useAuthStore();
+  const { t } = useLanguage();
   const [stores, setStores] = useState<Store[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
 
@@ -98,7 +100,7 @@ export default function HomePage() {
             profile?.region ? { region: profile.region } : undefined,
             6
           ),
-          listCourses(),
+          listCourses(8),
         ]);
         setStores(storesData);
         setCourses(coursesData.slice(0, 4));
@@ -131,14 +133,14 @@ export default function HomePage() {
   }
 
   const stats = [
-    { label: "Lojas", value: String(globalStats.stores || "..."), icon: LuStore },
-    { label: "Cursos", value: String(globalStats.courses || "..."), icon: LuBookOpen },
-    { label: "Produtos", value: String(globalStats.products || "..."), icon: LuShoppingCart },
-    { label: "Comunidade", value: "UDV", icon: LuUsers },
+    { label: t("home.statsStores"), value: String(globalStats.stores || "..."), icon: LuStore },
+    { label: t("home.statsCourses"), value: String(globalStats.courses || "..."), icon: LuBookOpen },
+    { label: t("home.statsProducts"), value: String(globalStats.products || "..."), icon: LuShoppingCart },
+    { label: t("home.statsCommunity"), value: "UDV", icon: LuUsers },
   ];
 
   return (
-    <Box as="main" minH="100dvh" bg="bg.canvas" pb="80px" aria-label="Página inicial">
+    <Box as="main" minH="100dvh" bg="bg.canvas" pb="80px" aria-label={t("home.pageLabel")}>
       {/* Hero Section */}
       <MotionBox
         initial={{ opacity: 0 }}
@@ -180,7 +182,9 @@ export default function HomePage() {
             opacity={0.85}
             mb="8px"
           >
-            {user ? `Olá, ${profile?.displayName || user.displayName || "Empreendedor"}!` : "Bem-vindo à"}
+            {user
+              ? t("home.greeting", { name: profile?.displayName || user.displayName || "Empreendedor" })
+              : t("home.welcome")}
           </Text>
           <Text
             as="h1"
@@ -189,7 +193,7 @@ export default function HomePage() {
             lineHeight="1.1"
             mb="12px"
           >
-            Mercado Pró-Familia
+            {t("common.appName")}
           </Text>
           <Text
             fontSize={{ base: "md", md: "lg" }}
@@ -199,8 +203,8 @@ export default function HomePage() {
             lineHeight="1.5"
           >
             {profile?.region
-              ? `Conectando empreendedores da ${profile.region}.`
-              : "Conectando empreendedores e educadores da nossa comunidade em todo o Brasil."}
+              ? t("home.heroRegion", { region: profile.region })
+              : t("home.heroDefault")}
           </Text>
         </MotionBox>
       </MotionBox>
@@ -236,10 +240,10 @@ export default function HomePage() {
                 </Flex>
                 <Box flex="1">
                   <Text fontWeight="700" fontSize="md" color="fg.default">
-                    {action.label}
+                    {t(action.labelKey)}
                   </Text>
                   <Text fontSize="sm" color="fg.muted" lineHeight="1.3">
-                    {action.desc}
+                    {t(action.descKey)}
                   </Text>
                 </Box>
                 <Icon
@@ -261,7 +265,7 @@ export default function HomePage() {
           <Flex align="center" gap="8px" mb="16px">
             <Icon as={LuTrendingUp} boxSize="20px" color="brand.primary" aria-hidden="true" />
             <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default">
-              Nossa Comunidade
+              {t("home.communityTitle")}
             </Text>
           </Flex>
 
@@ -304,12 +308,12 @@ export default function HomePage() {
               <Flex align="center" gap="8px">
                 <Icon as={LuStore} boxSize="20px" color="brand.primary" aria-hidden="true" />
                 <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default">
-                  {profile?.region ? `Lojas - ${profile.region}` : "Lojas em Destaque"}
+                  {profile?.region ? t("home.storesByRegion", { region: profile.region }) : t("home.featuredStores")}
                 </Text>
               </Flex>
               <Link href="/marketplace">
                 <Text fontSize="sm" color="brand.primary" fontWeight="600" cursor="pointer">
-                  Ver todas
+                  {t("home.seeAll")}
                 </Text>
               </Link>
             </Flex>
@@ -366,12 +370,12 @@ export default function HomePage() {
               <Flex align="center" gap="8px">
                 <Icon as={LuGraduationCap} boxSize="20px" color="brand.secondary" aria-hidden="true" />
                 <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default">
-                  Cursos Disponíveis
+                  {t("home.featuredCourses")}
                 </Text>
               </Flex>
               <Link href="/learn">
                 <Text fontSize="sm" color="brand.primary" fontWeight="600" cursor="pointer">
-                  Ver todos
+                  {t("home.seeAllPlural")}
                 </Text>
               </Link>
             </Flex>
@@ -412,10 +416,10 @@ export default function HomePage() {
                             {course.level}
                           </Badge>
                           <Text fontSize="xs" color="fg.muted">
-                            {course.modules?.reduce((acc, m) => acc + m.lessons.length, 0) || 0} aulas
+                            {course.modules?.reduce((acc, m) => acc + m.lessons.length, 0) || 0} {t("home.lessons")}
                           </Text>
                           <Text fontSize="xs" color="fg.muted">
-                            · {course.enrollmentCount || 0} alunos
+                            · {course.enrollmentCount || 0} {t("home.students")}
                           </Text>
                         </Flex>
                       </Box>
@@ -446,10 +450,10 @@ export default function HomePage() {
           boxShadow="card"
         >
           <Text as="h2" fontWeight="700" fontSize="lg" color="fg.default" mb="8px">
-            Explore por Região
+            {t("home.exploreByRegion")}
           </Text>
           <Text fontSize="sm" color="fg.muted" lineHeight="1.5" mb="16px">
-            Encontre lojas e produtos de empreendedores da sua região.
+            {t("home.exploreByRegionDesc")}
           </Text>
           <Flex
             gap="8px"

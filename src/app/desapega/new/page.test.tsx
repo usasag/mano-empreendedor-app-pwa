@@ -43,6 +43,18 @@ vi.mock("@/components/ui/color-mode", () => ({
   }),
 }));
 
+vi.mock("@/components/ui/native-select", () => ({
+  NativeSelectRoot: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  NativeSelectField: (props: React.SelectHTMLAttributes<HTMLSelectElement> & { items?: string[]; placeholder?: string }) => (
+    <select {...props}>
+      <option value="">{props.placeholder ?? ""}</option>
+      {props.items?.map((item) => (
+        <option key={item} value={item}>{item}</option>
+      ))}
+    </select>
+  ),
+}));
+
 // Mock Chakra UI
 vi.mock("@chakra-ui/react", async () => {
     return {

@@ -16,6 +16,7 @@ import {
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { createDesapegaItem } from "@/features/desapega/services";
+import imageCompression from "browser-image-compression";
 import { DESAPEGA_CATEGORIES } from "@/types";
 import { toaster } from "@/components/ui/toaster";
 import { validateProhibitedContent } from "@/lib/constants";
@@ -186,6 +187,16 @@ export default function NewDesapegaItemPage() {
                 ? parseFloat(originalPrice.replace(/[R$\s.,]/g, "").replace(",", ".")) / 100
                 : undefined;
 
+            // Compress images before upload
+            const compressionOptions = {
+                maxSizeMB: 1,
+                maxWidthOrHeight: 1280,
+                useWebWorker: true,
+            };
+            const compressedImages = await Promise.all(
+                images.map((img) => imageCompression(img, compressionOptions))
+            );
+
             await createDesapegaItem(
                 {
                     title,
@@ -206,7 +217,7 @@ export default function NewDesapegaItemPage() {
                     stateName: selectedStateName || profile.stateName || profile.state || "",
                     city: selectedCity || profile.city || "",
                 },
-                images
+                compressedImages
             );
 
             toaster.success({ title: "Anúncio criado com sucesso!" });

@@ -24,6 +24,8 @@ import { createLogger } from "@/lib/logger";
 import { useAuthStore } from "@/features/auth/store";
 import { usePurchasesStore } from "@/features/purchases/store";
 import { ReviewsSection } from "@/features/reviews/components";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { formatCurrencyBRL } from "@/lib/i18n/format";
 
 const log = createLogger("product-detail");
 
@@ -39,6 +41,7 @@ export default function ProductDetailsPage() {
     const { addItem } = useCartStore();
     const { user, profile } = useAuthStore();
     const isOwnStore = Boolean(user?.uid && store && store.ownerId === user.uid);
+    const { locale, t } = useLanguage();
 
     useEffect(() => {
         const loadData = async () => {
@@ -111,7 +114,7 @@ export default function ProductDetailsPage() {
         const message = encodeURIComponent(
             `Olá! Tenho interesse no produto: *${product.title}*\n` +
             `Preço: R$ ${product.price.toFixed(2).replace(".", ",")}\n\n` +
-            `Vi no Mercado Pró-Familia.`
+            t("product.seenInMarketplace")
         );
         window.open(`https://wa.me/${cleanPhone}?text=${message}`, "_blank");
     };
@@ -211,10 +214,7 @@ export default function ProductDetailsPage() {
 
                     <Flex align="center" justify="space-between" mb={4}>
                         <Text fontSize="3xl" fontWeight="800" color="brand.primary">
-                            {new Intl.NumberFormat("pt-BR", {
-                                style: "currency",
-                                currency: "BRL",
-                            }).format(product.price)}
+                            {formatCurrencyBRL(product.price, locale)}
                         </Text>
                         <Badge colorPalette="green" fontSize="sm" px={3} py={1} borderRadius="full">
                             Disponível

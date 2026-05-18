@@ -45,7 +45,7 @@ import type { IconType } from "react-icons/lib";
 const log = createLogger("my-store");
 
 const STATUS_MAP: Record<StoreStatus, { label: string; colorPalette: string; icon: IconType }> = {
-    pending_registration: { label: "Aguardando Aprovacao", colorPalette: "blue", icon: LuClock },
+    pending_registration: { label: "Aguardando Aprovação", colorPalette: "blue", icon: LuClock },
     draft: { label: "Rascunho", colorPalette: "gray", icon: LuPencil },
     pending_review: { label: "Em Revisão", colorPalette: "yellow", icon: LuClock },
     approved: { label: "Aprovada", colorPalette: "green", icon: LuCircleCheck },

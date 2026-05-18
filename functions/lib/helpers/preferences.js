@@ -34,16 +34,32 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getUserPreferences = getUserPreferences;
+exports.getPreferencesFromUserDoc = getPreferencesFromUserDoc;
 exports.shouldSendPush = shouldSendPush;
+exports.shouldSendPushFromPreferences = shouldSendPushFromPreferences;
 exports.shouldSendEmail = shouldSendEmail;
+exports.shouldSendEmailFromPreferences = shouldSendEmailFromPreferences;
 exports.getUserEmail = getUserEmail;
+exports.getUserEmailFromUserDoc = getUserEmailFromUserDoc;
+exports.getUserLocale = getUserLocale;
+exports.getUserLocaleFromUserDoc = getUserLocaleFromUserDoc;
 exports.getUserDisplayName = getUserDisplayName;
 exports.getAdminUserIds = getAdminUserIds;
 const admin = __importStar(require("firebase-admin"));
 const types_1 = require("./types");
 const db = admin.firestore();
+async function getUserDoc(userId) {
+    return db.collection("users").doc(userId).get();
+}
 async function getUserPreferences(userId) {
-    const userDoc = await db.collection("users").doc(userId).get();
+    const userDoc = await getUserDoc(userId);
+    if (!userDoc.exists) {
+        return (0, types_1.createDefaultPreferences)();
+    }
+    const data = userDoc.data();
+    return data?.notificationPreferences || (0, types_1.createDefaultPreferences)();
+}
+function getPreferencesFromUserDoc(userDoc) {
     if (!userDoc.exists) {
         return (0, types_1.createDefaultPreferences)();
     }
@@ -54,15 +70,37 @@ async function shouldSendPush(userId, type) {
     const prefs = await getUserPreferences(userId);
     return prefs.push[type] !== false;
 }
+function shouldSendPushFromPreferences(prefs, type) {
+    return prefs.push[type] !== false;
+}
 async function shouldSendEmail(userId, type) {
     const prefs = await getUserPreferences(userId);
     return prefs.email[type] !== false;
 }
+function shouldSendEmailFromPreferences(prefs, type) {
+    return prefs.email[type] !== false;
+}
 async function getUserEmail(userId) {
-    const userDoc = await db.collection("users").doc(userId).get();
+    const userDoc = await getUserDoc(userId);
     if (!userDoc.exists)
         return null;
     return userDoc.data()?.email || null;
+}
+function getUserEmailFromUserDoc(userDoc) {
+    if (!userDoc.exists)
+        return null;
+    return userDoc.data()?.email || null;
+}
+async function getUserLocale(userId) {
+    const userDoc = await getUserDoc(userId);
+    if (!userDoc.exists)
+        return "pt-BR";
+    return userDoc.data()?.languagePreference === "en-US" ? "en-US" : "pt-BR";
+}
+function getUserLocaleFromUserDoc(userDoc) {
+    if (!userDoc.exists)
+        return "pt-BR";
+    return userDoc.data()?.languagePreference === "en-US" ? "en-US" : "pt-BR";
 }
 async function getUserDisplayName(userId) {
     const userDoc = await db.collection("users").doc(userId).get();

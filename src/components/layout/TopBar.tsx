@@ -9,9 +9,13 @@ import { LuShoppingCart } from "react-icons/lu";
 import { useSyncExternalStore } from "react";
 import { useCartCount } from "@/features/cart/store";
 import { MobileMenu } from "./MobileMenu";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+
+import { LanguageToggle } from "./LanguageToggle";
 
 export function TopBar() {
     const pathname = usePathname();
+    const { t } = useLanguage();
     const itemCount = useCartCount();
     const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
     const cartCount = hydrated ? itemCount : 0;
@@ -69,7 +73,7 @@ export function TopBar() {
                                 _dark={{ display: "block" }}
                             />
                             <Text fontSize="md" fontWeight="700" color="brand.primary">
-                                Mercado Pró-Familia
+                                {t("common.appName")}
                             </Text>
                         </Flex>
                     </Link>
@@ -105,7 +109,8 @@ export function TopBar() {
                             )}
                         </Box>
                     </Link>
-                    <ColorModeButton />
+                    <LanguageToggle />
+                    <ColorModeButton size="md" />
                 </Flex>
             </Flex>
         </Box>
