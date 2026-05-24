@@ -81,11 +81,11 @@ export default function ProductDetailsPage() {
     const handleAddToCart = () => {
         if (!product) return;
         if (isOwnStore) {
-            toaster.error({ title: "Você não pode comprar da sua própria loja." });
+            toaster.error({ title: t("marketplace.ownStoreAddToCartError") });
             return;
         }
         addItem(product);
-        toaster.success({ title: "Produto adicionado ao carrinho!" });
+        toaster.success({ title: t("marketplace.addedToCartSuccess") });
     };
 
     const { setPendingProduct, resetPrompt } = usePurchasesStore();
@@ -93,7 +93,7 @@ export default function ProductDetailsPage() {
     const handleWhatsApp = () => {
         if (!product) return;
         if (isOwnStore) {
-            toaster.error({ title: "Você não pode comprar da sua própria loja." });
+            toaster.error({ title: t("marketplace.ownStoreAddToCartError") });
             return;
         }
         
@@ -114,7 +114,7 @@ export default function ProductDetailsPage() {
         const message = encodeURIComponent(
             `Olá! Tenho interesse no produto: *${product.title}*\n` +
             `Preço: R$ ${product.price.toFixed(2).replace(".", ",")}\n\n` +
-            t("product.seenInMarketplace")
+            t("marketplace.seenInMarketplace")
         );
         window.open(`https://wa.me/${cleanPhone}?text=${message}`, "_blank");
     };
@@ -130,9 +130,9 @@ export default function ProductDetailsPage() {
     if (!product) {
         return (
             <Container py={8}>
-                <Text>Produto não encontrado.</Text>
+                <Text>{t("marketplace.productNotFound")}</Text>
                 <Link href="/marketplace">
-                    <Button mt={4}>Voltar para o Mercado Pró-Familia</Button>
+                    <Button mt={4}>{t("marketplace.backToMarketplace")}</Button>
                 </Link>
             </Container>
         );
@@ -217,7 +217,7 @@ export default function ProductDetailsPage() {
                             {formatCurrencyBRL(product.price, locale)}
                         </Text>
                         <Badge colorPalette="green" fontSize="sm" px={3} py={1} borderRadius="full">
-                            Disponível
+                            {t("marketplace.availableBadge")}
                         </Badge>
                     </Flex>
 
@@ -227,7 +227,7 @@ export default function ProductDetailsPage() {
                     </Flex>
 
                     <Text fontSize="lg" fontWeight="600" mb={2}>
-                        Descrição
+                        {t("marketplace.descriptionLabel")}
                     </Text>
                     <Text color="fg.muted" lineHeight="tall" mb={8} whiteSpace="pre-wrap">
                         {product.description}
@@ -245,7 +245,7 @@ export default function ProductDetailsPage() {
                             disabled={isOwnStore}
                         >
                             <Icon as={MdShoppingCart} mr={2} />
-                            Adicionar ao Carrinho
+                            {t("marketplace.addToCartBtn")}
                         </Button>
 
                         <Button
@@ -256,13 +256,13 @@ export default function ProductDetailsPage() {
                             disabled={isOwnStore}
                         >
                             <Icon as={FaWhatsapp} mr={2} />
-                            Contatar Vendedor via WhatsApp
+                            {t("marketplace.whatsappContactBtn")}
                         </Button>
                     </Flex>
 
                     {isOwnStore && (
                         <Text fontSize="sm" color="fg.muted" mt={3}>
-                            Este é um produto da sua própria loja. Compra própria não é permitida.
+                            {t("marketplace.ownStoreWarning")}
                         </Text>
                     )}
                 </Box>

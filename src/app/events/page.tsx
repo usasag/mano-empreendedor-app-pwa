@@ -55,16 +55,16 @@ export default function EventsPage() {
     const handleRegister = async (eventId: string, eventName: string) => {
         if (!user) {
             toaster.error({
-                title: "Autenticação necessária",
-                description: "Você precisa estar autenticado para se inscrever em eventos.",
+                title: t("events.authRequiredTitle"),
+                description: t("events.authRequiredDesc"),
             });
             return;
         }
 
         if (isUserRegisteredForEvent(eventId)) {
             toaster.info({
-                title: "Você já está inscrito",
-                description: `Sua inscrição em "${eventName}" já está confirmada.`,
+                title: t("events.alreadyRegisteredTitle"),
+                description: t("events.alreadyRegisteredDesc", { eventName }),
             });
             return;
         }
@@ -73,13 +73,13 @@ export default function EventsPage() {
             setPendingEventId(eventId);
             await registerUserForEvent(user.uid, eventId, eventName);
             toaster.success({
-                title: "Inscrição realizada!",
-                description: `Você se inscreveu em "${eventName}" com sucesso.`,
+                title: t("events.successTitle"),
+                description: t("events.successDesc", { eventName }),
             });
         } catch {
             toaster.error({
-                title: "Erro na inscrição",
-                description: "Não foi possível completar sua inscrição. Tente novamente.",
+                title: t("events.errorTitle"),
+                description: t("events.errorDesc"),
             });
         } finally {
             setPendingEventId(null);
@@ -87,7 +87,7 @@ export default function EventsPage() {
     };
 
     return (
-        <Box as="section" aria-label="Eventos" pb="80px">
+        <Box as="section" aria-label={t("events.title")} pb="80px">
             <MotionBox
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -99,10 +99,10 @@ export default function EventsPage() {
                 borderRadius={{ base: "0 0 28px 28px", md: "0 0 32px 32px" }}
             >
                 <Text as="h1" fontSize="2xl" fontWeight="800" mb="8px">
-                    Eventos e Encontros
+                    {t("events.title")}
                 </Text>
                 <Text fontSize="md" opacity={0.9} maxW="600px">
-                    Participe de workshops, feiras e encontros para aprender e expandir sua rede de contatos.
+                    {t("events.subtitle")}
                 </Text>
             </MotionBox>
 
@@ -117,11 +117,11 @@ export default function EventsPage() {
                 >
                     <SimpleGrid columns={{ base: 1, md: 3 }} gap="16px">
                         <Box>
-                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb="4px">Buscar</Text>
+                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb="4px">{t("events.searchLabel")}</Text>
                             <Flex align="center" bg="bg.panel" borderRadius="lg" px="12px" h="40px" border="1px solid" borderColor="border.default">
                                 <Icon as={LuSearch} color="fg.muted" mr="8px" />
                                 <Input
-                                    placeholder="Buscar eventos..."
+                                    placeholder={t("events.searchPlaceholder")}
                                     value={searchFilter}
                                     onChange={(e) => setSearchFilter(e.target.value)}
                                     fontSize="sm"
@@ -133,10 +133,10 @@ export default function EventsPage() {
                             </Flex>
                         </Box>
                         <Box>
-                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb="4px">Região</Text>
+                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb="4px">{t("events.regionLabel")}</Text>
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
-                                    placeholder="Todas as regiões"
+                                    placeholder={t("events.allRegions")}
                                     value={regionFilter}
                                     paddingX={3}
                                     paddingY={1}
@@ -147,10 +147,10 @@ export default function EventsPage() {
                             </NativeSelectRoot>
                         </Box>
                         <Box>
-                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb="4px">Categoria</Text>
+                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb="4px">{t("events.categoryLabel")}</Text>
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
-                                    placeholder="Todas as categorias"
+                                    placeholder={t("events.allCategories")}
                                     value={categoryFilter}
                                     paddingX={3}
                                     paddingY={1}
@@ -221,11 +221,11 @@ export default function EventsPage() {
                                     loading={pendingEventId === event.id}
                                     onClick={() => handleRegister(event.id, event.title)}
                                 >
-                                    {isUserRegisteredForEvent(event.id) ? "Inscrito" : "Inscrever-se"}
+                                    {isUserRegisteredForEvent(event.id) ? t("events.registered") : t("events.register")}
                                 </Button>
                                 {isUserRegisteredForEvent(event.id) && (
                                     <Text mt="8px" fontSize="sm" color="green.600" fontWeight="600">
-                                        Sua inscrição está confirmada.
+                                        {t("events.registrationConfirmed")}
                                     </Text>
                                 )}
                             </Box>
@@ -236,7 +236,7 @@ export default function EventsPage() {
                 {filteredEvents.length === 0 && (
                     <Flex justify="center" py="40px" direction="column" align="center" color="fg.muted">
                         <Icon as={LuCalendar} boxSize="48px" mb="16px" opacity={0.5} />
-                        <Text>Nenhum evento encontrado com os filtros selecionados.</Text>
+                        <Text>{t("events.noEvents")}</Text>
                     </Flex>
                 )}
                     </>

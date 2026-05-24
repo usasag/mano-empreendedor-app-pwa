@@ -275,7 +275,8 @@ export const getUserEnrollments = async (userId: string): Promise<Enrollment[]> 
     // Use collectionGroup query instead of N+1 approach (iterating all courses)
     const q = query(
         collectionGroup(db, "enrollments"),
-        where("userId", "==", userId)
+        where("userId", "==", userId),
+        limit(100)
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((docSnap) => ({
@@ -287,7 +288,8 @@ export const getUserEnrollments = async (userId: string): Promise<Enrollment[]> 
 export const getCourseEnrollments = async (courseId: string): Promise<Enrollment[]> => {
     const q = query(
         collection(db, COURSES_COLLECTION, courseId, "enrollments"),
-        orderBy("enrolledAt", "desc")
+        orderBy("enrolledAt", "desc"),
+        limit(200)
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((docSnap) => ({

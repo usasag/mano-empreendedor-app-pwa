@@ -54,7 +54,8 @@ export async function sendPushNotification(
             notification: {
                 icon: "/icons/icon-192x192.png",
                 badge: "/icons/icon-72x72.png",
-                tag: payload.type,
+                // Use dedupeKey as tag so duplicate pushes (from multiple tokens on same device) collapse
+                tag: payload.dedupeKey || payload.type,
                 renotify: true,
             },
         },

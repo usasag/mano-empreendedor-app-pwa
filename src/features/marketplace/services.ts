@@ -272,7 +272,8 @@ export const incrementProductView = async (
 export const listStoreProducts = async (storeId: string): Promise<Product[]> => {
     const q = query(
         productsCol(storeId),
-        orderBy("createdAt", "desc")
+        orderBy("createdAt", "desc"),
+        limit(200)
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({

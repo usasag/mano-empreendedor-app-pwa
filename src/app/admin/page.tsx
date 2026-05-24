@@ -44,6 +44,8 @@ import {
 } from "@/features/tickets/services";
 import { listEvents, createEvent, updateEvent, deleteEvent, getEventRegistrations } from "@/features/events/services";
 import { listResources, createResource, updateResource, deleteResource } from "@/features/resources/services";
+import { listTutorials, createTutorial, updateTutorial, deleteTutorial } from "@/features/tutorials/services";
+import { listPlatforms, createPlatform, updatePlatform, deletePlatform } from "@/features/platforms/services";
 import {
     listAllMentors,
     listAllMentorshipRequests,
@@ -59,6 +61,8 @@ import type { UserProfile } from "@/types/user";
 import type { SupportTicket, TicketStatus } from "@/types/ticket";
 import type { Event } from "@/types/event";
 import type { Resource } from "@/types/resource";
+import type { Tutorial } from "@/types/tutorial";
+import type { Platform } from "@/types/platform";
 import type { MentorProfile, MentorshipRequest } from "@/types/mentorship";
 import { createLogger } from "@/lib/logger";
 import { useColorMode } from "@/components/ui/color-mode";
@@ -74,8 +78,11 @@ import { AdminTicketsTab } from "./components/AdminTicketsTab";
 import { AdminEventsTab } from "./components/AdminEventsTab";
 import { AdminResourcesTab } from "./components/AdminResourcesTab";
 import { AdminMentorshipsTab } from "./components/AdminMentorshipsTab";
+import { AdminTutorialsTab } from "./components/AdminTutorialsTab";
+import { AdminPlatformsTab } from "./components/AdminPlatformsTab";
 import { AdminSecondaryNav, type AdminNavItem } from "./components/AdminSecondaryNav";
 import { AdminRecentActivityTab, type AdminActivityItem } from "./components/AdminRecentActivityTab";
+import { AdminRejectionModal } from "./components/AdminRejectionModal";
 
 interface AuditLogRaw {
     action?: string;
@@ -126,6 +133,8 @@ type AdminTab =
     | "tickets"
     | "events"
     | "resources"
+    | "tutorials"
+    | "platforms"
     | "mentorships"
     | "recent_activity"
     | "users";
@@ -139,6 +148,8 @@ const ADMIN_TAB_KEYS: AdminTab[] = [
     "tickets",
     "events",
     "resources",
+    "tutorials",
+    "platforms",
     "mentorships",
     "recent_activity",
     "users",
@@ -180,6 +191,8 @@ function AdminPageInner() {
     const [tickets, setTickets] = useState<SupportTicket[]>([]);
     const [events, setEvents] = useState<Event[]>([]);
     const [resources, setResources] = useState<Resource[]>([]);
+    const [tutorials, setTutorials] = useState<Tutorial[]>([]);
+    const [platforms, setPlatforms] = useState<Platform[]>([]);
     const [mentors, setMentors] = useState<MentorProfile[]>([]);
     const [mentorshipRequests, setMentorshipRequests] = useState<MentorshipRequest[]>([]);
     const [recentActivities, setRecentActivities] = useState<AdminActivityItem[]>([]);
@@ -190,6 +203,14 @@ function AdminPageInner() {
     // Admin comment state for revision requests
     const [commentTarget, setCommentTarget] = useState<{ id: string; type: "store" | "course" } | null>(null);
     const [adminComment, setAdminComment] = useState("");
+
+    // Rejection modal state
+    const [rejectionTarget, setRejectionTarget] = useState<{
+        id: string;
+        type: "store" | "course" | "product";
+        name: string;
+        storeId?: string; // for products
+    } | null>(null);
 
     // User pagination state
     const USERS_PER_PAGE = 20;
@@ -296,7 +317,7 @@ function AdminPageInner() {
     const loadData = async () => {
         setLoadingData(true);
         try {
-            const [storesData, coursesData, productsData, usersData, ticketsData, eventsData, resourcesData, mentorsData, mentorshipRequestsData] = await Promise.all([
+            const [storesData, coursesData, productsData, usersData, ticketsData, eventsData, resourcesData, tutorialsData, platformsData, mentorsData, mentorshipRequestsData] = await Promise.all([
                 listAllStores(100),
                 listAllCourses(100),
                 listAllProductsAdmin(100),
@@ -304,6 +325,8 @@ function AdminPageInner() {
                 listTicketsForAdmin(),
                 listEvents(),
                 listResources(),
+                listTutorials(),
+                listPlatforms(),
                 listAllMentors(200),
                 listAllMentorshipRequests(300),
             ]);
@@ -314,6 +337,8 @@ function AdminPageInner() {
             setTickets(ticketsData);
             setEvents(eventsData);
             setResources(resourcesData);
+            setTutorials(tutorialsData);
+            setPlatforms(platformsData);
             setMentors(mentorsData);
             setMentorshipRequests(mentorshipRequestsData);
             await loadRecentActivities();
@@ -467,6 +492,30 @@ function AdminPageInner() {
         }
     };
 
+    // --- Rejection Modal Handlers ---
+    const handleRequestRejection = (id: string, type: "store" | "course" | "product", name: string, storeId?: string) => {
+        setRejectionTarget({ id, type, name, storeId });
+    };
+
+    const handleConfirmRejection = async (reason: string) => {
+        if (!rejectionTarget) return;
+        const { id, type, storeId } = rejectionTarget;
+
+        if (type === "store") {
+            await handleStoreAction(id, "rejected", reason);
+        } else if (type === "course") {
+            await handleCourseAction(id, "rejected", reason);
+        } else if (type === "product" && storeId) {
+            await updateProductStatus(storeId, id, "rejected");
+            setProducts((prev) =>
+                prev.map((p) => (p.id === id ? { ...p, status: "rejected" as Product["status"], adminComment: reason } : p))
+            );
+            toaster.success({ title: "Produto rejeitado." });
+        }
+
+        setRejectionTarget(null);
+    };
+
     // --- User Actions ---
     const handleUserRole = async (uid: string, role: string) => {
         try {
@@ -609,6 +658,74 @@ function AdminPageInner() {
         } catch (err) {
             log.error("Failed to delete resource:", err);
             toaster.error({ title: "Erro ao excluir recurso." });
+        }
+    };
+
+    // --- Tutorial Actions ---
+    const handleCreateTutorial = async (data: Omit<Tutorial, "id" | "createdAt" | "updatedAt">) => {
+        try {
+            await createTutorial(data);
+            setTutorials(await listTutorials());
+            toaster.success({ title: "Tutorial criado com sucesso." });
+        } catch (err) {
+            log.error("Failed to create tutorial:", err);
+            toaster.error({ title: "Erro ao criar tutorial." });
+        }
+    };
+
+    const handleUpdateTutorial = async (tutorialId: string, data: Partial<Tutorial>) => {
+        try {
+            await updateTutorial(tutorialId, data);
+            setTutorials(await listTutorials());
+            toaster.success({ title: "Tutorial atualizado com sucesso." });
+        } catch (err) {
+            log.error("Failed to update tutorial:", err);
+            toaster.error({ title: "Erro ao atualizar tutorial." });
+        }
+    };
+
+    const handleDeleteTutorial = async (tutorialId: string) => {
+        try {
+            await deleteTutorial(tutorialId);
+            setTutorials((prev) => prev.filter((t) => t.id !== tutorialId));
+            toaster.success({ title: "Tutorial excluído com sucesso." });
+        } catch (err) {
+            log.error("Failed to delete tutorial:", err);
+            toaster.error({ title: "Erro ao excluir tutorial." });
+        }
+    };
+
+    // --- Platform Actions ---
+    const handleCreatePlatform = async (data: Omit<Platform, "id" | "createdAt" | "updatedAt">) => {
+        try {
+            await createPlatform(data);
+            setPlatforms(await listPlatforms());
+            toaster.success({ title: "Plataforma criada com sucesso." });
+        } catch (err) {
+            log.error("Failed to create platform:", err);
+            toaster.error({ title: "Erro ao criar plataforma." });
+        }
+    };
+
+    const handleUpdatePlatform = async (platformId: string, data: Partial<Platform>) => {
+        try {
+            await updatePlatform(platformId, data);
+            setPlatforms(await listPlatforms());
+            toaster.success({ title: "Plataforma atualizada com sucesso." });
+        } catch (err) {
+            log.error("Failed to update platform:", err);
+            toaster.error({ title: "Erro ao atualizar plataforma." });
+        }
+    };
+
+    const handleDeletePlatform = async (platformId: string) => {
+        try {
+            await deletePlatform(platformId);
+            setPlatforms((prev) => prev.filter((p) => p.id !== platformId));
+            toaster.success({ title: "Plataforma excluída com sucesso." });
+        } catch (err) {
+            log.error("Failed to delete platform:", err);
+            toaster.error({ title: "Erro ao excluir plataforma." });
         }
     };
 
@@ -785,6 +902,8 @@ function AdminPageInner() {
         { key: "tickets", label: "Tickets", icon: LuLifeBuoy, count: filteredTickets.length, pending: filteredTickets.filter((ticket) => ticket.status === "aberto" || ticket.status === "em_analise").length },
         { key: "events", label: "Eventos", icon: LuCalendarDays, count: filteredEvents.length, pending: 0 },
         { key: "resources", label: "Recursos", icon: LuFileText, count: filteredResources.length, pending: 0 },
+        { key: "tutorials", label: "Tutoriais", icon: LuBookOpen, count: tutorials.length, pending: 0 },
+        { key: "platforms", label: "Plataformas", icon: LuStore, count: platforms.length, pending: 0 },
         { key: "mentorships", label: "Mentorias", icon: LuHandshake, count: filteredMentorshipRequests.length, pending: filteredMentorshipRequests.filter((request) => request.status === "pending").length },
         { key: "recent_activity", label: "Atividade Recente", icon: LuHistory, count: recentActivities.length, pending: approvalActivities.filter((item) => item.status === "rejected" || item.status === "revision").length },
         { key: "users", label: "Usuários", icon: LuUsers, count: users.length, pending: 0 },
@@ -909,6 +1028,7 @@ function AdminPageInner() {
                                     registrations={registrations}
                                     onStoreAction={handleStoreAction}
                                     onCourseAction={handleCourseAction}
+                                    onRequestRejection={handleRequestRejection}
                                 />
                             )}
 
@@ -919,22 +1039,23 @@ function AdminPageInner() {
                                     onStoreAction={handleStoreAction}
                                     onCourseAction={handleCourseAction}
                                     onRequestRevision={setCommentTarget}
+                                    onRequestRejection={handleRequestRejection}
                                 />
                             )}
 
                             {/* ===== STORES TAB ===== */}
                             {activeTab === "stores" && (
-                                <AdminStoresTab stores={filteredStores} onStoreAction={handleStoreAction} />
+                                <AdminStoresTab stores={filteredStores} onStoreAction={handleStoreAction} onRequestRejection={handleRequestRejection} />
                             )}
 
                             {/* ===== COURSES TAB ===== */}
                             {activeTab === "courses" && (
-                                <AdminCoursesTab courses={filteredCourses} onCourseAction={handleCourseAction} />
+                                <AdminCoursesTab courses={filteredCourses} onCourseAction={handleCourseAction} onRequestRejection={handleRequestRejection} />
                             )}
 
                             {/* ===== PRODUCTS TAB ===== */}
                             {activeTab === "products" && (
-                                <AdminProductsTab products={filteredProducts} onProductStatus={handleProductStatus} />
+                                <AdminProductsTab products={filteredProducts} onProductStatus={handleProductStatus} onRequestRejection={handleRequestRejection} />
                             )}
 
                             {/* ===== TICKETS TAB ===== */}
@@ -964,6 +1085,26 @@ function AdminPageInner() {
                                     onCreate={handleCreateResource}
                                     onUpdate={handleUpdateResource}
                                     onDelete={handleDeleteResource}
+                                />
+                            )}
+
+                            {/* ===== TUTORIALS TAB ===== */}
+                            {activeTab === "tutorials" && (
+                                <AdminTutorialsTab
+                                    tutorials={tutorials}
+                                    onCreate={handleCreateTutorial}
+                                    onUpdate={handleUpdateTutorial}
+                                    onDelete={handleDeleteTutorial}
+                                />
+                            )}
+
+                            {/* ===== PLATFORMS TAB ===== */}
+                            {activeTab === "platforms" && (
+                                <AdminPlatformsTab
+                                    platforms={platforms}
+                                    onCreate={handleCreatePlatform}
+                                    onUpdate={handleUpdatePlatform}
+                                    onDelete={handleDeletePlatform}
                                 />
                             )}
 
@@ -1009,6 +1150,15 @@ function AdminPageInner() {
                     </Flex>
                 )}
             </Container>
+
+            {/* Rejection Modal */}
+            <AdminRejectionModal
+                open={!!rejectionTarget}
+                onClose={() => setRejectionTarget(null)}
+                onConfirm={handleConfirmRejection}
+                itemName={rejectionTarget?.name || ""}
+                itemType={rejectionTarget?.type === "store" ? "loja" : rejectionTarget?.type === "course" ? "curso" : "produto"}
+            />
         </Box>
     );
 }

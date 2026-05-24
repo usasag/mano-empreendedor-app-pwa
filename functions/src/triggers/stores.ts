@@ -33,15 +33,15 @@ export const onStoreWrite = onDocumentUpdated(
                     dedupeKey: `store:${event.params.storeId}:approved`,
                 });
             } else if (statusAfter === "rejected") {
-                const comment = after.adminComment ? ` Motivo: ${after.adminComment}` : "";
-                const commentEn = after.adminComment ? ` Reason: ${after.adminComment}` : "";
+                const comment = after.adminComment ? `\n\nMotivo: ${after.adminComment}` : "";
+                const commentEn = after.adminComment ? `\n\nReason: ${after.adminComment}` : "";
                 await dispatchNotification({
                     userId: ownerId,
                     type: "store_rejected",
-                    title: "Loja rejeitada",
-                    message: `Sua loja "${storeName}" foi rejeitada.${comment}`,
-                    titleEn: "Store rejected",
-                    messageEn: `Your store "${storeName}" was rejected.${commentEn}`,
+                    title: "Loja rejeitada pela administração",
+                    message: `Sua loja "${storeName}" foi rejeitada após análise da administração.${comment}`,
+                    titleEn: "Store rejected by administration",
+                    messageEn: `Your store "${storeName}" was rejected after administration review.${commentEn}`,
                     link: `/my-store`,
                     metadata: { storeId: event.params.storeId, storeName },
                     dedupeKey: `store:${event.params.storeId}:rejected:${statusBefore || "unknown"}`,

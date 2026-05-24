@@ -1,6 +1,30 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import DesapegaPage from './page';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { messages } from '@/lib/i18n/messages';
+
+vi.mock('@/lib/i18n/LanguageProvider', () => ({
+  useLanguage: () => ({
+    locale: 'pt-BR' as const,
+    t: (key: string, variables?: Record<string, string | number>) => {
+      const parts = key.split('.');
+      let current: unknown = messages['pt-BR'];
+      for (const part of parts) {
+        if (!current || typeof current !== 'object') return key;
+        current = (current as Record<string, unknown>)[part];
+      }
+      if (typeof current !== 'string') return key;
+      let result = current;
+      if (variables) {
+        Object.entries(variables).forEach(([k, v]) => {
+          result = result.replace(`{${k}}`, String(v));
+        });
+      }
+      return result;
+    },
+    setLocale: vi.fn(),
+  }),
+}));
 
 // Mock dependencies
 const mockPush = vi.fn();
@@ -75,10 +99,10 @@ vi.mock('@/components/ui/color-mode', () => ({
 // Mock framer-motion
 vi.mock('framer-motion', () => ({
   motion: {
-    create: (Component: any) => (props: any) => <Component {...props} data-testid="motion-component" />,
-    div: (props: any) => <div {...props} />,
+    create: (Component: React.ComponentType<any>) => (props: any) => <Component {...props} data-testid="motion-component" />,
+    div: (props: React.HTMLAttributes<HTMLDivElement>) => <div {...props} />,
   },
-  AnimatePresence: ({ children }: any) => <>{children}</>,
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
 // Mock Chakra UI components
@@ -86,11 +110,11 @@ vi.mock('@chakra-ui/react', async () => {
     const actual = await vi.importActual('@chakra-ui/react');
     return {
       ...actual,
-      Box: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-      Flex: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-      Text: ({ children, ...props }: any) => <span {...props}>{children}</span>,
-      Button: ({ children, onClick, ...props }: any) => <button onClick={onClick} {...props}>{children}</button>,
-      Image: (props: any) => <img {...props} />,
+      Box: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+      Flex: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+      Text: ({ children, ...props }: React.HTMLAttributes<HTMLSpanElement>) => <span {...props}>{children}</span>,
+      Button: ({ children, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button onClick={onClick} {...props}>{children}</button>,
+      Image: (props: React.ImgHTMLAttributes<HTMLImageElement>) => <img alt={props.alt || ""} {...props} />,
       Icon: () => <span data-testid="icon" />,
     };
 });

@@ -10,6 +10,7 @@ import { CourseCard } from "@/features/learn/components/CourseCard";
 import { Course, Enrollment, CourseLevel } from "@/types/course";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { COURSE_CATEGORIES } from "@/lib/constants";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
@@ -18,18 +19,7 @@ const fadeInUp = {
     animate: { opacity: 1, y: 0 },
 };
 
-const LEVEL_OPTIONS = [
-    { value: "Iniciante", label: "Iniciante" },
-    { value: "Intermediário", label: "Intermediário" },
-    { value: "Avançado", label: "Avançado" },
-];
-
 type LearnTrack = "empregabilidade" | "empreendedorismo";
-
-const TRACK_LABELS: Record<LearnTrack, string> = {
-    empregabilidade: "Empregabilidade e Profissionalização",
-    empreendedorismo: "Empreendedorismo e Inovação",
-};
 
 const TRACK_KEYWORDS: Record<LearnTrack, string[]> = {
     empregabilidade: [
@@ -89,6 +79,7 @@ function courseMatchesTrack(course: Course, track: LearnTrack): boolean {
 
 export default function LearnPage() {
     const { user } = useAuthStore();
+    const { t } = useLanguage();
     const {
         courses,
         userEnrollments,
@@ -102,6 +93,17 @@ export default function LearnPage() {
     const [categoryFilter, setCategoryFilter] = useState("");
     const [levelFilter, setLevelFilter] = useState("");
     const [trackTab, setTrackTab] = useState<LearnTrack>("empreendedorismo");
+
+    const LEVEL_OPTIONS = useMemo(() => [
+        { value: "Iniciante", label: t("learn.beginner") },
+        { value: "Intermediário", label: t("learn.intermediate") },
+        { value: "Avançado", label: t("learn.advanced") },
+    ], [t]);
+
+    const TRACK_LABELS: Record<LearnTrack, string> = useMemo(() => ({
+        empregabilidade: t("learn.trackEmployability"),
+        empreendedorismo: t("learn.trackEntrepreneurship"),
+    }), [t]);
 
     useEffect(() => {
         fetchCourses();
@@ -188,10 +190,10 @@ export default function LearnPage() {
             <Box px={{ base: "20px", md: "32px" }} pt={{ base: "24px", md: "32px" }} bg="brand.secondary" pb="60px" borderRadius={{ base: "0 0 32px 32px", md: "20px" }} mb="-30px">
                 <MotionBox {...fadeInUp}>
                     <Text fontSize="2xl" fontWeight="800" color="white">
-                        Aprender
+                        {t("learn.title")}
                     </Text>
                     <Text fontSize="sm" color="whiteAlpha.800" mt="2px">
-                        Evolua seu negócio com nossos cursos gratuitos
+                        {t("learn.subtitle")}
                     </Text>
                 </MotionBox>
             </Box>
@@ -221,7 +223,7 @@ export default function LearnPage() {
                         <Input
                             value={searchInput}
                             onChange={(e) => setSearchInput(e.target.value)}
-                            placeholder="Buscar cursos, instrutores..."
+                            placeholder={t("learn.searchPlaceholder")}
                             border="none"
                             bg="transparent"
                             py="12px"
@@ -236,7 +238,7 @@ export default function LearnPage() {
                         <Box flex="1">
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
-                                    placeholder="Todas as Categorias"
+                                    placeholder={t("learn.allCategories")}
                                     paddingX={3}
                                     paddingY={1}
                                     borderRadius="lg"
@@ -249,7 +251,7 @@ export default function LearnPage() {
                         <Box flex="1">
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
-                                    placeholder="Todos os Níveis"
+                                    placeholder={t("learn.allLevels")}
                                     paddingX={3}
                                     paddingY={1}
                                     borderRadius="lg"
@@ -266,8 +268,12 @@ export default function LearnPage() {
                         <Flex justify="space-between" align="center" mt="10px" pt="10px" borderTop="1px solid" borderColor="border.default">
                             <Text fontSize="xs" color="fg.muted">
                                 {activeTab === "all"
-                                    ? `${filteredCourses.length} curso${filteredCourses.length !== 1 ? "s" : ""} encontrado${filteredCourses.length !== 1 ? "s" : ""}`
-                                    : `${filteredMyCourses.length} curso${filteredMyCourses.length !== 1 ? "s" : ""} encontrado${filteredMyCourses.length !== 1 ? "s" : ""}`
+                                    ? filteredCourses.length === 1
+                                        ? t("learn.coursesFound", { count: filteredCourses.length })
+                                        : t("learn.coursesFoundPlural", { count: filteredCourses.length })
+                                    : filteredMyCourses.length === 1
+                                        ? t("learn.coursesFound", { count: filteredMyCourses.length })
+                                        : t("learn.coursesFoundPlural", { count: filteredMyCourses.length })
                                 }
                             </Text>
                             <Button
@@ -276,7 +282,7 @@ export default function LearnPage() {
                                 color="brand.secondary"
                                 onClick={() => { setSearchInput(""); setCategoryFilter(""); setLevelFilter(""); }}
                             >
-                                Limpar filtros
+                                {t("learn.clearFilters")}
                             </Button>
                         </Flex>
                     )}
@@ -312,7 +318,7 @@ export default function LearnPage() {
                         _hover={{ bg: "brand.secondary/3", color: "brand.secondary" }}
                         mx={{ base: 0, md: 2 }}
                     >
-                        Empreendedorismo e Inovação
+                        {t("learn.trackEntrepreneurship")}
                     </Button>
                     <Button
                         variant="ghost"
@@ -328,7 +334,7 @@ export default function LearnPage() {
                         w={{ base: "100%", md: "auto" }}
                         _hover={{ bg: "brand.secondary/3", color: "brand.secondary" }}
                     >
-                        Empregabilidade e Profissionalização
+                        {t("learn.trackEmployability")}
                     </Button>
                 </Flex>
 
@@ -350,7 +356,7 @@ export default function LearnPage() {
                                 color: "brand.secondary",
                             }}
                         >
-                            Todos os Cursos
+                            {t("learn.allCoursesTab")}
                         </Button>
                         <Button
                             variant="ghost"
@@ -367,15 +373,16 @@ export default function LearnPage() {
                                 color: "brand.secondary",
                             }}
                         >
-                            Meus Cursos
+                            {t("learn.myCoursesTab")}
                         </Button>
                     </Flex>
                 )}
 
                 {/* Content */}
                 {loadingCourses ? (
-                    <Flex justify="center" py={20}>
+                    <Flex justify="center" align="center" direction="column" gap="3" py={20}>
                         <Spinner color="brand.secondary" size="xl" />
+                        <Text fontSize="sm" color="fg.muted">{t("learn.loading")}</Text>
                     </Flex>
                 ) : (
                     <Box>
@@ -392,8 +399,8 @@ export default function LearnPage() {
                                 {filteredCourses.length === 0 ? (
                                     <Flex direction="column" align="center" py="60px" gap="12px" color="fg.muted">
                                         <Icon as={LuBookOpen} boxSize="48px" opacity={0.3} />
-                                        <Text fontWeight="600">Nenhum curso encontrado</Text>
-                                        <Text fontSize="sm">Tente outros filtros ou termos de busca</Text>
+                                        <Text fontWeight="600">{t("learn.noCoursesTitle")}</Text>
+                                        <Text fontSize="sm">{t("learn.noCoursesDesc")}</Text>
                                     </Flex>
                                 ) : (
                                     <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
@@ -411,20 +418,20 @@ export default function LearnPage() {
                                 {!hasActiveFilters && (
                                     <Flex align="center" gap={2} mb={4}>
                                         <Icon as={LuGraduationCap} color="brand.secondary" />
-                                        <Text fontWeight="bold" fontSize="lg" color="fg.default">Continuar Aprendendo</Text>
+                                        <Text fontWeight="bold" fontSize="lg" color="fg.default">{t("learn.continueLearning")}</Text>
                                     </Flex>
                                 )}
                                 {filteredMyCourses.length === 0 ? (
                                     <Box textAlign="center" py={10} bg="bg.surface" borderRadius="xl" border="1px dashed" borderColor="border.default">
                                         <Text color="fg.muted" mb={2}>
                                             {hasActiveFilters
-                                                ? "Nenhum curso matriculado corresponde aos filtros."
-                                                : "Você ainda não se matriculou em nenhum curso."
+                                                ? t("learn.noMyCoursesFiltered")
+                                                : t("learn.noMyCoursesYet")
                                             }
                                         </Text>
                                         {!hasActiveFilters && (
                                             <Button variant="outline" size="sm" paddingX={3} borderRadius="xl" onClick={() => setActiveTab("all")}>
-                                                Ver cursos disponíveis
+                                                {t("learn.viewAvailableCourses")}
                                             </Button>
                                         )}
                                     </Box>

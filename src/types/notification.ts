@@ -76,37 +76,37 @@ export interface NotificationTheme {
 
 export const NOTIFICATION_TYPE_THEMES: Record<NotificationType, NotificationTheme> = {
     // Loja / marketplace (azul)
-    store_approved: { accent: "blue.600", softBg: "blue.50", dotBg: "blue.500", border: "blue.200" },
-    store_rejected: { accent: "blue.600", softBg: "blue.50", dotBg: "blue.500", border: "blue.200" },
-    product_approved: { accent: "blue.600", softBg: "blue.50", dotBg: "blue.500", border: "blue.200" },
-    product_rejected: { accent: "blue.600", softBg: "blue.50", dotBg: "blue.500", border: "blue.200" },
+    store_approved: { accent: "blue.500", softBg: "blue.500/10", dotBg: "blue.500", border: "blue.500/20" },
+    store_rejected: { accent: "blue.500", softBg: "blue.500/10", dotBg: "blue.500", border: "blue.500/20" },
+    product_approved: { accent: "blue.500", softBg: "blue.500/10", dotBg: "blue.500", border: "blue.500/20" },
+    product_rejected: { accent: "blue.500", softBg: "blue.500/10", dotBg: "blue.500", border: "blue.500/20" },
 
     // Cursos (lilas)
-    course_approved: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
-    course_rejected: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
-    enrollment_created: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
-    enrollment_approved: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
-    enrollment_rejected: { accent: "purple.600", softBg: "purple.50", dotBg: "purple.500", border: "purple.200" },
+    course_approved: { accent: "purple.500", softBg: "purple.500/10", dotBg: "purple.500", border: "purple.500/20" },
+    course_rejected: { accent: "purple.500", softBg: "purple.500/10", dotBg: "purple.500", border: "purple.500/20" },
+    enrollment_created: { accent: "purple.500", softBg: "purple.500/10", dotBg: "purple.500", border: "purple.500/20" },
+    enrollment_approved: { accent: "purple.500", softBg: "purple.500/10", dotBg: "purple.500", border: "purple.500/20" },
+    enrollment_rejected: { accent: "purple.500", softBg: "purple.500/10", dotBg: "purple.500", border: "purple.500/20" },
 
     // Mentoria
-    mentorship_request_received: { accent: "cyan.700", softBg: "cyan.50", dotBg: "cyan.500", border: "cyan.200" },
-    mentorship_request_accepted: { accent: "cyan.700", softBg: "cyan.50", dotBg: "cyan.500", border: "cyan.200" },
-    mentorship_request_rejected: { accent: "cyan.700", softBg: "cyan.50", dotBg: "cyan.500", border: "cyan.200" },
+    mentorship_request_received: { accent: "cyan.500", softBg: "cyan.500/10", dotBg: "cyan.500", border: "cyan.500/20" },
+    mentorship_request_accepted: { accent: "cyan.500", softBg: "cyan.500/10", dotBg: "cyan.500", border: "cyan.500/20" },
+    mentorship_request_rejected: { accent: "cyan.500", softBg: "cyan.500/10", dotBg: "cyan.500", border: "cyan.500/20" },
 
     // Tickets (laranja)
-    ticket_created: { accent: "orange.600", softBg: "orange.50", dotBg: "orange.500", border: "orange.200" },
-    ticket_message: { accent: "orange.600", softBg: "orange.50", dotBg: "orange.500", border: "orange.200" },
-    ticket_status_changed: { accent: "orange.600", softBg: "orange.50", dotBg: "orange.500", border: "orange.200" },
+    ticket_created: { accent: "orange.500", softBg: "orange.500/10", dotBg: "orange.500", border: "orange.500/20" },
+    ticket_message: { accent: "orange.500", softBg: "orange.500/10", dotBg: "orange.500", border: "orange.500/20" },
+    ticket_status_changed: { accent: "orange.500", softBg: "orange.500/10", dotBg: "orange.500", border: "orange.500/20" },
 
     // Recursos (verde-agua)
-    resource_created: { accent: "teal.700", softBg: "teal.50", dotBg: "teal.500", border: "teal.200" },
+    resource_created: { accent: "teal.500", softBg: "teal.500/10", dotBg: "teal.500", border: "teal.500/20" },
 
     // Administrativo (vermelho)
-    role_changed: { accent: "red.600", softBg: "red.50", dotBg: "red.500", border: "red.200" },
+    role_changed: { accent: "red.500", softBg: "red.500/10", dotBg: "red.500", border: "red.500/20" },
 
     // Geral
-    event_created: { accent: "indigo.600", softBg: "indigo.50", dotBg: "indigo.500", border: "indigo.200" },
-    new_review: { accent: "yellow.700", softBg: "yellow.50", dotBg: "yellow.500", border: "yellow.200" },
+    event_created: { accent: "blue.400", softBg: "blue.400/10", dotBg: "blue.400", border: "blue.400/20" },
+    new_review: { accent: "yellow.500", softBg: "yellow.500/10", dotBg: "yellow.500", border: "yellow.500/20" },
 };
 
 export function createDefaultPreferences(): NotificationPreferences {

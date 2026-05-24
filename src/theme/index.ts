@@ -56,14 +56,20 @@ const config = defineConfig({
                 "bg.panel": {
                     value: { _light: "#F1F3F5", _dark: "#2A2A2A" },
                 },
+                "bg.muted": {
+                    value: { _light: "#E8EAED", _dark: "#333333" },
+                },
+                "bg.subtle": {
+                    value: { _light: "#F5F6F7", _dark: "#252525" },
+                },
                 "fg.default": {
                     value: { _light: "#1F2937", _dark: "#F3F4F6" },
                 },
                 "fg.muted": {
-                    value: { _light: "#6B7280", _dark: "#9CA3AF" },
+                    value: { _light: "#4B5563", _dark: "#B0B8C4" },
                 },
                 "border.default": {
-                    value: { _light: "#E5E7EB", _dark: "#374151" },
+                    value: { _light: "#E5E7EB", _dark: "#3D4654" },
                 },
                 "brand.primary.fg": {
                     value: { _light: "#3B82F6", _dark: "#60A5FA" },

@@ -30,6 +30,7 @@ import { getStore } from "@/features/marketplace/services";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
 import { analyticsTracker } from "@/lib/analytics/tracker";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const log = createLogger("cart");
 import type { CartByStore } from "@/types/store";
@@ -41,6 +42,7 @@ const formatCurrency = (value: number) =>
 
 export default function CartPage() {
     const { user, profile } = useAuthStore();
+    const { t } = useLanguage();
     const {
         items,
         removeItem,
@@ -92,8 +94,8 @@ export default function CartPage() {
         const phone = storePhones[storeGroup.storeId];
         if (!phone) {
             toaster.error({
-                title: "WhatsApp não disponível",
-                description: "Esta loja não possui um numero de WhatsApp cadastrado.",
+                title: t("cart.whatsappNotAvailableTitle"),
+                description: t("cart.whatsappNotAvailableDesc"),
             });
             return;
         }
@@ -122,8 +124,8 @@ export default function CartPage() {
         });
 
         toaster.success({
-            title: "Pedido enviado!",
-            description: `Seu pedido foi enviado para ${storeGroup.storeName} via WhatsApp.`,
+            title: t("cart.orderSentTitle"),
+            description: t("cart.orderSentDesc", { storeName: storeGroup.storeName }),
         });
 
         // Clear items from this store after sending
@@ -163,13 +165,15 @@ export default function CartPage() {
                             </Button>
                         </Link>
                         <Text fontSize="2xl" fontWeight="800">
-                            Meu Carrinho
+                            {t("cart.title")}
                         </Text>
                     </Flex>
                         <Text fontSize="sm" opacity={0.85}>
                             {itemCount === 0
-                            ? "Seu carrinho está vazio"
-                            : `${itemCount} ${itemCount === 1 ? "item" : "itens"} no carrinho`}
+                            ? t("cart.subtitleEmpty")
+                            : itemCount === 1
+                                ? t("cart.subtitleItems", { count: itemCount })
+                                : t("cart.subtitleItemsPlural", { count: itemCount })}
                         </Text>
                 </Container>
             </Box>
@@ -188,10 +192,10 @@ export default function CartPage() {
                     >
                         <Icon as={LuShoppingCart} boxSize="64px" color="fg.muted" mb={4} />
                         <Text fontSize="xl" fontWeight="bold" color="fg.default" mb={2}>
-                            Carrinho vazio
+                            {t("cart.emptyTitle")}
                         </Text>
                         <Text color="fg.muted" mb={6}>
-                            Explore o Mercado Pró-Familia e adicione produtos ou cursos ao seu carrinho.
+                            {t("cart.emptyDesc")}
                         </Text>
                         <Link href="/marketplace">
                             <Button
@@ -203,7 +207,7 @@ export default function CartPage() {
                                 size="lg"
                             >
                                 <Icon as={LuStore} mr={2} />
-                                Explorar Mercado Pró-Familia
+                                {t("cart.exploreBtn")}
                             </Button>
                         </Link>
                     </MotionBox>
@@ -225,7 +229,7 @@ export default function CartPage() {
                                         <Flex px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default" align="center" justify="space-between">
                                             <Flex align="center" gap={2}>
                                                 <Icon as={LuGraduationCap} color="brand.primary" />
-                                                <Text fontWeight="700">Cursos ({coursesItemCount})</Text>
+                                                <Text fontWeight="700">{t("cart.coursesLabel", { count: coursesItemCount })}</Text>
                                             </Flex>
                                         </Flex>
 
@@ -234,7 +238,7 @@ export default function CartPage() {
                                                 <Flex px={5} py={4} align="center" justify="space-between" gap={3} wrap="wrap">
                                                     <Box flex="1" minW="220px">
                                                         <Text fontWeight="600" fontSize="sm">{course.title}</Text>
-                                                        <Text fontSize="xs" color="fg.muted">Provedor: {course.providerName}</Text>
+                                                        <Text fontSize="xs" color="fg.muted">{t("cart.providerLabel", { name: course.providerName })}</Text>
                                                         <Text fontSize="sm" color="brand.primary" fontWeight="700" mt={1}>{formatCurrency(course.price)}</Text>
                                                     </Box>
                                                     <Flex gap={2}>
@@ -252,7 +256,7 @@ export default function CartPage() {
                                                                     openWhatsApp(course.providerWhatsApp || "", message);
                                                                 }}
                                                             >
-                                                                <Icon as={LuMessageCircle} mr={2} /> WhatsApp
+                                                                <Icon as={LuMessageCircle} mr={2} /> {t("cart.whatsappBtn")}
                                                             </Button>
                                                         )}
                                                         <Button
@@ -263,7 +267,7 @@ export default function CartPage() {
                                                             borderRadius="xl"
                                                             onClick={() => removeCourseItem(course.courseId)}
                                                         >
-                                                            <Icon as={LuTrash2} mr={2} /> Remover
+                                                            <Icon as={LuTrash2} mr={2} /> {t("cart.removeBtn")}
                                                         </Button>
                                                     </Flex>
                                                 </Flex>
@@ -275,7 +279,7 @@ export default function CartPage() {
 
                                 {productsItemCount > 0 && (
                                     <Box mt={coursesItemCount > 0 ? 0 : "48px"} mb={3}>
-                                        <Text fontSize="sm" fontWeight="700" color="fg.muted">Produtos ({productsItemCount})</Text>
+                                        <Text fontSize="sm" fontWeight="700" color="fg.muted">{t("cart.productsLabel", { count: productsItemCount })}</Text>
                                     </Box>
                                 )}
 
@@ -320,11 +324,11 @@ export default function CartPage() {
                                                     </Text>
                                                     {storePhones[storeGroup.storeId] ? (
                                                         <Text fontSize="xs" color="green.600">
-                                                            WhatsApp disponível
+                                                            {t("cart.whatsappAvailable")}
                                                         </Text>
                                                     ) : (
                                                         <Text fontSize="xs" color="fg.muted">
-                                                            {loadingPhones ? "Carregando..." : "WhatsApp não configurado"}
+                                                            {loadingPhones ? t("cart.loadingText") : t("cart.whatsappNotConfigured")}
                                                         </Text>
                                                     )}
                                                 </Box>
@@ -337,7 +341,7 @@ export default function CartPage() {
                                                 onClick={() => clearStoreItems(storeGroup.storeId)}
                                             >
                                                 <Icon as={LuTrash2} mr={2} />
-                                                Limpar
+                                                {t("cart.clearBtn")}
                                             </Button>
                                         </Flex>
 
@@ -458,7 +462,9 @@ export default function CartPage() {
                                         <Box px={5} py={4} bg="bg.panel" borderTop="1px solid" borderColor="border.default">
                                             <Flex justify="space-between" align="center" mb={3}>
                                                 <Text fontSize="sm" color="fg.muted">
-                                                    Subtotal ({storeGroup.items.reduce((a, b) => a + b.quantity, 0)} itens)
+                                                    {storeGroup.items.reduce((a, b) => a + b.quantity, 0) === 1
+                                                        ? t("cart.subtotalLabelSingle")
+                                                        : t("cart.subtotalLabel", { count: storeGroup.items.reduce((a, b) => a + b.quantity, 0) })}
                                                 </Text>
                                                 <Text fontWeight="700" fontSize="lg" color="fg.default">
                                                     {formatCurrency(
@@ -480,89 +486,88 @@ export default function CartPage() {
                                                 disabled={!storePhones[storeGroup.storeId] || loadingPhones}
                                             >
                                                 <Icon as={LuMessageCircle} mr={2} />
-                                                Enviar Pedido via WhatsApp
+                                                {t("cart.sendOrderBtn")}
                                             </Button>
                                         </Box>
                                     </MotionBox>
-                                ))}
-                            </AnimatePresence>
-                        </Box>
-
-                        {/* Order Summary (Desktop) */}
-                        <Box
-                            flex="1"
-                            display={{ base: "none", lg: "block" }}
-                            position="sticky"
-                            top="20px"
-                            alignSelf="flex-start"
-                        >
-                            <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" p={6}>
-                                <Text fontWeight="700" fontSize="lg" mb={4}>
-                                    Resumo do Pedido
-                                </Text>
-
-                                <Flex direction="column" gap={3} mb={4}>
-                                    {courseItems.map((course) => (
-                                        <Flex key={course.courseId} justify="space-between" fontSize="sm">
-                                            <Text color="fg.muted" lineClamp={1} maxW="60%">Curso: {course.title}</Text>
-                                            <Text fontWeight="600">{formatCurrency(course.price)}</Text>
-                                        </Flex>
                                     ))}
-                                    {cartByStore.map((sg) => (
-                                        <Flex key={sg.storeId} justify="space-between" fontSize="sm">
-                                            <Text color="fg.muted" lineClamp={1} maxW="60%">
-                                                {sg.storeName}
-                                            </Text>
-                                            <Text fontWeight="600">
-                                                {formatCurrency(
-                                                    sg.items.reduce(
-                                                        (t, i) => t + i.product.price * i.quantity,
-                                                        0
-                                                    )
-                                                )}
-                                            </Text>
-                                        </Flex>
-                                    ))}
-                                </Flex>
-
-                                <Separator mb={4} />
-
-                                <Flex justify="space-between" align="center" mb={6}>
-                                    <Text fontWeight="700" fontSize="lg">
-                                        Total Geral
-                                    </Text>
-                                    <Text fontWeight="800" fontSize="xl" color="brand.primary">
-                                        {formatCurrency(totalPrice)}
-                                    </Text>
-                                </Flex>
-
-                                <Badge
-                                    colorPalette="blue"
-                                    p={3}
-                                    borderRadius="lg"
-                                    w="100%"
-                                    textAlign="center"
-                                >
-                                    <Text fontSize="xs" lineHeight="1.4">
-                                        Cada loja recebe o pedido separadamente via WhatsApp.
-                                        Clique em &quot;Enviar Pedido&quot; em cada loja.
-                                    </Text>
-                                </Badge>
-
-                                <Button
-                                    w="100%"
-                                    variant="outline"
-                                    colorPalette="red"
-                                    mt={4}
-                                    size="sm"
-                                    onClick={clearCart}
-                                >
-                                    <Icon as={LuTrash2} mr={2} />
-                                    Limpar Todo o Carrinho
-                                </Button>
+                                </AnimatePresence>
                             </Box>
-                        </Box>
-                    </Flex>
+
+                            {/* Order Summary (Desktop) */}
+                            <Box
+                                flex="1"
+                                display={{ base: "none", lg: "block" }}
+                                position="sticky"
+                                top="20px"
+                                alignSelf="flex-start"
+                            >
+                                <Box bg="bg.surface" borderRadius="xl" boxShadow="sm" p={6}>
+                                    <Text fontWeight="700" fontSize="lg" mb={4}>
+                                        {t("cart.orderSummaryTitle")}
+                                    </Text>
+
+                                    <Flex direction="column" gap={3} mb={4}>
+                                        {courseItems.map((course) => (
+                                            <Flex key={course.courseId} justify="space-between" fontSize="sm">
+                                                <Text color="fg.muted" lineClamp={1} maxW="60%">{t("cart.courseSummaryLabel", { title: course.title })}</Text>
+                                                <Text fontWeight="600">{formatCurrency(course.price)}</Text>
+                                            </Flex>
+                                        ))}
+                                        {cartByStore.map((sg) => (
+                                            <Flex key={sg.storeId} justify="space-between" fontSize="sm">
+                                                <Text color="fg.muted" lineClamp={1} maxW="60%">
+                                                    {sg.storeName}
+                                                </Text>
+                                                <Text fontWeight="600">
+                                                    {formatCurrency(
+                                                        sg.items.reduce(
+                                                            (tValue, i) => tValue + i.product.price * i.quantity,
+                                                            0
+                                                        )
+                                                    )}
+                                                </Text>
+                                            </Flex>
+                                        ))}
+                                    </Flex>
+
+                                    <Separator mb={4} />
+
+                                    <Flex justify="space-between" align="center" mb={6}>
+                                        <Text fontWeight="700" fontSize="lg">
+                                            {t("cart.totalLabel")}
+                                        </Text>
+                                        <Text fontWeight="800" fontSize="xl" color="brand.primary">
+                                            {formatCurrency(totalPrice)}
+                                        </Text>
+                                    </Flex>
+
+                                    <Badge
+                                        colorPalette="blue"
+                                        p={3}
+                                        borderRadius="lg"
+                                        w="100%"
+                                        textAlign="center"
+                                    >
+                                        <Text fontSize="xs" lineHeight="1.4">
+                                            {t("cart.helperBadgeText")}
+                                        </Text>
+                                    </Badge>
+
+                                    <Button
+                                        w="100%"
+                                        variant="outline"
+                                        colorPalette="red"
+                                        mt={4}
+                                        size="sm"
+                                        onClick={clearCart}
+                                    >
+                                        <Icon as={LuTrash2} mr={2} />
+                                        {t("cart.clearAllBtn")}
+                                    </Button>
+                                </Box>
+                            </Box>
+                        </Flex>
                 )}
 
                 {/* Mobile Order Summary - Fixed Bottom */}
@@ -584,7 +589,9 @@ export default function CartPage() {
                         <Flex justify="space-between" align="center">
                             <Box>
                                 <Text fontSize="xs" color="fg.muted">
-                                    Total ({itemCount} itens)
+                                    {itemCount === 1
+                                        ? t("cart.totalLabelMobileSingle")
+                                        : t("cart.totalLabelMobile", { count: itemCount })}
                                 </Text>
                                 <Text fontWeight="800" fontSize="lg" color="brand.primary">
                                     {formatCurrency(totalPrice)}
@@ -597,7 +604,7 @@ export default function CartPage() {
                                 onClick={clearCart}
                             >
                                 <Icon as={LuTrash2} mr={2} />
-                                Limpar
+                                {t("cart.clearBtn")}
                             </Button>
                         </Flex>
                     </Box>

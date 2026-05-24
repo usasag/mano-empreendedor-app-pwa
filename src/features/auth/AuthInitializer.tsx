@@ -15,6 +15,24 @@ const PUBLIC_PAGES = [
     "/faq",
 ];
 
+/**
+ * Set or remove the __session cookie used by middleware for route protection.
+ * This is a lightweight signal — not a cryptographic session. Real auth is
+ * enforced by Firestore rules and API route token verification.
+ */
+function syncSessionCookie(hasUser: boolean) {
+    if (typeof document === "undefined") return;
+
+    if (hasUser) {
+        // Set a session cookie (14 days). Omit Secure in dev so it works on localhost.
+        const isSecure = window.location.protocol === "https:";
+        document.cookie = `__session=1; path=/; max-age=1209600; SameSite=Lax${isSecure ? "; Secure" : ""}`;
+    } else {
+        // Remove the session cookie
+        document.cookie = "__session=; path=/; max-age=0; SameSite=Lax";
+    }
+}
+
 export function AuthInitializer({ children }: { children: React.ReactNode }) {
     const initialize = useAuthStore((s) => s.initialize);
     const user = useAuthStore((s) => s.user);
@@ -40,6 +58,12 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
             return unsubscribe;
         }
     }, [initialize]);
+
+    // Sync session cookie with auth state for middleware route protection
+    useEffect(() => {
+        if (!initialized) return;
+        syncSessionCookie(!!user);
+    }, [initialized, user]);
 
     useEffect(() => {
         if (!initialized || loading) return;

@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { analyticsTracker } from "@/lib/analytics/tracker";
-import { startPresenceTracking } from "@/lib/analytics/presence";
 import { useAuthStore } from "@/features/auth/store";
 import type { AppPageCategory } from "@/lib/analytics/events";
 
@@ -92,25 +91,6 @@ export function usePageTracking() {
 }
 
 export function usePresenceTracking() {
-    const pathname = usePathname();
-    const user = useAuthStore((s) => s.user);
-    const profile = useAuthStore((s) => s.profile);
-    const initialized = useAuthStore((s) => s.initialized);
-
-    useEffect(() => {
-        const userId = profile?.uid || user?.uid;
-        if (!pathname || !initialized || !userId) return;
-
-        const stop = startPresenceTracking(
-            {
-                userId,
-                userEmail: profile?.email || user?.email || undefined,
-                userRole: profile?.role,
-                region: profile?.region,
-            },
-            pathname
-        );
-
-        return stop;
-    }, [initialized, pathname, user?.uid, user?.email, profile?.uid, profile?.email, profile?.role, profile?.region]);
+    // No-op: presence tracking removed to save Firestore write costs.
+    // Active user counts are derived from audit_logs instead.
 }

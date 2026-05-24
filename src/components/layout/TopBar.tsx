@@ -83,7 +83,7 @@ export function TopBar() {
                 <Flex align="center" gap="4px">
                     <NotificationBell />
                     <Link href="/cart">
-                        <Box position="relative" p="8px" opacity={cartCount === 0 ? 0.4 : 1}>
+                        <Box position="relative" p="10px" data-tour="mobile-cart" minW="44px" minH="44px" display="flex" alignItems="center" justifyContent="center">
                             <Icon
                                 as={LuShoppingCart}
                                 boxSize="22px"

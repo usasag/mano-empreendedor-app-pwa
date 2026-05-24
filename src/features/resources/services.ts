@@ -5,6 +5,7 @@ import {
     getDocs,
     query,
     orderBy,
+    limit,
     serverTimestamp,
     addDoc,
     updateDoc,
@@ -19,7 +20,8 @@ const RESOURCES_COLLECTION = "resources";
 export const listResources = async (): Promise<Resource[]> => {
     const q = query(
         collection(db, RESOURCES_COLLECTION),
-        orderBy("createdAt", "desc")
+        orderBy("createdAt", "desc"),
+        limit(200)
     );
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { createDesapegaItem, updateDesapegaItem, getDesapegaItem } from './services';
+import { createDesapegaItem, updateDesapegaItem } from './services';
+import type { UDVRegion, DesapegaItemStatus, DesapegaItemCondition } from '@/types';
 import * as firestore from 'firebase/firestore';
 import * as storage from 'firebase/storage';
 
@@ -33,6 +34,10 @@ vi.mock('@/lib/logger', () => ({
     }),
 }));
 
+vi.mock('@/lib/images/compress', () => ({
+    compressImageFile: vi.fn((file) => Promise.resolve(file)),
+}));
+
 describe('Desapega Services', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -55,10 +60,13 @@ describe('Desapega Services', () => {
                 sellerName: 'User',
                 sellerPhone: '11999999999',
                 category: 'Test',
-                region: 'CENTRO-OESTE' as any,
+                region: 'CENTRO-OESTE' as UDVRegion,
                 state: 'MS',
+                stateName: 'Mato Grosso do Sul',
                 city: 'Campo Grande',
-                status: 'active' as any,
+                status: 'available' as DesapegaItemStatus,
+                condition: 'novo' as DesapegaItemCondition,
+                images: [] as string[],
             };
 
             const result = await createDesapegaItem(data, mockImages);

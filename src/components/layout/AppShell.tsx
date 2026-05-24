@@ -27,11 +27,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     return (
         <>
+            {/* WCAG 2.4.1: Skip to main content link */}
+            <a
+                href="#main-content"
+                style={{
+                    position: "fixed",
+                    top: "-100px",
+                    left: "16px",
+                    zIndex: 9999,
+                    background: "#3B82F6",
+                    color: "white",
+                    padding: "12px 16px",
+                    borderRadius: "8px",
+                    fontWeight: 600,
+                    fontSize: "14px",
+                    textDecoration: "none",
+                    transition: "top 0.2s",
+                }}
+                onFocus={(e) => { e.currentTarget.style.top = "16px"; }}
+                onBlur={(e) => { e.currentTarget.style.top = "-100px"; }}
+            >
+                Pular para o conteúdo
+            </a>
             <Sidebar />
             <TopBar />
             <FloatingCart />
             <Box
                 as="main"
+                id="main-content"
                 ml={{ base: 0, md: "240px" }}
                 pb={{ base: "80px", md: 0 }}
                 minH="100dvh"

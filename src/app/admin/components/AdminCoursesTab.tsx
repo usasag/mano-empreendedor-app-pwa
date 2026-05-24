@@ -27,9 +27,10 @@ const courseStatusColors: Record<CourseStatus, string> = {
 interface AdminCoursesTabProps {
     courses: Course[];
     onCourseAction: (courseId: string, status: CourseStatus, comment?: string) => Promise<void>;
+    onRequestRejection: (id: string, type: "store" | "course" | "product", name: string) => void;
 }
 
-export function AdminCoursesTab({ courses, onCourseAction }: AdminCoursesTabProps) {
+export function AdminCoursesTab({ courses, onCourseAction, onRequestRejection }: AdminCoursesTabProps) {
     if (courses.length === 0) {
         return <Text p={8} textAlign="center" color="fg.muted">Nenhum curso encontrado.</Text>;
     }
@@ -110,7 +111,7 @@ export function AdminCoursesTab({ courses, onCourseAction }: AdminCoursesTabProp
                                     px={4}
                                     borderRadius="xl"
                                     _hover={{ bg: "red.600" }}
-                                    onClick={() => onCourseAction(course.id, "rejected")}
+                                    onClick={() => onRequestRejection(course.id, "course", course.title)}
                                 >
                                     <Icon as={LuX} mr={2} /> Rejeitar
                                 </Button>

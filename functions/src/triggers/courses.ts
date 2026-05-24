@@ -33,15 +33,15 @@ export const onCourseWrite = onDocumentUpdated(
                     dedupeKey: `course:${event.params.courseId}:approved`,
                 });
             } else if (statusAfter === "rejected") {
-                const comment = after.adminComment ? ` Motivo: ${after.adminComment}` : "";
-                const commentEn = after.adminComment ? ` Reason: ${after.adminComment}` : "";
+                const comment = after.adminComment ? `\n\nMotivo: ${after.adminComment}` : "";
+                const commentEn = after.adminComment ? `\n\nReason: ${after.adminComment}` : "";
                 await dispatchNotification({
                     userId: instructorId,
                     type: "course_rejected",
-                    title: "Curso rejeitado",
-                    message: `Seu curso "${courseTitle}" foi rejeitado.${comment}`,
-                    titleEn: "Course rejected",
-                    messageEn: `Your course "${courseTitle}" was rejected.${commentEn}`,
+                    title: "Curso rejeitado pela administração",
+                    message: `Seu curso "${courseTitle}" foi rejeitado após análise da administração.${comment}`,
+                    titleEn: "Course rejected by administration",
+                    messageEn: `Your course "${courseTitle}" was rejected after administration review.${commentEn}`,
                     link: `/my-courses`,
                     metadata: { courseId: event.params.courseId, courseTitle },
                     dedupeKey: `course:${event.params.courseId}:rejected:${statusBefore || "unknown"}`,

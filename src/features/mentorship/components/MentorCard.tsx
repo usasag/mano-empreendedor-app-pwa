@@ -49,6 +49,9 @@ export const MentorCard = ({ mentor, currentUserId, onRequestClick }: MentorCard
             transition="all 0.2s"
             _hover={{ boxShadow: "lg", transform: "translateY(-2px)" }}
             position="relative"
+            display="flex"
+            flexDirection="column"
+            h="100%"
         >
             {isNew && (
                 <Badge
@@ -145,21 +148,22 @@ export const MentorCard = ({ mentor, currentUserId, onRequestClick }: MentorCard
                 </HStack>
             </Stack>
 
-            <Button
-                mt="24px"
-                w="full"
-                bg={isOwnMentorship ? "bg.panel" : "brand.primary"}
-                color={isOwnMentorship ? "fg.muted" : "white"}
-                onClick={() => {
-                    if (isOwnMentorship) return;
-                    onRequestClick(mentor);
-                }}
-                disabled={isOwnMentorship}
-                borderRadius="button"
-                _hover={isOwnMentorship ? {} : { bg: "brand.primary.dark" }}
-            >
-                {isOwnMentorship ? "Essa é a sua mentoria" : "Solicitar Mentoria"}
-            </Button>
+            <Box mt="auto" pt="24px" w="full">
+                <Button
+                    w="full"
+                    bg={isOwnMentorship ? "bg.panel" : "brand.primary"}
+                    color={isOwnMentorship ? "fg.muted" : "white"}
+                    onClick={() => {
+                        if (isOwnMentorship) return;
+                        onRequestClick(mentor);
+                    }}
+                    disabled={isOwnMentorship}
+                    borderRadius="button"
+                    _hover={isOwnMentorship ? {} : { bg: "brand.primary.dark" }}
+                >
+                    {isOwnMentorship ? "Essa é a sua mentoria" : "Solicitar Mentoria"}
+                </Button>
+            </Box>
         </Box>
     );
 };

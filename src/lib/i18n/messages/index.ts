@@ -11,6 +11,14 @@ import { productMessages } from "./product";
 import { profileMessages } from "./profile";
 import { profilePageMessages } from "./profile-page";
 import { registerMessages } from "./register";
+import { learnMessages } from "./learn";
+import { resourcesMessages } from "./resources";
+import { mentorshipMessages } from "./mentorship";
+import { ticketsMessages } from "./tickets";
+import { cartMessages } from "./cart";
+import { notificationsMessages } from "./notifications";
+import { marketplaceMessages } from "./marketplace";
+import { desapegaMessages } from "./desapega";
 
 export type { AppLocale } from "../types";
 
@@ -32,6 +40,14 @@ export const messages: Record<AppLocale, MessageCatalog> = {
         events: eventsMessages["pt-BR"],
         product: productMessages["pt-BR"],
         legalPages: legalPagesMessages["pt-BR"],
+        learn: learnMessages["pt-BR"],
+        resources: resourcesMessages["pt-BR"],
+        mentorship: mentorshipMessages["pt-BR"],
+        tickets: ticketsMessages["pt-BR"],
+        cart: cartMessages["pt-BR"],
+        notifications: notificationsMessages["pt-BR"],
+        marketplace: marketplaceMessages["pt-BR"],
+        desapega: desapegaMessages["pt-BR"],
     },
     "en-US": {
         common: commonMessages["en-US"],
@@ -46,6 +62,14 @@ export const messages: Record<AppLocale, MessageCatalog> = {
         events: eventsMessages["en-US"],
         product: productMessages["en-US"],
         legalPages: legalPagesMessages["en-US"],
+        learn: learnMessages["en-US"],
+        resources: resourcesMessages["en-US"],
+        mentorship: mentorshipMessages["en-US"],
+        tickets: ticketsMessages["en-US"],
+        cart: cartMessages["en-US"],
+        notifications: notificationsMessages["en-US"],
+        marketplace: marketplaceMessages["en-US"],
+        desapega: desapegaMessages["en-US"],
     },
 };
 

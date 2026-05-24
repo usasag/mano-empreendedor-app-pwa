@@ -13,6 +13,8 @@ import { FcGoogle } from "react-icons/fc";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster } from "@/components/ui/toaster";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { LanguageToggle } from "@/components/layout/LanguageToggle";
+import { ColorModeButton } from "@/components/ui/color-mode";
 
 const MotionBox = motion.create(Box);
 
@@ -84,6 +86,8 @@ export default function LoginPage() {
         <Box
             minH="100dvh"
             bg="linear-gradient(180deg, #3B82F6 0%, #2563EB 45%, var(--chakra-colors-bg-canvas) 45.1%)"
+            _light={{ bg: "linear-gradient(180deg, #3B82F6 0%, #2563EB 45%, var(--chakra-colors-gray-100) 45.1%)" }}
+            _dark={{ bg: "linear-gradient(180deg, #3B82F6 0%, #2563EB 45%, var(--chakra-colors-bg-canvas) 45.1%)" }}
             display="flex"
             flexDirection="column"
         >
@@ -97,6 +101,10 @@ export default function LoginPage() {
                 color="white"
                 textAlign="center"
             >
+                <Flex justify="flex-end" mb="10px" gap="8px">
+                    <LanguageToggle />
+                    <ColorModeButton size="md" />
+                </Flex>
                 <Text fontSize="3xl" fontWeight="900" mb="4px">
                     {t("common.appName")}
                 </Text>
@@ -196,7 +204,10 @@ export default function LoginPage() {
                                     onClick={() => setShowPassword(!showPassword)}
                                     ml="8px"
                                     p={0}
-                                    minW="auto"
+                                    minW="44px"
+                                    minH="44px"
+                                    aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
+                                    title={showPassword ? t("login.hidePassword") : t("login.showPassword")}
                                 >
                                     <Icon
                                         as={showPassword ? LuEyeOff : LuEye}

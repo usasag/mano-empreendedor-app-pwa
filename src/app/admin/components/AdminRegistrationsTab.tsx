@@ -12,9 +12,10 @@ interface AdminRegistrationsTabProps {
     registrations: RegistrationItem[];
     onStoreAction: (storeId: string, status: StoreStatus, comment?: string) => Promise<void>;
     onCourseAction: (courseId: string, status: CourseStatus, comment?: string) => Promise<void>;
+    onRequestRejection: (id: string, type: "store" | "course" | "product", name: string) => void;
 }
 
-export function AdminRegistrationsTab({ registrations, onStoreAction, onCourseAction }: AdminRegistrationsTabProps) {
+export function AdminRegistrationsTab({ registrations, onStoreAction, onCourseAction, onRequestRejection }: AdminRegistrationsTabProps) {
     return (
         <Box>
             <Box px={5} py={4} bg="blue.50" borderBottom="1px solid" borderColor="blue.100">
@@ -81,7 +82,7 @@ export function AdminRegistrationsTab({ registrations, onStoreAction, onCourseAc
                                         px={4}
                                         borderRadius="xl"
                                         _hover={{ bg: "red.600" }}
-                                        onClick={() => (isStore ? onStoreAction(id, "rejected") : onCourseAction(id, "rejected"))}
+                                        onClick={() => onRequestRejection(id, isStore ? "store" : "course", name)}
                                     >
                                         <Icon as={LuX} mr={2} /> Rejeitar
                                     </Button>

@@ -14,9 +14,10 @@ interface AdminReviewsTabProps {
     onStoreAction: (storeId: string, status: StoreStatus, comment?: string) => Promise<void>;
     onCourseAction: (courseId: string, status: CourseStatus, comment?: string) => Promise<void>;
     onRequestRevision: (target: { id: string; type: "store" | "course" }) => void;
+    onRequestRejection: (id: string, type: "store" | "course" | "product", name: string) => void;
 }
 
-export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequestRevision }: AdminReviewsTabProps) {
+export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequestRevision, onRequestRejection }: AdminReviewsTabProps) {
     return (
         <Box>
             <Box px={5} py={4} bg="yellow.50" borderBottom="1px solid" borderColor="yellow.100">
@@ -104,7 +105,7 @@ export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequ
                                         px={4}
                                         borderRadius="xl"
                                         _hover={{ bg: "red.600" }}
-                                        onClick={() => (isStore ? onStoreAction(id, "rejected") : onCourseAction(id, "rejected"))}
+                                        onClick={() => onRequestRejection(id, isStore ? "store" : "course", name)}
                                     >
                                         <Icon as={LuX} mr={2} /> Rejeitar
                                     </Button>

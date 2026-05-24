@@ -4,28 +4,27 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
-    Button,
-    Textarea,
-    VStack,
-    Input,
-    Text,
     Box,
+    Button,
     Flex,
     Icon,
+    Input,
     Spinner,
+    Text,
+    Textarea,
+    VStack,
 } from "@chakra-ui/react";
-import { LuStar } from "react-icons/lu";
+import { LuHeart, LuMessageCircle, LuPhone, LuStar, LuSend } from "react-icons/lu";
 import {
     DialogRoot,
     DialogContent,
-    DialogHeader,
-    DialogTitle,
     DialogBody,
     DialogFooter,
     DialogActionTrigger,
     DialogCloseTrigger,
 } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { Avatar } from "@/components/ui/avatar";
 import { MentorProfile } from "@/types/mentorship";
 import { createMentorshipRequest } from "../services";
 import { toaster } from "@/components/ui/toaster";
@@ -86,8 +85,8 @@ export const RequestMentorshipModal = ({
             });
 
             toaster.create({
-                title: "Solicitação enviada!",
-                description: `Sua solicitação para ${mentor.displayName} foi enviada.`,
+                title: "Solicitação enviada! 🎉",
+                description: `${mentor.displayName} receberá sua mensagem em breve.`,
                 type: "success",
             });
 
@@ -104,81 +103,152 @@ export const RequestMentorshipModal = ({
     };
 
     return (
-        <DialogRoot open={isOpen} onOpenChange={(e) => !e.open && onClose()}>
-            <DialogContent maxW="lg" borderRadius="18px" p="5">
-                <DialogHeader>
-                    <DialogTitle fontSize="lg" mb="4">Solicitar Mentoria com {mentor.displayName}</DialogTitle>
-                </DialogHeader>
-                <DialogBody pb="4">
-                    {/* Mentor Rating */}
+        <DialogRoot open={isOpen} onOpenChange={(e) => !e.open && onClose()} placement="center">
+            <DialogContent maxW="lg" borderRadius="2xl" boxShadow="2xl" overflow="hidden">
+                {/* Colorful header with mentor info */}
+                <Box
+                    bg="linear-gradient(135deg, #F97316 0%, #EC4899 100%)"
+                    px="6"
+                    pt="8"
+                    pb="6"
+                    textAlign="center"
+                >
+                    <Flex
+                        w="72px"
+                        h="72px"
+                        borderRadius="full"
+                        border="3px solid white"
+                        mx="auto"
+                        mb="3"
+                        overflow="hidden"
+                    >
+                        <Avatar
+                            size="xl"
+                            src={mentor.photoURL}
+                            name={mentor.displayName}
+                            w="100%"
+                            h="100%"
+                        />
+                    </Flex>
+                    <Text fontSize="lg" fontWeight="800" color="white">
+                        Solicitar Mentoria
+                    </Text>
+                    <Text fontSize="sm" color="whiteAlpha.900" mt="1">
+                        com <strong>{mentor.displayName}</strong>
+                    </Text>
+
+                    {/* Rating badge */}
                     {loadingStats ? (
-                        <Flex justify="center" py="8px" mb="4">
-                            <Spinner size="sm" color="brand.primary" />
+                        <Flex justify="center" mt="3">
+                            <Spinner size="xs" color="white" />
                         </Flex>
                     ) : stats && stats.rating_count > 0 ? (
-                        <Flex align="center" gap="8px" mb="4" p="12px" bg="orange.50" borderRadius="lg">
-                            <Icon as={LuStar} boxSize="16px" color="orange.400" />
-                            <Text fontWeight="700" color="orange.600">
+                        <Flex
+                            align="center"
+                            justify="center"
+                            gap="6px"
+                            mt="3"
+                            bg="whiteAlpha.200"
+                            borderRadius="full"
+                            px="12px"
+                            py="4px"
+                            display="inline-flex"
+                        >
+                            <Icon as={LuStar} boxSize="14px" color="yellow.300" />
+                            <Text fontSize="sm" fontWeight="700" color="white">
                                 {stats.rating_avg.toFixed(1)}
                             </Text>
-                            <Text fontSize="sm" color="orange.500">
+                            <Text fontSize="xs" color="whiteAlpha.800">
                                 ({stats.rating_count} avaliaç{stats.rating_count === 1 ? "ão" : "ões"})
                             </Text>
                         </Flex>
                     ) : (
-                        <Text fontSize="sm" color="fg.muted" mb="4">
-                            Este mentor é novo na plataforma.
-                        </Text>
+                        <Flex align="center" justify="center" gap="4px" mt="3">
+                            <Icon as={LuHeart} boxSize="12px" color="whiteAlpha.800" />
+                            <Text fontSize="xs" color="whiteAlpha.800">
+                                Novo na plataforma
+                            </Text>
+                        </Flex>
                     )}
+                </Box>
 
-                    <Text fontSize="sm" color="fg.muted" mb="4">
-                        Explique por que você gostaria da mentoria e como {mentor.displayName} pode te ajudar.
-                    </Text>
+                <DialogBody px="6" py="5">
+                    <Box
+                        bg="blue.50"
+                        borderRadius="xl"
+                        p="4"
+                        mb="5"
+                        border="1px solid"
+                        borderColor="blue.100"
+                    >
+                        <Flex align="center" gap="2" mb="1">
+                            <Icon as={LuMessageCircle} boxSize="14px" color="blue.500" />
+                            <Text fontSize="sm" fontWeight="600" color="blue.700">
+                                Dica
+                            </Text>
+                        </Flex>
+                        <Text fontSize="xs" color="blue.600" lineHeight="1.5">
+                            Explique seus objetivos e como o mentor {mentor.displayName} pode te ajudar. Quanto mais contexto, melhor a mentoria!
+                        </Text>
+                    </Box>
+
                     <form id="request-mentorship-form" onSubmit={handleSubmit(onSubmit)}>
-                        <VStack gap="4" align="stretch">
+                        <VStack gap="5" align="stretch">
                             <Field
-                                label="Mensagem"
+                                label={
+                                    <Flex align="center" gap="2">
+                                        <Icon as={LuMessageCircle} boxSize="14px" color="brand.primary" />
+                                        <Text fontWeight="600">Sua mensagem</Text>
+                                    </Flex>
+                                }
                                 invalid={!!errors.message}
                                 errorText={errors.message?.message as string}
                                 required
                             >
                                 <Textarea
                                     {...register("message")}
-                                    placeholder="Olá, gostaria de ajuda com..."
-                                    p="3"
+                                    placeholder="Olá! Gostaria de ajuda com meu negócio de... Meu principal desafio é..."
+                                    borderRadius="xl"
+                                    p="4"
+                                    minH="120px"
+                                    bg="bg.subtle"
                                     border="1px solid"
-                                    borderColor="fg.subtle"
-                                    borderRadius="lg"
-                                    rows={4}
+                                    borderColor="border.default"
+                                    _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
                                 />
                             </Field>
 
                             <Field
-                                label="Seu Contato (WhatsApp ou Email)"
+                                label={
+                                    <Flex align="center" gap="2">
+                                        <Icon as={LuPhone} boxSize="14px" color="brand.primary" />
+                                        <Text fontWeight="600">Seu contato</Text>
+                                    </Flex>
+                                }
                                 invalid={!!errors.contactInfo}
                                 errorText={errors.contactInfo?.message as string}
+                                helperText="WhatsApp ou email para o mentor entrar em contato"
                                 required
                             >
                                 <Input
                                     {...register("contactInfo")}
-                                    border="1px solid"
-                                    borderColor="fg.subtle"
-                                    borderRadius="lg"
-                                    p="3"
                                     placeholder="(11) 99999-9999 ou email@exemplo.com"
+                                    borderRadius="xl"
+                                    px="4"
+                                    py="3"
+                                    bg="bg.subtle"
+                                    border="1px solid"
+                                    borderColor="border.default"
+                                    _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
                                 />
                             </Field>
                         </VStack>
                     </form>
                 </DialogBody>
-                <DialogFooter>
+
+                <DialogFooter px="6" pb="6" pt="2" gap="3">
                     <DialogActionTrigger asChild>
-                        <Button
-                            variant="outline"
-                            onClick={onClose}
-                            p="3"
-                            borderRadius="lg"
-                        >
+                        <Button variant="ghost" borderRadius="xl" px="5" onClick={onClose}>
                             Cancelar
                         </Button>
                     </DialogActionTrigger>
@@ -186,10 +256,13 @@ export const RequestMentorshipModal = ({
                         type="submit"
                         form="request-mentorship-form"
                         loading={isSubmitting}
-                        colorPalette="blue"
-                        p="3"
-                        borderRadius="lg"
+                        bg="brand.primary"
+                        color="white"
+                        borderRadius="xl"
+                        px="6"
+                        _hover={{ bg: "brand.primary.dark" }}
                     >
+                        <Icon as={LuSend} mr="2" />
                         Enviar Solicitação
                     </Button>
                 </DialogFooter>

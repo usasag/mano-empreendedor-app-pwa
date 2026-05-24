@@ -27,9 +27,10 @@ const storeStatusColors: Record<StoreStatus, string> = {
 interface AdminStoresTabProps {
     stores: Store[];
     onStoreAction: (storeId: string, status: StoreStatus, comment?: string) => Promise<void>;
+    onRequestRejection: (id: string, type: "store" | "course" | "product", name: string) => void;
 }
 
-export function AdminStoresTab({ stores, onStoreAction }: AdminStoresTabProps) {
+export function AdminStoresTab({ stores, onStoreAction, onRequestRejection }: AdminStoresTabProps) {
     if (stores.length === 0) {
         return <Text p={8} textAlign="center" color="fg.muted">Nenhuma loja encontrada.</Text>;
     }
@@ -97,7 +98,7 @@ export function AdminStoresTab({ stores, onStoreAction }: AdminStoresTabProps) {
                                     px={4}
                                     borderRadius="xl"
                                     _hover={{ bg: "red.600" }}
-                                    onClick={() => onStoreAction(store.id, "rejected")}
+                                    onClick={() => onRequestRejection(store.id, "store", store.name)}
                                 >
                                     <Icon as={LuX} mr={2} /> Rejeitar
                                 </Button>

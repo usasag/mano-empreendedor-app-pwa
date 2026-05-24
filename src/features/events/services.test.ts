@@ -8,25 +8,29 @@ import {
     registerForEvent,
     checkUserRegistration,
     getEventRegistrations,
-    EVENTS_COLLECTION,
-    REGISTRATIONS_SUBCOLLECTION
+    EVENTS_COLLECTION
 } from './services';
 import * as firestore from 'firebase/firestore';
+import type { UDVRegion } from '@/types';
 
-vi.mock('firebase/firestore', () => ({
-    collection: vi.fn(),
-    doc: vi.fn(),
-    getDoc: vi.fn(),
-    getDocs: vi.fn(),
-    query: vi.fn(),
-    where: vi.fn(),
-    orderBy: vi.fn(),
-    addDoc: vi.fn(),
-    setDoc: vi.fn(),
-    updateDoc: vi.fn(),
-    deleteDoc: vi.fn(),
-    serverTimestamp: vi.fn(() => 'mock-timestamp'),
-}));
+vi.mock('firebase/firestore', () => {
+    const mockDoc = { id: 'mock-doc' };
+    const mockCollection = { id: 'mock-collection' };
+    return {
+        collection: vi.fn(() => mockCollection),
+        doc: vi.fn(() => mockDoc),
+        getDoc: vi.fn(),
+        getDocs: vi.fn(),
+        query: vi.fn(),
+        where: vi.fn(),
+        orderBy: vi.fn(),
+        addDoc: vi.fn(),
+        setDoc: vi.fn(),
+        updateDoc: vi.fn(),
+        deleteDoc: vi.fn(),
+        serverTimestamp: vi.fn(() => 'mock-timestamp'),
+    };
+});
 
 vi.mock('@/lib/firebase', () => ({
     db: {},
@@ -87,7 +91,15 @@ describe('events services', () => {
 
             await listEvents({ region: 'Sudeste' });
 
-            expect(firestore.where).toHaveBeenCalledWith('region', '==', 'Sudeste');
+            expect(firestore.where).toHaveBeenCalledWith('region', 'in', ['Sudeste', 'Global']);
+        });
+
+        it('should filter global events', async () => {
+            (firestore.getDocs as Mock).mockResolvedValue({ docs: [] });
+
+            await listEvents({ region: 'Global' });
+
+            expect(firestore.where).toHaveBeenCalledWith('region', 'in', ['Global', '']);
         });
 
         it('should filter events by category', async () => {
@@ -109,7 +121,7 @@ describe('events services', () => {
                 description: 'Description',
                 date: '2023-12-01',
                 time: '10:00',
-                region: 'Sudeste' as any,
+                region: 'SUDESTE' as UDVRegion,
                 location: 'São Paulo',
                 category: 'Workshop',
             };

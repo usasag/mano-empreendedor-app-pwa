@@ -97,8 +97,8 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
                         style={{ objectFit: "cover" }}
                     />
                 ) : (
-                    <Flex w="100%" h="100%" align="center" justify="center" color="fg.muted" fontSize="sm">
-                        Sem Foto
+                    <Flex w="100%" h="100%" align="center" justify="center" color="fg.muted" fontSize="sm" bg="bg.panel" direction="column" gap="1">
+                        <Icon as={LuShoppingCart} boxSize="24px" opacity={0.4} />
                     </Flex>
                 )}
 
@@ -186,9 +186,9 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
                         as="button"
                         onClick={handleAddToCart}
                         aria-label={isInCart ? "Produto no carrinho" : "Adicionar ao carrinho"}
-                        w="32px"
-                        h="32px"
-                        borderRadius="10px"
+                        w="44px"
+                        h="44px"
+                        borderRadius="12px"
                         bg={isInCart || justAdded ? "green.500" : "brand.primary/10"}
                         color={isInCart || justAdded ? "white" : "brand.primary"}
                         display="flex"
@@ -197,7 +197,7 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
                         _hover={{ bg: isInCart ? "green.600" : "brand.primary", color: "white" }}
                         transition="all 0.2s"
                     >
-                        {justAdded || isInCart ? <LuCheck size={16} /> : <LuShoppingCart size={16} />}
+                        {justAdded || isInCart ? <LuCheck size={20} /> : <LuShoppingCart size={20} />}
                     </Box>
                 </Flex>
             </Box>

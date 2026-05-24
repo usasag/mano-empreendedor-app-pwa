@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useAuthStore } from "@/features/auth/store";
 import { WelcomeTourManager } from "@/components/onboarding/WelcomeTourManager";
-import { getTourState } from "@/components/onboarding/OnboardingTour";
+import { OnboardingTour, getTourState } from "@/components/onboarding/OnboardingTour";
+import { useTourStore } from "@/components/onboarding/tour-store";
 import { VENDOR_TOUR_ID, BUYER_TOUR_ID, INSTRUCTOR_TOUR_ID } from "@/components/onboarding/tour-definitions";
 import type { UserInterest } from "@/types/user";
 
@@ -18,6 +19,22 @@ export function GlobalOnboardingTour() {
     const profile = useAuthStore((s) => s.profile);
     const initialized = useAuthStore((s) => s.initialized);
     const [dismissed, setDismissed] = useState(false);
+
+    // Global manual tour (started from profile page or elsewhere)
+    const activeTour = useTourStore((s) => s.activeTour);
+    const stopTour = useTourStore((s) => s.stopTour);
+
+    // Manual tour takes priority over welcome tour
+    if (activeTour) {
+        return (
+            <OnboardingTour
+                steps={activeTour.steps}
+                tourId={activeTour.tourId}
+                onComplete={stopTour}
+                onSkip={stopTour}
+            />
+        );
+    }
 
     const shouldShow = Boolean(
         initialized

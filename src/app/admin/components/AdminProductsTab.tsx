@@ -21,6 +21,7 @@ const productStatusColors: Record<string, string> = {
 interface AdminProductsTabProps {
     products: Product[];
     onProductStatus: (storeId: string, productId: string, status: Product["status"]) => Promise<void>;
+    onRequestRejection: (id: string, type: "store" | "course" | "product", name: string, storeId?: string) => void;
 }
 
 type GroupSort = "catalog_value_desc" | "catalog_value_asc" | "store_name_asc" | "item_count_desc";
@@ -42,7 +43,7 @@ function formatCurrency(value: number) {
     }).format(value);
 }
 
-export function AdminProductsTab({ products, onProductStatus }: AdminProductsTabProps) {
+export function AdminProductsTab({ products, onProductStatus, onRequestRejection }: AdminProductsTabProps) {
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<Product["status"] | "">("");
     const [regionFilter, setRegionFilter] = useState<string>("");
@@ -334,7 +335,7 @@ export function AdminProductsTab({ products, onProductStatus }: AdminProductsTab
                                                 px={4}
                                                 borderRadius="xl"
                                                 _hover={{ bg: "red.600" }}
-                                                onClick={() => onProductStatus(product.storeId, product.id, "rejected")}
+                                                onClick={() => onRequestRejection(product.id, "product", product.title, product.storeId)}
                                             >
                                                 <Icon as={LuX} mr={2} /> Rejeitar
                                             </Button>

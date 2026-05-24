@@ -10,6 +10,8 @@ const MotionBox = motion.create(Box);
 
 export interface TourStep {
     target: string;
+    /** Alternative target selector for mobile (< 768px). Falls back to `target` if not provided or not found. */
+    mobileTarget?: string;
     title: string;
     body: string;
     position?: "top" | "bottom" | "left" | "right";
@@ -38,9 +40,10 @@ function getTargetRect(target: string): Rect | null {
     const el = document.querySelector(target);
     if (!el) return null;
     const rect = el.getBoundingClientRect();
+    // Return viewport-relative coordinates (since overlay is position: fixed)
     return {
-        top: rect.top + window.scrollY,
-        left: rect.left + window.scrollX,
+        top: rect.top,
+        left: rect.left,
         width: rect.width,
         height: rect.height,
     };
@@ -54,6 +57,7 @@ function getTooltipPosition(
 ): { top: number; left: number } {
     const padding = 16;
     const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
 
     let top = 0;
     let left = 0;
@@ -80,10 +84,19 @@ function getTooltipPosition(
             left = targetRect.left + targetRect.width / 2 - tooltipWidth / 2;
     }
 
+    // Clamp horizontally
     left = Math.max(16, Math.min(left, viewportWidth - tooltipWidth - 16));
-    top = Math.max(16, top);
 
-    return { top: top - window.scrollY, left: left - window.scrollX };
+    // Clamp vertically — if tooltip goes below viewport, flip to top
+    if (top + tooltipHeight > viewportHeight - 16) {
+        top = targetRect.top - tooltipHeight - padding;
+    }
+    // If it goes above viewport, push it down
+    if (top < 16) {
+        top = 16;
+    }
+
+    return { top, left };
 }
 
 export function OnboardingTour({ steps, tourId, onComplete, onSkip }: OnboardingTourProps) {
@@ -113,17 +126,35 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
 
     const findTarget = useCallback(() => {
         if (!currentStep) return false;
-        const rect = getTargetRect(currentStep.target);
-        if (rect) {
-            setTargetRect(rect);
-            const el = document.querySelector(currentStep.target);
-            if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-            return true;
+
+        // On mobile (< 768px), try the mobile-specific target first
+        const isMobile = window.innerWidth < 768;
+        const targetSelector = isMobile && currentStep.mobileTarget
+            ? currentStep.mobileTarget
+            : currentStep.target;
+
+        let el = document.querySelector(targetSelector);
+
+        // If mobile target not found, fall back to the default target
+        if (!el && isMobile && currentStep.mobileTarget) {
+            el = document.querySelector(currentStep.target);
         }
-        return false;
+
+        if (!el) return false;
+
+        // Scroll element into view first, then capture viewport-relative rect
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        const rect = el.getBoundingClientRect();
+        setTargetRect({
+            top: rect.top,
+            left: rect.left,
+            width: rect.width,
+            height: rect.height,
+        });
+        return true;
     }, [currentStep]);
 
-    const needsNavigation = currentStep?.route && pathname !== currentStep.route;
+    const needsNavigation = currentStep?.route && !pathname.startsWith(currentStep.route);
 
     useEffect(() => {
         retryRef.current = 0;
@@ -141,18 +172,22 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
             }
 
             // We're on the right page — keep retrying until the target element appears
+            // Use longer retry window (30 attempts × 300ms = 9s) to account for
+            // page data loading, auth checks, and component hydration
             const tryFind = () => {
                 retryRef.current++;
                 if (findTarget()) {
-                    timerRef.current = setTimeout(() => setReady(true), 350);
-                } else if (retryRef.current < 15) {
-                    timerRef.current = setTimeout(tryFind, 250);
+                    timerRef.current = setTimeout(() => setReady(true), 400);
+                } else if (retryRef.current < 30) {
+                    timerRef.current = setTimeout(tryFind, 300);
                 } else {
                     setTargetNotFound(true);
                 }
             };
 
-            timerRef.current = setTimeout(tryFind, 150);
+            // Wait longer after navigation for the page to fully render
+            const initialDelay = retryRef.current === 0 ? 500 : 150;
+            timerRef.current = setTimeout(tryFind, initialDelay);
         }, 0);
 
         return () => {
@@ -160,12 +195,42 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
         };
     }, [step, pathname, currentStep?.route, findTarget, needsNavigation, router]);
 
-    // Re-find on resize
+    // Re-find on resize or scroll (since overlay is fixed, target rect changes on scroll)
     useEffect(() => {
-        const handleResize = () => findTarget();
-        window.addEventListener("resize", handleResize);
-        return () => window.removeEventListener("resize", handleResize);
-    }, [findTarget]);
+        const handleUpdate = () => {
+            if (!currentStep) return;
+            const isMobile = window.innerWidth < 768;
+            const targetSelector = isMobile && currentStep.mobileTarget
+                ? currentStep.mobileTarget
+                : currentStep.target;
+            let el = document.querySelector(targetSelector);
+            if (!el && isMobile && currentStep.mobileTarget) {
+                el = document.querySelector(currentStep.target);
+            }
+            if (el) {
+                const rect = el.getBoundingClientRect();
+                setTargetRect({
+                    top: rect.top,
+                    left: rect.left,
+                    width: rect.width,
+                    height: rect.height,
+                });
+            }
+        };
+        window.addEventListener("resize", handleUpdate);
+        window.addEventListener("scroll", handleUpdate, true);
+        return () => {
+            window.removeEventListener("resize", handleUpdate);
+            window.removeEventListener("scroll", handleUpdate, true);
+        };
+    }, [currentStep]);
+
+    // Re-trigger target search when pathname changes (navigation completed)
+    useEffect(() => {
+        if (!needsNavigation && !ready && !targetNotFound) {
+            retryRef.current = 0;
+        }
+    }, [pathname, needsNavigation, ready, targetNotFound]);
 
     const next = () => {
         if (isLast) {
@@ -198,17 +263,39 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
                 justify="center"
                 backdropFilter="blur(4px)"
             >
-                <Box bg="bg.surface" borderRadius="16px" p="6" textAlign="center" boxShadow="xl">
+                <Box bg="bg.surface" borderRadius="16px" p="6" textAlign="center" boxShadow="xl" maxW="320px">
                     <Icon as={LuSparkles} boxSize="24px" color="brand.primary" mb="2" />
-                    <Text fontSize="sm" fontWeight="600" color="fg.default">
+                    <Text fontSize="sm" fontWeight="600" color="fg.default" mb="1">
                         {targetNotFound
-                            ? "Não conseguimos encontrar o elemento do tour nesta tela."
-                            : (needsNavigation ? "Indo até a página..." : "Preparando...")}
+                            ? "Não encontramos o elemento nesta tela."
+                            : (needsNavigation ? "Indo até a página..." : "Preparando o tour...")}
                     </Text>
                     {targetNotFound && (
-                        <Button mt="3" size="sm" colorPalette="blue" onClick={handleSkip}>
-                            Pular este tour
-                        </Button>
+                        <Text fontSize="xs" color="fg.muted" mb="3">
+                            Pode ser que a página ainda esteja carregando.
+                        </Text>
+                    )}
+                    {targetNotFound && (
+                        <Flex gap="3" justify="center" flexWrap="wrap">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                px="4"
+                                borderRadius="lg"
+                                onClick={() => {
+                                    retryRef.current = 0;
+                                    setTargetNotFound(false);
+                                }}
+                            >
+                                Tentar novamente
+                            </Button>
+                            <Button size="sm" colorPalette="blue" px="4" borderRadius="lg" onClick={next}>
+                                Pular passo
+                            </Button>
+                            <Button size="sm" variant="ghost" color="fg.muted" px="4" onClick={handleSkip}>
+                                Sair
+                            </Button>
+                        </Flex>
                     )}
                 </Box>
             </Flex>
@@ -223,6 +310,7 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
     };
 
     const pad = 8;
+    const effectiveTooltipWidth = Math.min(340, window.innerWidth - 32);
     const tooltipPos = getTooltipPosition(
         {
             top: highlight.top - pad,
@@ -231,7 +319,7 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
             height: highlight.height + pad * 2,
         },
         currentStep.position || "bottom",
-        340,
+        effectiveTooltipWidth,
         200
     );
 
@@ -285,7 +373,8 @@ export function OnboardingTour({ steps, tourId, onComplete, onSkip }: Onboarding
                     position="absolute"
                     top={`${tooltipPos.top}px`}
                     left={`${tooltipPos.left}px`}
-                    w="340px"
+                    w={{ base: "calc(100vw - 32px)", sm: "340px" }}
+                    maxW="340px"
                     bg="bg.surface"
                     borderRadius="16px"
                     boxShadow="xl"

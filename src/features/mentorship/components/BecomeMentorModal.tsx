@@ -5,8 +5,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
+    Box,
     Button,
+    Flex,
+    Icon,
     Input,
+    Text,
     Textarea,
     VStack,
 } from "@chakra-ui/react";
@@ -14,14 +18,13 @@ import {
     DialogRoot,
     DialogTrigger,
     DialogContent,
-    DialogHeader,
-    DialogTitle,
     DialogBody,
     DialogFooter,
     DialogActionTrigger,
     DialogCloseTrigger,
 } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { LuHandshake, LuSparkles, LuBriefcase, LuClock, LuLinkedin, LuPenLine } from "react-icons/lu";
 import { UDVRegion } from "@/types/user";
 import { useMentorshipStore } from "../store";
 import { createMentorProfile } from "../services";
@@ -82,13 +85,13 @@ export const BecomeMentorModal = ({
 
             toaster.create({
                 title: "Perfil criado!",
-                description: "Você agora é um mentor.",
+                description: "Você agora é um mentor. Bem-vindo à rede de mentorias!",
                 type: "success",
             });
 
             setOpen(false);
             reset();
-            fetchMentors(userRegion); // Refresh list
+            fetchMentors(userRegion);
             onSuccess?.();
         } catch (error) {
             log.error("Error creating mentor profile:", error);
@@ -111,121 +114,186 @@ export const BecomeMentorModal = ({
                 maxW="lg"
                 w="full"
                 mx="4"
-                borderRadius="xl"
-                boxShadow="xl"
+                borderRadius="2xl"
+                boxShadow="2xl"
+                overflow="hidden"
             >
-                <DialogHeader p="6" pb="2">
-                    <DialogTitle fontSize="xl" fontWeight="semibold">Tornar-se Mentor</DialogTitle>
-                </DialogHeader>
-                <DialogBody px="6" py="4">
+                {/* Colorful header */}
+                <Box
+                    bg="linear-gradient(135deg, #3B82F6 0%, #14B8A6 100%)"
+                    px="6"
+                    pt="8"
+                    pb="6"
+                    textAlign="center"
+                >
+                    <Flex
+                        w="64px"
+                        h="64px"
+                        borderRadius="full"
+                        bg="whiteAlpha.200"
+                        align="center"
+                        justify="center"
+                        mx="auto"
+                        mb="4"
+                    >
+                        <Icon as={LuHandshake} boxSize="32px" color="white" />
+                    </Flex>
+                    <Text fontSize="xl" fontWeight="800" color="white">
+                        Tornar-se Mentor
+                    </Text>
+                    <Text fontSize="sm" color="whiteAlpha.800" mt="2" maxW="360px" mx="auto">
+                        Compartilhe sua experiência e ajude outros empreendedores da comunidade a crescer.
+                    </Text>
+                </Box>
+
+                <DialogBody px="6" py="5">
                     <form id="become-mentor-form" onSubmit={handleSubmit(onSubmit)}>
                         <VStack gap="5" align="stretch">
                             <Field
-                                label="Biografia"
+                                label={
+                                    <Flex align="center" gap="2">
+                                        <Icon as={LuPenLine} boxSize="14px" color="brand.primary" />
+                                        <Text fontWeight="600">Sua história</Text>
+                                    </Flex>
+                                }
                                 invalid={!!errors.bio}
                                 errorText={errors.bio?.message as string}
                                 required
                             >
                                 <Textarea
                                     {...register("bio")}
-                                    placeholder="Conte um pouco sobre sua trajetória..."
+                                    placeholder="Conte um pouco sobre sua trajetória empreendedora, o que te motiva e como você pode ajudar..."
+                                    borderRadius="xl"
+                                    p="4"
+                                    minH="100px"
+                                    bg="bg.subtle"
                                     border="1px solid"
-                                    borderColor="gray.200"
-                                    borderRadius="md"
-                                    p="3"
-                                    _placeholder={{ color: "gray.400" }}
-                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
+                                    borderColor="border.default"
+                                    _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
                                 />
                             </Field>
 
                             <Field
-                                label="Especialidades (separadas por vírgula)"
+                                label={
+                                    <Flex align="center" gap="2">
+                                        <Icon as={LuSparkles} boxSize="14px" color="brand.primary" />
+                                        <Text fontWeight="600">Especialidades</Text>
+                                    </Flex>
+                                }
                                 invalid={!!errors.expertise}
                                 errorText={errors.expertise?.message as string}
+                                helperText="Separe por vírgula. Ex: Marketing, Vendas, Gestão"
                                 required
                             >
                                 <Input
                                     {...register("expertise")}
                                     placeholder="Marketing, Vendas, Gestão..."
+                                    borderRadius="xl"
+                                    px="4"
+                                    py="3"
+                                    bg="bg.subtle"
                                     border="1px solid"
-                                    borderColor="gray.200"
-                                    borderRadius="md"
-                                    px="3"
-                                    py="2"
-                                    _placeholder={{ color: "gray.400" }}
-                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
+                                    borderColor="border.default"
+                                    _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
                                 />
                             </Field>
+
+                            <Flex gap="4" direction={{ base: "column", sm: "row" }}>
+                                <Field
+                                    label={
+                                        <Flex align="center" gap="2">
+                                            <Icon as={LuBriefcase} boxSize="14px" color="brand.primary" />
+                                            <Text fontWeight="600">Experiência (anos)</Text>
+                                        </Flex>
+                                    }
+                                    invalid={!!errors.yearsOfExperience}
+                                    errorText={errors.yearsOfExperience?.message as string}
+                                    required
+                                >
+                                    <Input
+                                        type="number"
+                                        {...register("yearsOfExperience")}
+                                        placeholder="ex.: 10"
+                                        borderRadius="xl"
+                                        px="4"
+                                        py="3"
+                                        bg="bg.subtle"
+                                        border="1px solid"
+                                        borderColor="border.default"
+                                        _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
+                                    />
+                                </Field>
+
+                                <Field
+                                    label={
+                                        <Flex align="center" gap="2">
+                                            <Icon as={LuClock} boxSize="14px" color="brand.primary" />
+                                            <Text fontWeight="600">Disponibilidade</Text>
+                                        </Flex>
+                                    }
+                                    invalid={!!errors.availability}
+                                    errorText={errors.availability?.message as string}
+                                    required
+                                >
+                                    <Input
+                                        {...register("availability")}
+                                        placeholder="Noites, fins de semana..."
+                                        borderRadius="xl"
+                                        px="4"
+                                        py="3"
+                                        bg="bg.subtle"
+                                        border="1px solid"
+                                        borderColor="border.default"
+                                        _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
+                                    />
+                                </Field>
+                            </Flex>
 
                             <Field
-                                label="Anos de Experiência"
-                                invalid={!!errors.yearsOfExperience}
-                                errorText={errors.yearsOfExperience?.message as string}
-                                required
-                            >
-                                <Input
-                                    type="number"
-                                    {...register("yearsOfExperience")}
-                                    border="1px solid"
-                                    borderColor="gray.200"
-                                    borderRadius="md"
-                                    px="3"
-                                    py="2"
-                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
-                                />
-                            </Field>
-
-                            <Field
-                                label="Disponibilidade"
-                                invalid={!!errors.availability}
-                                errorText={errors.availability?.message as string}
-                                required
-                            >
-                                <Input
-                                    {...register("availability")}
-                                    placeholder="Ex: Segundas à noite, Fins de semana"
-                                    border="1px solid"
-                                    borderColor="gray.200"
-                                    borderRadius="md"
-                                    px="3"
-                                    py="2"
-                                    _placeholder={{ color: "gray.400" }}
-                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
-                                />
-                            </Field>
-
-                             <Field
-                                label="LinkedIn (Opcional)"
+                                label={
+                                    <Flex align="center" gap="2">
+                                        <Icon as={LuLinkedin} boxSize="14px" color="brand.primary" />
+                                        <Text fontWeight="600">LinkedIn</Text>
+                                        <Text fontSize="xs" color="fg.muted" fontWeight="400">(opcional)</Text>
+                                    </Flex>
+                                }
                                 invalid={!!errors.linkedinUrl}
                                 errorText={errors.linkedinUrl?.message as string}
                             >
                                 <Input
                                     {...register("linkedinUrl")}
-                                    placeholder="https://linkedin.com/in/..."
+                                    placeholder="https://linkedin.com/in/seu-perfil"
+                                    borderRadius="xl"
+                                    px="4"
+                                    py="3"
+                                    bg="bg.subtle"
                                     border="1px solid"
-                                    borderColor="gray.200"
-                                    borderRadius="md"
-                                    px="3"
-                                    py="2"
-                                    _placeholder={{ color: "gray.400" }}
-                                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-blue-500)" }}
+                                    borderColor="border.default"
+                                    _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
                                 />
                             </Field>
                         </VStack>
                     </form>
                 </DialogBody>
-                <DialogFooter p="6" pt="4" gap="3">
+
+                <DialogFooter px="6" pb="6" pt="2" gap="3">
                     <DialogActionTrigger asChild>
-                        <Button padding={2} border="1px solid" borderColor="gray.200" borderRadius="md" variant="outline">Cancelar</Button>
+                        <Button variant="ghost" borderRadius="xl" px="5">
+                            Cancelar
+                        </Button>
                     </DialogActionTrigger>
                     <Button
                         type="submit"
-                        padding={2}
                         form="become-mentor-form"
                         loading={isSubmitting}
-                        colorPalette="blue"
+                        bg="brand.primary"
+                        color="white"
+                        borderRadius="xl"
+                        px="6"
+                        _hover={{ bg: "brand.primary.dark" }}
                     >
-                        Confirmar
+                        <Icon as={LuHandshake} mr="2" />
+                        Confirmar e Publicar
                     </Button>
                 </DialogFooter>
                 <DialogCloseTrigger />

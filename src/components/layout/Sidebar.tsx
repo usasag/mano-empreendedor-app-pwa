@@ -32,7 +32,7 @@ const mainNavItems = [
     { label: "Bazar do Desapego", href: "/desapega", icon: LuMessageCircle },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
-    { label: "Recursos", href: "/resources", icon: LuFileText },
+    { label: "Recursos e Tutoriais", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Tickets", href: "/tickets", icon: LuLifeBuoy },
     { label: "Notificações", href: "/notifications", icon: LuBell },
@@ -139,8 +139,6 @@ export function Sidebar() {
                                 data-tour={
                                     item.href === "/marketplace" ? "sidebar-marketplace"
                                     : item.href === "/learn" ? "sidebar-learn"
-                                    : item.href === "/my-store" ? "sidebar-my-store"
-                                    : item.href === "/my-courses" ? "sidebar-my-courses"
                                     : undefined
                                 }
                             >
@@ -245,6 +243,7 @@ export function Sidebar() {
                                         fontSize="sm"
                                         transition="all 0.15s"
                                         _hover={{ bg: isActive ? "green.100" : "bg.panel" }}
+                                        data-tour={item.href === "/my-store" ? "sidebar-my-store" : undefined}
                                     >
                                         <Icon as={item.icon} boxSize="20px" aria-hidden="true" />
                                         <Text>{item.href === "/my-store" ? t("navigation.myStores") : item.label}</Text>

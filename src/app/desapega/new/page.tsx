@@ -22,17 +22,13 @@ import { toaster } from "@/components/ui/toaster";
 import { validateProhibitedContent } from "@/lib/constants";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
-const CONDITIONS = [
-    { value: "novo", label: "Novo" },
-    { value: "semi-novo", label: "Semi-novo" },
-    { value: "usado", label: "Usado" },
-];
-
 export default function NewDesapegaItemPage() {
     const router = useRouter();
+    const { t } = useLanguage();
     const { profile } = useAuthStore();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [loading, setLoading] = useState(false);
@@ -44,6 +40,12 @@ export default function NewDesapegaItemPage() {
     const [images, setImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
     const previewsRef = useRef<string[]>([]);
+
+    const CONDITIONS = [
+        { value: "novo", label: t("desapega.conditionLabelNovo") || "Novo" },
+        { value: "semi-novo", label: t("desapega.conditionLabelSemiNovo") || "Semi-novo" },
+        { value: "usado", label: t("desapega.conditionLabelUsado") || "Usado" },
+    ];
 
     // Update ref when state changes to ensure we have the latest list for cleanup
     useEffect(() => {
@@ -90,14 +92,14 @@ export default function NewDesapegaItemPage() {
                     }
                 }
             } catch {
-                toaster.error({ title: "Erro ao carregar estados" });
+                toaster.error({ title: t("desapega.stateLoadError") });
             } finally {
                 setLoadingStates(false);
             }
         };
 
         void loadStates();
-    }, [editingLocation, selectedState]);
+    }, [editingLocation, selectedState, t]);
 
     useEffect(() => {
         if (!editingLocation || !selectedStateId) {
@@ -111,19 +113,19 @@ export default function NewDesapegaItemPage() {
                 const res = await fetchCitiesByState(selectedStateId);
                 setCities(res);
             } catch {
-                toaster.error({ title: "Erro ao carregar cidades" });
+                toaster.error({ title: t("desapega.cityLoadError") });
             } finally {
                 setLoadingCities(false);
             }
         };
 
         void loadCities();
-    }, [editingLocation, selectedStateId]);
+    }, [editingLocation, selectedStateId, t]);
 
     const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
         if (images.length + files.length > 5) {
-            toaster.error({ title: "Máximo de 5 imagens" });
+            toaster.error({ title: t("desapega.maxImagesError") });
             return;
         }
         
@@ -152,17 +154,17 @@ export default function NewDesapegaItemPage() {
 
     const handleSubmit = async () => {
         if (!title || !description || !price || !category || !profile) {
-            toaster.error({ title: "Preencha todos os campos obrigatórios" });
+            toaster.error({ title: t("desapega.fillRequiredError") });
             return;
         }
 
         if (images.length === 0) {
-            toaster.error({ title: "Adicione pelo menos uma imagem" });
+            toaster.error({ title: t("desapega.addOneImageError") });
             return;
         }
 
         if (!(selectedState || profile.state) || !(selectedCity || profile.city)) {
-            toaster.error({ title: "Complete seu perfil com cidade e estado" });
+            toaster.error({ title: t("desapega.completeProfileError") });
             return;
         }
 
@@ -171,13 +173,13 @@ export default function NewDesapegaItemPage() {
             // Validate prohibited content
             const titleViolations = validateProhibitedContent(title);
             if (titleViolations.length > 0) {
-                toaster.error({ title: `Título contém termos proibidos: ${titleViolations.join(", ")}` });
+                toaster.error({ title: t("desapega.titleProhibitedError", { terms: titleViolations.join(", ") }) });
                 setLoading(false);
                 return;
             }
             const descViolations = validateProhibitedContent(description);
             if (descViolations.length > 0) {
-                toaster.error({ title: `Descrição contém termos proibidos: ${descViolations.join(", ")}` });
+                toaster.error({ title: t("desapega.descProhibitedError", { terms: descViolations.join(", ") }) });
                 setLoading(false);
                 return;
             }
@@ -220,10 +222,10 @@ export default function NewDesapegaItemPage() {
                 compressedImages
             );
 
-            toaster.success({ title: "Anúncio criado com sucesso!" });
+            toaster.success({ title: t("desapega.publishSuccess") });
             router.push("/desapega");
         } catch {
-            toaster.error({ title: "Erro ao criar anúncio" });
+            toaster.error({ title: t("desapega.publishError") });
         } finally {
             setLoading(false);
         }
@@ -246,12 +248,12 @@ export default function NewDesapegaItemPage() {
                     <Flex align="center" gap="6px" mb="16px" opacity={0.7}>
                         <Icon as={LuArrowLeft} boxSize="20px" />
                         <Text fontSize="sm" fontWeight="500">
-                            Voltar
+                            {t("desapega.backBtn")}
                         </Text>
                     </Flex>
                 </Link>
                 <Text fontSize="xl" fontWeight="800" color="fg.default">
-                    Novo Anúncio
+                    {t("desapega.newAdTitle")}
                 </Text>
             </MotionBox>
 
@@ -261,7 +263,7 @@ export default function NewDesapegaItemPage() {
                     {/* Images */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="12px">
-                            Imagens (máx. 5)
+                            {t("desapega.imagesLabel")}
                         </Text>
                         <input
                             ref={fileInputRef}
@@ -325,12 +327,12 @@ export default function NewDesapegaItemPage() {
                     {/* Title */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                            Título *
+                            {t("desapega.titleLabel")}
                         </Text>
                         <Input
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            placeholder="Ex: iPhone 13 Pro Max 256GB"
+                            placeholder={t("desapega.titlePlaceholder")}
                             bg="bg.panel"
                             borderRadius="12px"
                             py="14px"
@@ -344,12 +346,12 @@ export default function NewDesapegaItemPage() {
                     {/* Description */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                            Descrição *
+                            {t("desapega.descLabel")}
                         </Text>
                         <Textarea
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Descreva o item, condições de uso, defeitos (se houver)..."
+                            placeholder={t("desapega.descPlaceholder")}
                             bg="bg.panel"
                             borderRadius="12px"
                             py="14px"
@@ -365,7 +367,7 @@ export default function NewDesapegaItemPage() {
                     {/* Original Price (New Value) */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                            Valor quando novo (opcional)
+                            {t("desapega.originalPriceLabel")}
                         </Text>
                         <Flex
                             align="center"
@@ -398,14 +400,14 @@ export default function NewDesapegaItemPage() {
                             />
                         </Flex>
                         <Text fontSize="xs" color="fg.muted" mt="4px">
-                            💡 O preço sugerido será 50% deste valor
+                            {t("desapega.priceTip")}
                         </Text>
                     </Box>
 
                     {/* Price */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                            Preço *
+                            {t("desapega.priceLabel")}
                         </Text>
                         <Flex
                             align="center"
@@ -433,7 +435,7 @@ export default function NewDesapegaItemPage() {
                     {/* Category */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                            Categoria *
+                            {t("desapega.categoryLabel")}
                         </Text>
                         <Flex
                             align="center"
@@ -452,7 +454,7 @@ export default function NewDesapegaItemPage() {
                                 bg="transparent"
                                 border="none"
                             >
-                                <option value="">Selecione uma categoria</option>
+                                <option value="">{t("desapega.selectCategoryPlaceholder")}</option>
                                 {DESAPEGA_CATEGORIES.map((cat: string) => (
                                     <option key={cat} value={cat}>{cat}</option>
                                 ))}
@@ -464,7 +466,7 @@ export default function NewDesapegaItemPage() {
                     {/* Condition */}
                     <Box>
                         <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                            Condição *
+                            {t("desapega.conditionLabel")}
                         </Text>
                         <Flex gap="10px">
                             {CONDITIONS.map((cond) => (
@@ -501,7 +503,7 @@ export default function NewDesapegaItemPage() {
                             <Flex align="center" gap="8px">
                             <Icon as={LuMapPin} boxSize="18px" color="brand.secondary" />
                             <Text fontSize="sm" fontWeight="600" color="fg.default">
-                                Localização
+                                {t("desapega.locationLabel")}
                             </Text>
                             </Flex>
                             <Button
@@ -511,20 +513,20 @@ export default function NewDesapegaItemPage() {
                                 px={2}
                             >
                                 <Icon as={LuPencil} mr={1} />
-                                {editingLocation ? "Fechar" : "Editar"}
+                                {editingLocation ? t("desapega.closeLocationBtn") : t("desapega.editLocationBtn")}
                             </Button>
                         </Flex>
                         <Text fontSize="sm" color="fg.muted">
                             {(selectedCity || profile?.city || "Cidade não definida")}, {(selectedStateName || profile?.stateName || profile?.state || "Estado não definido")}
                         </Text>
                         <Text fontSize="xs" color="fg.muted" mt="4px">
-                            Região: {profile?.region}
+                            {t("desapega.regionText", { region: profile?.region || "" })}
                         </Text>
 
                         {editingLocation && (
                             <Flex direction="column" gap={3} mt={3}>
                                 <Box>
-                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Estado</Text>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>{t("desapega.stateLabel")}</Text>
                                     <NativeSelectRoot size="sm" disabled={loadingStates}>
                                         <NativeSelectField
                                             value={selectedStateId?.toString() || ""}
@@ -538,7 +540,7 @@ export default function NewDesapegaItemPage() {
                                                 setSelectedCity("");
                                             }}
                                         >
-                                            <option value="">{loadingStates ? "Carregando estados..." : "Selecione um estado"}</option>
+                                            <option value="">{loadingStates ? t("desapega.loadingStatesOption") : t("desapega.selectStateFirstOption")}</option>
                                             {states.map((s) => (
                                                 <option key={s.id} value={s.id}>{s.nome}</option>
                                             ))}
@@ -547,7 +549,7 @@ export default function NewDesapegaItemPage() {
                                 </Box>
 
                                 <Box>
-                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Cidade</Text>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>{t("desapega.cityLabel")}</Text>
                                     <NativeSelectRoot size="sm" disabled={!selectedStateId || loadingCities}>
                                         <NativeSelectField
                                             value={selectedCity}
@@ -555,10 +557,10 @@ export default function NewDesapegaItemPage() {
                                         >
                                             <option value="">
                                                 {!selectedStateId
-                                                    ? "Selecione um estado primeiro"
+                                                    ? t("desapega.selectStateFirstOption")
                                                     : loadingCities
-                                                        ? "Carregando cidades..."
-                                                        : "Selecione uma cidade"}
+                                                        ? t("desapega.loadingCitiesOption")
+                                                        : t("desapega.allCitiesOption")}
                                             </option>
                                             {cities.map((c) => (
                                                 <option key={c.id} value={c.nome}>{c.nome}</option>
@@ -585,7 +587,7 @@ export default function NewDesapegaItemPage() {
                         loading={loading}
                         disabled={loading || (editingLocation && (!selectedState || !selectedCity))}
                     >
-                        Publicar Anúncio
+                        {t("desapega.publishBtn")}
                     </Button>
                 </Flex>
             </Box>

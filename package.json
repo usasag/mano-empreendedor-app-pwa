@@ -16,8 +16,8 @@
     "create:cdu-admin": "tsx scripts/create-cdu-global-admin.ts",
     "backfill:mentorship-timestamps": "tsx scripts/backfill-mentorship-timestamps.ts",
     "test-firebase": "tsx scripts/test-firebase.ts",
-    "cleanup-sessions": "tsx scripts/cleanup-active-sessions.ts",
-    "test:mail": "tsx scripts/test-email.ts"
+    "test:mail": "tsx scripts/test-email.ts",
+    "seed:content": "tsx scripts/seed-tutorials-platforms.ts"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.33.0",

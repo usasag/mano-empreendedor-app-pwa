@@ -19,8 +19,9 @@ import {
 import Link from "next/link";
 import { useNotificationStore } from "@/features/notifications/store";
 import { useAuthStore } from "@/features/auth/store";
-import { NOTIFICATION_TYPE_LABELS, NOTIFICATION_TYPE_THEMES } from "@/types/notification";
+import { NOTIFICATION_TYPE_THEMES } from "@/types/notification";
 import type { AppNotification, NotificationType } from "@/types/notification";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
@@ -46,24 +47,6 @@ const TYPE_ICONS: Record<string, typeof LuStore> = {
     new_review: LuStar,
 };
 
-function formatDate(date: Date): string {
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMin = Math.floor(diffMs / 60000);
-    const diffHour = Math.floor(diffMs / 3600000);
-    const diffDay = Math.floor(diffMs / 86400000);
-
-    if (diffMin < 1) return "agora";
-    if (diffMin < 60) return `${diffMin} min atrás`;
-    if (diffHour < 24) return `${diffHour} hora${diffHour > 1 ? "s" : ""} atrás`;
-    if (diffDay < 7) return `${diffDay} dia${diffDay > 1 ? "s" : ""} atrás`;
-    return date.toLocaleDateString("pt-BR", {
-        day: "2-digit",
-        month: "long",
-        year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
-    });
-}
-
 function NotificationCard({
     notification,
     onRead,
@@ -71,9 +54,28 @@ function NotificationCard({
     notification: AppNotification;
     onRead: (id: string) => void;
 }) {
-    const typeLabel = NOTIFICATION_TYPE_LABELS[notification.type] || notification.type;
+    const { t } = useLanguage();
+    const typeLabel = t(`notifications.${notification.type}`);
     const IconComp = TYPE_ICONS[notification.type] || LuBell;
     const theme = NOTIFICATION_TYPE_THEMES[notification.type as NotificationType];
+
+    const formatDate = (date: Date): string => {
+        const now = new Date();
+        const diffMs = now.getTime() - date.getTime();
+        const diffMin = Math.floor(diffMs / 60000);
+        const diffHour = Math.floor(diffMs / 3600000);
+        const diffDay = Math.floor(diffMs / 86400000);
+
+        if (diffMin < 1) return t("notifications.now");
+        if (diffMin < 60) return t("notifications.minutesAgo", { count: diffMin });
+        if (diffHour < 24) return diffHour === 1 ? t("notifications.hoursAgo", { count: diffHour }) : t("notifications.hoursAgoPlural", { count: diffHour });
+        if (diffDay < 7) return diffDay === 1 ? t("notifications.daysAgo", { count: diffDay }) : t("notifications.daysAgoPlural", { count: diffDay });
+        return date.toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "long",
+            year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+        });
+    };
 
     return (
         <MotionBox
@@ -144,6 +146,7 @@ function NotificationCard({
 }
 
 export default function NotificationsPage() {
+    const { t } = useLanguage();
     const user = useAuthStore((s) => s.user);
     const unreadCount = useNotificationStore((s) => s.unreadCount);
     const notifications = useNotificationStore((s) => s.notifications);
@@ -183,13 +186,15 @@ export default function NotificationsPage() {
                         </Button>
                     </Link>
                     <Text fontSize="2xl" fontWeight="800">
-                        Notificações
+                        {t("notifications.title")}
                     </Text>
                 </Flex>
                 <Text fontSize="sm" opacity={0.85}>
                     {unreadCount > 0
-                        ? `${unreadCount} não lida${unreadCount > 1 ? "s" : ""}`
-                        : "Tudo em dia!"}
+                        ? unreadCount === 1
+                            ? t("notifications.unreadCountSingle")
+                            : t("notifications.unreadCountPlural", { count: unreadCount })
+                        : t("notifications.unreadEmpty")}
                 </Text>
             </MotionBox>
 
@@ -207,7 +212,7 @@ export default function NotificationsPage() {
                             boxShadow="card"
                             px={4}
                         >
-                            Todas
+                            {t("notifications.allFilter")}
                         </Button>
                         <Button
                             size="sm"
@@ -219,7 +224,7 @@ export default function NotificationsPage() {
                             boxShadow="card"
                             px={4}
                         >
-                            Não lidas {unreadCount > 0 && `(${unreadCount})`}
+                            {t("notifications.unreadFilter")} {unreadCount > 0 && `(${unreadCount})`}
                         </Button>
                     </Flex>
                     {unreadCount > 0 && user && (
@@ -230,7 +235,7 @@ export default function NotificationsPage() {
                             onClick={() => markAllRead(user.uid)}
                         >
                             <LuCheckCheck size={14} />
-                            Marcar todas como lidas
+                            {t("notifications.markAllReadBtn")}
                         </Button>
                     )}
                 </Flex>
@@ -252,10 +257,10 @@ export default function NotificationsPage() {
                     >
                         <Icon as={LuBell} boxSize="48px" color="fg.muted" mb="4" opacity={0.4} />
                         <Text fontSize="lg" fontWeight="600" color="fg.default">
-                            {filter === "unread" ? "Nenhuma notificação não lida" : "Nenhuma notificação"}
+                            {filter === "unread" ? t("notifications.emptyUnreadTitle") : t("notifications.emptyTitle")}
                         </Text>
                         <Text fontSize="sm" color="fg.muted" mt="1">
-                            Suas notificações aparecerão aqui
+                            {t("notifications.emptyDesc")}
                         </Text>
                     </Flex>
                 ) : (

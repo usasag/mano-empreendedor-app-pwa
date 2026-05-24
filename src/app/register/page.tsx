@@ -28,6 +28,8 @@ import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-sele
 import { Checkbox } from "@/components/ui/checkbox";
 import { isOutsideBrazilRegion } from "@/lib/constants";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { LanguageToggle } from "@/components/layout/LanguageToggle";
+import { ColorModeButton } from "@/components/ui/color-mode";
 
 const MotionBox = motion.create(Box);
 
@@ -57,7 +59,7 @@ export default function RegisterPage() {
     const [outsideBrazil, setOutsideBrazil] = useState(false);
     const [outsideBrazilLocation, setOutsideBrazilLocation] = useState("");
     const [preferEnglish, setPreferEnglish] = useState(false);
-    const { t } = useLanguage();
+    const { t, setLocale } = useLanguage();
 
     useEffect(() => {
         fetchStates()
@@ -139,6 +141,7 @@ export default function RegisterPage() {
 
         try {
             await signUp(data);
+            setLocale(data.languagePreference === "en-US" ? "en-US" : "pt-BR");
             if (selectedInterests.includes("vendedor")) {
                 toaster.success({
                     title: t("register.accountCreatedTitle"),
@@ -160,6 +163,8 @@ export default function RegisterPage() {
         <Box
             minH="100dvh"
             bg="linear-gradient(180deg, #14B8A6 0%, #0D9488 40%, var(--chakra-colors-bg-canvas) 40.1%)"
+            _light={{ bg: "linear-gradient(180deg, #14B8A6 0%, #0D9488 40%, var(--chakra-colors-gray-100) 40.1%)" }}
+            _dark={{ bg: "linear-gradient(180deg, #14B8A6 0%, #0D9488 40%, var(--chakra-colors-bg-canvas) 40.1%)" }}
             display="flex"
             flexDirection="column"
         >
@@ -172,14 +177,20 @@ export default function RegisterPage() {
                 pb="36px"
                 color="white"
             >
-                <Link href="/login">
-                    <Flex align="center" gap="6px" mb="16px" opacity={0.85}>
-                        <Icon as={LuArrowLeft} boxSize="20px" />
-                        <Text fontSize="sm" fontWeight="500">
-                            {t("register.back")}
-                        </Text>
+                <Flex justify="space-between" align="center" mb="10px">
+                    <Link href="/login">
+                        <Flex align="center" gap="6px" opacity={0.85}>
+                            <Icon as={LuArrowLeft} boxSize="20px" />
+                            <Text fontSize="sm" fontWeight="500">
+                                {t("register.back")}
+                            </Text>
+                        </Flex>
+                    </Link>
+                    <Flex gap="8px">
+                        <LanguageToggle />
+                        <ColorModeButton size="md" />
                     </Flex>
-                </Link>
+                </Flex>
                 <Text fontSize="2xl" fontWeight="900">
                     {t("register.createAccountTitle")}
                 </Text>

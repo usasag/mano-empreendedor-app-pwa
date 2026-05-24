@@ -377,8 +377,9 @@ export default function LessonPage() {
                             currentUserId={user?.uid}
                             currentUser={user ? {
                                 uid: user.uid,
-                                displayName: activeCourse?.owner.displayName || "",
+                                displayName: user.displayName || "",
                                 email: user.email || "",
+                                photoURL: user.photoURL || "",
                             } : undefined}
                             parentDocId={courseId}
                         />

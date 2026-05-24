@@ -7,6 +7,7 @@ export const INSTRUCTOR_TOUR_ID = "instructor-welcome";
 export const vendorTourSteps: TourStep[] = [
     {
         target: '[data-tour="sidebar-my-store"]',
+        mobileTarget: '[data-tour="mobile-profile"]',
         title: "Sua loja começa aqui!",
         body: "Clique em \"Minhas Lojas\" para começar a montar sua loja no Mercado Pró-Familia. É aqui que você vai gerenciar tudo.",
         position: "right",
@@ -41,6 +42,7 @@ export const vendorTourSteps: TourStep[] = [
 export const buyerTourSteps: TourStep[] = [
     {
         target: '[data-tour="sidebar-marketplace"]',
+        mobileTarget: '[data-tour="mobile-marketplace"]',
         title: "Bem-vindo ao Mercado!",
         body: "Aqui é onde você encontra todas as lojas e produtos disponíveis na sua região. Vamos explorar?",
         position: "right",
@@ -60,14 +62,16 @@ export const buyerTourSteps: TourStep[] = [
     },
     {
         target: '[data-tour="sidebar-cart"]',
+        mobileTarget: '[data-tour="mobile-cart"]',
         title: "Seu carrinho de compras",
         body: "Quando encontrar algo que gostar, adicione ao carrinho. Aqui você pode revisar tudo e finalizar o pedido pelo WhatsApp!",
         position: "right",
     },
     {
         target: '[data-tour="sidebar-learn"]',
+        mobileTarget: '[data-tour="marketplace-search"]',
         title: "Aprenda e cresça",
-        body: "Também temos cursos gratuitos e pagos sobre empreendedorismo, gestão e muito mais. Dá uma olhada!",
+        body: "Também temos cursos gratuitos e pagos sobre empreendedorismo, gestão e muito mais. Acesse pelo menu \"Aprender\"!",
         position: "right",
     },
 ];
@@ -75,6 +79,7 @@ export const buyerTourSteps: TourStep[] = [
 export const instructorTourSteps: TourStep[] = [
     {
         target: '[data-tour="sidebar-my-courses"]',
+        mobileTarget: '[data-tour="mobile-profile"]',
         title: "Seus cursos ficam aqui",
         body: "Clique em \"Meus Cursos\" para criar e gerenciar seus cursos. Vamos criar o primeiro!",
         position: "right",

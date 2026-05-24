@@ -8,7 +8,7 @@ import type { AppNotification } from "@/types/notification";
 
 const log = createLogger("fcm");
 const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY || "";
-const MAX_FCM_TOKENS_PER_USER = 5;
+const MAX_FCM_TOKENS_PER_USER = 3;
 
 function tokenStorageKey(userId: string): string {
     return `fcm_current_token:${userId}`;
@@ -63,10 +63,15 @@ export async function requestNotificationPermission(userId: string): Promise<str
             ? window.localStorage.getItem(tokenStorageKey(userId))
             : null;
 
-        const normalized = [
-            token,
-            ...existingTokens.filter((t) => t !== token && t !== previousToken),
-        ].slice(0, MAX_FCM_TOKENS_PER_USER);
+        // Deduplicate: remove the current token if already present, remove the
+        // previous token from this device (it's been rotated), then deduplicate
+        // the entire array to eliminate any other duplicates that may have crept in.
+        const uniqueExisting = Array.from(new Set(
+            existingTokens.filter((t) => t !== token && t !== previousToken)
+        ));
+
+        // Put current token first, cap at MAX_FCM_TOKENS_PER_USER
+        const normalized = [token, ...uniqueExisting].slice(0, MAX_FCM_TOKENS_PER_USER);
 
         if (userSnap.exists()) {
             await updateDoc(userRef, {

@@ -143,27 +143,9 @@ function toTimestamp(date: Date) {
 }
 
 async function getActiveUsersNow(filter?: { userId?: string; role?: string }): Promise<number> {
-    const sessionsRef = collection(db, "active_sessions");
-    const constraints: QueryConstraint[] = [orderBy("lastSeen", "desc"), limit(500)];
-
-    if (filter?.userId) {
-        constraints.unshift(where("userId", "==", filter.userId));
-    }
-
-    if (filter?.role) {
-        constraints.unshift(where("userRole", "==", filter.role));
-    }
-
-    const snapshot = await getDocs(query(sessionsRef, ...constraints));
-    const maxAgeMs = 65 * 1000;
-    const now = Date.now();
-
-    return snapshot.docs.filter((docSnap) => {
-        const data = docSnap.data();
-        const lastSeen = data.lastSeen?.toDate?.();
-        if (!lastSeen) return false;
-        return now - lastSeen.getTime() <= maxAgeMs;
-    }).length;
+    // Presence tracking removed — active_sessions collection is no longer written to.
+    // Return 0; the admin dashboard card will show "—" or be hidden.
+    return 0;
 }
 
 function aggregateTopProducts(logs: PurchaseIntentLog[]): TopItemMetric[] {

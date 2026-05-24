@@ -43,13 +43,13 @@ function NotificationItem({
     return (
         <Flex
             asChild
-            px="3"
-            py="2.5"
+            px="4"
+            py="3"
             gap="3"
             align="flex-start"
             cursor="pointer"
             bg={notification.read ? "transparent" : theme.softBg}
-            _hover={{ bg: "bg.panel" }}
+            _hover={{ bg: "bg.muted" }}
             borderBottom="1px solid"
             borderColor="border.default"
             onClick={() => !notification.read && onRead(notification.id)}
@@ -131,10 +131,10 @@ export function NotificationBell() {
                     )}
                 </Box>
             </PopoverTrigger>
-            <PopoverContent w="360px" maxH="480px" borderRadius="16px" overflow="hidden">
-                <PopoverHeader borderBottom="1px solid" borderColor="border.default">
-                    <Flex align="center" justify="space-between" py="1">
-                        <Text fontWeight="700" fontSize="md">
+            <PopoverContent w={{ base: "calc(100vw - 32px)", sm: "360px" }} maxH="480px" borderRadius="16px" overflow="hidden" bg="bg.surface" border="1px solid" borderColor="border.default" boxShadow="xl">
+                <PopoverHeader borderBottom="1px solid" borderColor="border.default" bg="bg.panel" px="4" py="3">
+                    <Flex align="center" justify="space-between">
+                        <Text fontWeight="700" fontSize="md" color="fg.default">
                             Notificações
                         </Text>
                         {unreadCount > 0 && (
@@ -170,7 +170,7 @@ export function NotificationBell() {
                         ))
                     )}
                 </PopoverBody>
-                <Box borderTop="1px solid" borderColor="border.default" p="2">
+                <Box borderTop="1px solid" borderColor="border.default" p="3" bg="bg.panel">
                     <Link href="/notifications">
                         <Text
                             fontSize="sm"

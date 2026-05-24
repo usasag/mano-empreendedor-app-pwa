@@ -59,7 +59,7 @@ export function BottomNav() {
             pb="env(safe-area-inset-bottom)"
             display={{ base: "block", md: "none" }}
         >
-            <Flex justify="space-around" align="center" h="60px" maxW="480px" mx="auto" role="list">
+            <Flex justify="space-around" align="center" h="64px" maxW="480px" mx="auto" role="list">
                 {navItems.map((item) => {
                     const isActive =
                         item.href === "/"
@@ -76,6 +76,12 @@ export function BottomNav() {
                                 position="relative"
                                 role="listitem"
                                 aria-current={isActive ? "page" : undefined}
+                                data-tour={
+                                    item.href === "/marketplace" ? "mobile-marketplace"
+                                    : item.href === "/mentorship" ? "mobile-mentorship"
+                                    : item.href === "/profile" ? "mobile-profile"
+                                    : undefined
+                                }
                             >
                                 <AnimatePresence>
                                     {isActive && (
@@ -105,7 +111,7 @@ export function BottomNav() {
                                     />
                                 </Box>
                                 <Text
-                                    fontSize="11px"
+                                    fontSize="12px"
                                     fontWeight={isActive ? "600" : "500"}
                                     color={isActive ? "brand.primary" : "fg.muted"}
                                     lineHeight="1"

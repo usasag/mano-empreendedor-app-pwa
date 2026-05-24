@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   turbopack: {},
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
@@ -26,7 +27,7 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    optimizePackageImports: ["@chakra-ui/react", "react-icons"],
+    optimizePackageImports: ["@chakra-ui/react", "react-icons", "framer-motion"],
   },
 };
 

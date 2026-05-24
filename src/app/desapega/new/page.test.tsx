@@ -1,7 +1,30 @@
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import NewDesapegaItemPage from './page';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { toaster } from '@/components/ui/toaster';
+import { messages } from '@/lib/i18n/messages';
+
+vi.mock('@/lib/i18n/LanguageProvider', () => ({
+  useLanguage: () => ({
+    locale: 'pt-BR' as const,
+    t: (key: string, variables?: Record<string, string | number>) => {
+      const parts = key.split('.');
+      let current: unknown = messages['pt-BR'];
+      for (const part of parts) {
+        if (!current || typeof current !== 'object') return key;
+        current = (current as Record<string, unknown>)[part];
+      }
+      if (typeof current !== 'string') return key;
+      let result = current;
+      if (variables) {
+        Object.entries(variables).forEach(([k, v]) => {
+          result = result.replace(`{${k}}`, String(v));
+        });
+      }
+      return result;
+    },
+    setLocale: vi.fn(),
+  }),
+}));
 
 // Mock dependencies
 vi.mock("next/navigation", () => ({
@@ -58,14 +81,14 @@ vi.mock("@/components/ui/native-select", () => ({
 // Mock Chakra UI
 vi.mock("@chakra-ui/react", async () => {
     return {
-        Box: ({ children, onClick, ...props }: any) => <div onClick={onClick} {...props}>{children}</div>,
-        Flex: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-        Text: ({ children, ...props }: any) => <span {...props}>{children}</span>,
+        Box: ({ children, onClick, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div onClick={onClick} {...props}>{children}</div>,
+        Flex: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+        Text: ({ children, ...props }: React.HTMLAttributes<HTMLSpanElement>) => <span {...props}>{children}</span>,
         Icon: () => <div data-testid="icon" />,
-        Input: (props: any) => <input {...props} />,
-        Button: ({ children, onClick, ...props }: any) => <button onClick={onClick} {...props}>{children}</button>,
-        Textarea: (props: any) => <textarea {...props} />,
-        Image: (props: any) => <img {...props} />,
+        Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
+        Button: ({ children, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button onClick={onClick} {...props}>{children}</button>,
+        Textarea: (props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...props} />,
+        Image: (props: React.ImgHTMLAttributes<HTMLImageElement>) => <img alt={props.alt || ""} {...props} />,
     };
 });
 
@@ -119,13 +142,6 @@ describe('NewDesapegaItemPage Memory Leak Check', () => {
     // The code uses `Box` with `onClick`. It doesn't have a role automatically.
     // We can add a test id or search for the X icon.
     // But let's try to find the remove button by verifying the image is there first.
-
-    const removeButtons = container.querySelectorAll('div > div > div > div > svg');
-    // This is fragile selector.
-    // The component renders `Icon as={LuX}`.
-    // We mocked Icon as <div data-testid="icon" />.
-    // So we can find the remove button by finding the icon.
-    // But there are many icons.
 
     // Let's assume the remove button is the one associated with the image preview.
     // The image preview has alt={`Preview ${index + 1}`}

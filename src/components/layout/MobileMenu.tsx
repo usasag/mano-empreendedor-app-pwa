@@ -35,7 +35,7 @@ const mainNavItems = [
     { label: "Mercado", href: "/marketplace", icon: LuStore },
     { label: "Aprender", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
-    { label: "Recursos", href: "/resources", icon: LuFileText },
+    { label: "Recursos e Tutoriais", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
     { label: "Tickets", href: "/tickets", icon: LuLifeBuoy },
     { label: "Notificações", href: "/notifications", icon: LuBell },
@@ -74,15 +74,19 @@ export function MobileMenu() {
 
     return (
         <DrawerRoot open={open} onOpenChange={(e) => setOpen(e.open)} placement="start">
-            <Box
+            <Flex
                 as="button"
                 p="8px"
+                gap="6px"
+                align="center"
                 onClick={() => setOpen(true)}
                 aria-label="Abrir menu"
                 cursor="pointer"
+                minW="44px"
+                minH="44px"
             >
                 <Icon as={LuMenu} boxSize="24px" color="fg.default" />
-            </Box>
+            </Flex>
 
             <DrawerContent maxW="280px" bg="bg.surface">
                 <DrawerCloseTrigger />
@@ -171,7 +175,7 @@ export function MobileMenu() {
                                                 borderRadius="full"
                                                 bg="red.500"
                                                 color="white"
-                                                fontSize="10px"
+                                                fontSize="11px"
                                                 fontWeight="700"
                                                 align="center"
                                                 justify="center"
@@ -187,7 +191,7 @@ export function MobileMenu() {
                             {showSeller && (
                                 <>
                                     <Box h="1px" bg="border.default" my="8px" mx="8px" />
-                                    <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
+                                    <Text fontSize="11px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
                                         Vendedor
                                     </Text>
                                     {sellerNavItems.map((item) => {
@@ -219,7 +223,7 @@ export function MobileMenu() {
                             {showInstructor && (
                                 <>
                                     {!showSeller && <Box h="1px" bg="border.default" my="8px" mx="8px" />}
-                                    <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
+                                    <Text fontSize="11px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
                                         Instrutor
                                     </Text>
                                     {instructorNavItems.map((item) => {
@@ -251,7 +255,7 @@ export function MobileMenu() {
                             {showAdmin && (
                                 <>
                                     <Box h="1px" bg="border.default" my="8px" mx="8px" />
-                                    <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
+                                    <Text fontSize="11px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
                                         Administração
                                     </Text>
                                     {adminNavItems.map((item) => {

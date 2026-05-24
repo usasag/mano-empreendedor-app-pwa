@@ -31,8 +31,8 @@ export const homeMessages: LocaleNamespaceMessages = {
         quickMentorshipDesc: "Conecte-se com mentores experientes",
         quickEventsTitle: "Eventos",
         quickEventsDesc: "Participe de encontros e workshops",
-        quickResourcesTitle: "Recursos",
-        quickResourcesDesc: "Baixe materiais para seu negócio",
+        quickResourcesTitle: "Recursos e Tutoriais",
+        quickResourcesDesc: "Vídeos, materiais e plataformas para seu negócio",
     },
     "en-US": {
         pageLabel: "Home page",
@@ -64,7 +64,7 @@ export const homeMessages: LocaleNamespaceMessages = {
         quickMentorshipDesc: "Connect with experienced mentors",
         quickEventsTitle: "Events",
         quickEventsDesc: "Join meetups and workshops",
-        quickResourcesTitle: "Resources",
-        quickResourcesDesc: "Download materials for your business",
+        quickResourcesTitle: "Resources & Tutorials",
+        quickResourcesDesc: "Videos, materials, and platforms for your business",
     },
 };

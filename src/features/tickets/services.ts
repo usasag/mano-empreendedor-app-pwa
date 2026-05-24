@@ -6,6 +6,7 @@ import {
     getDocs,
     orderBy,
     query,
+    limit,
     serverTimestamp,
     updateDoc,
     where,
@@ -73,7 +74,8 @@ export const listTicketsByRequester = async (requesterId: string): Promise<Suppo
     const q = query(
         collection(db, TICKETS_COLLECTION),
         where("requesterId", "==", requesterId),
-        orderBy("lastMessageAt", "desc")
+        orderBy("lastMessageAt", "desc"),
+        limit(100)
     );
     const snapshot = await getDocs(q);
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) as SupportTicket[];
@@ -94,6 +96,7 @@ export const listTicketsForAdmin = async (options?: {
     }
 
     constraints.push(orderBy("lastMessageAt", "desc"));
+    constraints.push(limit(200));
 
     const q = query(collection(db, TICKETS_COLLECTION), ...constraints);
     const snapshot = await getDocs(q);
@@ -113,7 +116,8 @@ export const listMessagesByTicket = async (ticketId: string): Promise<TicketMess
     const q = query(
         collection(db, TICKET_MESSAGES_COLLECTION),
         where("ticketId", "==", ticketId),
-        orderBy("createdAt", "asc")
+        orderBy("createdAt", "asc"),
+        limit(500)
     );
     const snapshot = await getDocs(q);
     return snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) as TicketMessage[];

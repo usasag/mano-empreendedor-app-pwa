@@ -3,6 +3,31 @@ import ResourcesPage from './page';
 import { toaster } from '@/components/ui/toaster';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
+import { messages } from '@/lib/i18n/messages';
+
+vi.mock('@/lib/i18n/LanguageProvider', () => ({
+  useLanguage: () => ({
+    locale: 'pt-BR' as const,
+    t: (key: string, variables?: Record<string, string | number>) => {
+      const parts = key.split('.');
+      let current: unknown = messages['pt-BR'];
+      for (const part of parts) {
+        if (!current || typeof current !== 'object') return key;
+        current = (current as Record<string, unknown>)[part];
+      }
+      if (typeof current !== 'string') return key;
+      let result = current;
+      if (variables) {
+        Object.entries(variables).forEach(([k, v]) => {
+          result = result.replace(`{${k}}`, String(v));
+        });
+      }
+      return result;
+    },
+    setLocale: vi.fn(),
+  }),
+}));
+
 // Mock resources store
 const mockFetchResources = vi.fn();
 const mockSetCategoryFilter = vi.fn();
@@ -75,16 +100,16 @@ vi.mock('@/components/ui/toaster', () => ({
 // Mock framer-motion
 vi.mock('framer-motion', () => ({
   motion: {
-    create: (Component: any) => (props: any) => <Component {...props} />,
-    div: (props: any) => <div {...props} />,
+    create: (Component: React.ComponentType<any>) => (props: any) => <Component {...props} />,
+    div: (props: React.HTMLAttributes<HTMLDivElement>) => <div {...props} />,
   },
-  AnimatePresence: ({ children }: any) => <>{children}</>,
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
 // Mock NativeSelect components
 vi.mock('@/components/ui/native-select', () => ({
   NativeSelectRoot: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  NativeSelectField: (props: any) => (
+  NativeSelectField: (props: React.SelectHTMLAttributes<HTMLSelectElement> & { items?: string[]; placeholder?: string }) => (
     <select
       data-testid="select"
       onChange={props.onChange}
@@ -103,13 +128,13 @@ vi.mock('@chakra-ui/react', async () => {
     const actual = await vi.importActual('@chakra-ui/react');
     return {
       ...actual,
-      Box: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-      Flex: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-      Text: ({ children, ...props }: any) => <span {...props}>{children}</span>,
-      SimpleGrid: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-      Button: ({ children, onClick, ...props }: any) => <button onClick={onClick} {...props}>{children}</button>,
-      Input: (props: any) => <input {...props} />,
-      Badge: ({ children }: any) => <span data-testid="badge">{children}</span>,
+      Box: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+      Flex: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+      Text: ({ children, ...props }: React.HTMLAttributes<HTMLSpanElement>) => <span {...props}>{children}</span>,
+      SimpleGrid: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+      Button: ({ children, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button onClick={onClick} {...props}>{children}</button>,
+      Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
+      Badge: ({ children }: React.HTMLAttributes<HTMLSpanElement>) => <span data-testid="badge">{children}</span>,
       Icon: () => <span data-testid="icon" />,
     };
   });
