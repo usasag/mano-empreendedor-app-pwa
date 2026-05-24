@@ -22,6 +22,7 @@ import {
     LuHistory,
     LuSparkles,
     LuLanguages,
+    LuSmartphone,
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,8 @@ import {
     DialogRoot,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { OnboardingTour, getTourState } from "@/components/onboarding/OnboardingTour";
+import { getTourState } from "@/components/onboarding/OnboardingTour";
+import { useTourStore } from "@/components/onboarding/tour-store";
 import {
     BUYER_TOUR_ID,
     INSTRUCTOR_TOUR_ID,
@@ -60,15 +62,12 @@ import {
 } from "@/components/onboarding/tour-definitions";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { type AppLocale, normalizeLocale } from "@/lib/i18n/messages";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { focusRingStyle } from "@/lib/accessibility";
 
 const log = createLogger("profile");
 
 const MotionBox = motion.create(Box);
-
-const fadeInUp = {
-    initial: { opacity: 0, y: 16 },
-    animate: { opacity: 1, y: 0 },
-};
 
 interface MenuItemProps {
     icon: React.ElementType;
@@ -87,6 +86,12 @@ interface ManualTourOption {
     stepsCount: number;
     steps: typeof vendorTourSteps;
 }
+
+const INTEREST_INFO_MAP: Record<UserInterest, { icon: typeof LuStore; color: string }> = {
+    vendedor: { icon: LuStore, color: "#F59E0B" },
+    comprador: { icon: LuShoppingCart, color: "#3B82F6" },
+    instrutor: { icon: LuBookOpen, color: "#8B5CF6" },
+};
 
 function MenuItem({ icon, label, desc, color, onClick, href }: MenuItemProps) {
     const content = (
@@ -140,12 +145,18 @@ export default function ProfilePage() {
     const { user, profile, signOut } = useAuthStore();
     const { locale, setLocale, t } = useLanguage();
     const router = useRouter();
+    const prefersReduced = useReducedMotion();
+
+    const fadeInUp = prefersReduced
+        ? { initial: {}, animate: {} }
+        : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 } };
+
     const [mounted, setMounted] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [historyExpanded, setHistoryExpanded] = useState(false);
     const [tutorialsOpen, setTutorialsOpen] = useState(false);
-    const [manualTour, setManualTour] = useState<ManualTourOption | null>(null);
+    const startGlobalTour = useTourStore((s) => s.startTour);
     const [languageOpen, setLanguageOpen] = useState(false);
     const [selectedLocale, setSelectedLocale] = useState<AppLocale>(locale);
     const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -413,7 +424,7 @@ export default function ProfilePage() {
 
     const startManualTour = (option: ManualTourOption) => {
         setTutorialsOpen(false);
-        setManualTour(option);
+        startGlobalTour(option.id, option.steps);
     };
 
     const saveLanguagePreference = async () => {
@@ -445,15 +456,6 @@ export default function ProfilePage() {
 
     return (
         <Box as="section" aria-label="Perfil do usuario">
-            {manualTour && (
-                <OnboardingTour
-                    steps={manualTour.steps}
-                    tourId={manualTour.id}
-                    onComplete={() => setManualTour(null)}
-                    onSkip={() => setManualTour(null)}
-                />
-            )}
-
             {/* Profile Header */}
             <MotionBox
                 {...fadeInUp}
@@ -527,14 +529,15 @@ export default function ProfilePage() {
                             justify="center"
                             border="2px solid rgba(255,255,255,0.3)"
                             overflow="hidden"
+                            position="relative"
                         >
                             {photoURL ? (
                                 <Image
                                     src={photoURL}
                                     alt={`Foto de ${displayName}`}
+                                    fill
+                                    sizes="64px"
                                     style={{
-                                        width: "100%",
-                                        height: "100%",
                                         borderRadius: "18px",
                                         objectFit: "cover",
                                     }}
@@ -548,24 +551,25 @@ export default function ProfilePage() {
                             <Flex
                                 as="span"
                                 position="absolute"
-                                right="-4px"
-                                bottom="-4px"
-                                w="26px"
-                                h="26px"
+                                right="-6px"
+                                bottom="-6px"
+                                w="36px"
+                                h="36px"
                                 borderRadius="full"
                                 bg="white"
                                 color="#2563EB"
                                 align="center"
                                 justify="center"
-                                border="1px solid rgba(0,0,0,0.1)"
+                                border="2px solid rgba(0,0,0,0.1)"
                                 cursor={uploadingPhoto ? "not-allowed" : "pointer"}
                                 opacity={uploadingPhoto ? 0.7 : 1}
                                 pointerEvents={uploadingPhoto ? "none" : "auto"}
+                                boxShadow="sm"
                             >
                                 {uploadingPhoto ? (
                                     <Spinner size="xs" color="#2563EB" />
                                 ) : (
-                                    <Icon as={LuPencil} boxSize="14px" />
+                                    <Icon as={LuPencil} boxSize="16px" />
                                 )}
                             </Flex>
                         </label>
@@ -615,135 +619,190 @@ export default function ProfilePage() {
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         bg="bg.surface"
-                        borderRadius="20px"
-                        boxShadow="card"
-                        p="20px"
+                        borderRadius="2xl"
+                        boxShadow="xl"
+                        overflow="hidden"
                     >
-                        <Text fontWeight="700" fontSize="md" mb={4}>
-                            {t("profilePage.editTitle")}
-                        </Text>
-
-                        <Flex direction="column" gap={4}>
-                            <Box>
-                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    {t("profilePage.nameLabel")}
-                                </Text>
-                                <Input
-                                    value={editName}
-                                    style={{ padding: "12px" }}
-                                    onChange={(e) => setEditName(e.target.value)}
-                                    placeholder={t("profilePage.namePlaceholder")}
-                                    size="sm"
-                                    borderRadius="lg"
-                                />
-                            </Box>
-
-                            <Box>
-                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    {t("profilePage.phoneLabel")}
-                                </Text>
-                                <Input
-                                    value={editPhone}
-                                    style={{ padding: "12px" }}
-                                    onChange={(e) => setEditPhone(e.target.value)}
-                                    placeholder={t("profilePage.phonePlaceholder")}
-                                    size="sm"
-                                    borderRadius="lg"
-                                />
-                            </Box>
-
-                            <Box>
-                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    {t("profilePage.regionLabel")}
-                                </Text>
-                                <NativeSelectRoot size="sm">
-                                <NativeSelectField
-                                    value={editRegion}
-                                    onChange={(e) => {
-                                        setEditRegion(e.currentTarget.value as UDVRegion);
-                                        setEditNucleo("");
-                                    }}
+                        {/* Gradient header */}
+                        <Box
+                            bg="linear-gradient(135deg, #14B8A6 0%, #3B82F6 100%)"
+                            px="6"
+                            pt="6"
+                            pb="5"
+                        >
+                            <Flex align="center" gap="3">
+                                <Flex
+                                    w="40px"
+                                    h="40px"
+                                    borderRadius="full"
+                                    bg="whiteAlpha.200"
+                                    align="center"
+                                    justify="center"
                                 >
-                                    {USER_REGION_OPTIONS.map((r) => (
-                                        <option key={r} value={r}>
-                                            {r}
-                                        </option>
-                                    ))}
-                                </NativeSelectField>
-                                </NativeSelectRoot>
-                            </Box>
-
-                            <Box>
-                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    {t("profilePage.nucleoLabel")}
-                                </Text>
-                                <NativeSelectRoot size="sm">
-                                <NativeSelectField
-                                    value={editNucleo}
-                                    onChange={(e) => setEditNucleo(e.currentTarget.value)}
-                                >
-                                    <option value="">{t("profilePage.selectNucleo")}</option>
-                                    {getUserSelectableNucleosByRegion(editRegion).map((n) => (
-                                        <option key={n} value={n}>
-                                            {n}
-                                        </option>
-                                    ))}
-                                </NativeSelectField>
-                                </NativeSelectRoot>
-                            </Box>
-
-                            <Box>
-                                <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>
-                                    {t("profilePage.participationLabel")}
-                                </Text>
-                                <Flex gap="8px" flexWrap="wrap" mt={2}>
-                                    {INTEREST_OPTIONS.map((opt) => (
-                                        <Box
-                                            key={opt.value}
-                                            as="button"
-                                            onClick={(e: React.MouseEvent) => { e.preventDefault(); toggleInterest(opt.value); }}
-                                            px="14px"
-                                            py="8px"
-                                            borderRadius="full"
-                                            bg={editInterests.includes(opt.value) ? "brand.secondary" : "bg.panel"}
-                                            color={editInterests.includes(opt.value) ? "white" : "fg.muted"}
-                                            border="1.5px solid"
-                                            borderColor={editInterests.includes(opt.value) ? "brand.secondary" : "border.default"}
-                                            fontWeight="600"
-                                            fontSize="xs"
-                                            cursor="pointer"
-                                            transition="all 0.2s"
-                                            _hover={{ borderColor: "brand.secondary" }}
-                                        >
-                                            {opt.label}
-                                        </Box>
-                                    ))}
+                                    <Icon as={LuPencil} boxSize="20px" color="white" />
                                 </Flex>
-                            </Box>
-
-                            <Flex gap={3} mt={2}>
-                                <Button
-                                    flex="1"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={handleCancelEdit}
-                                >
-                                    {t("profilePage.cancel")}
-                                </Button>
-                                <Button
-                                    flex="1"
-                                    bg="brand.primary"
-                                    color="white"
-                                    _hover={{ bg: "brand.primary.dark" }}
-                                    size="sm"
-                                    onClick={handleSaveProfile}
-                                    loading={saving}
-                                    loadingText={t("profilePage.saving")}
-                                >
-                                    {t("profilePage.save")}
-                                </Button>
+                                <Box>
+                                    <Text fontWeight="700" fontSize="lg" color="white">
+                                        {t("profilePage.editTitle")}
+                                    </Text>
+                                    <Text fontSize="xs" color="whiteAlpha.800">
+                                        Atualize suas informações pessoais
+                                    </Text>
+                                </Box>
                             </Flex>
-                        </Flex>
+                        </Box>
+
+                        <Box p="5">
+                            <Flex direction="column" gap={4}>
+                                <Box>
+                                    <Flex align="center" gap="2" mb="2">
+                                        <Icon as={LuUser} boxSize="14px" color="brand.primary" />
+                                        <Text fontSize="xs" fontWeight="600" color="fg.default">
+                                            {t("profilePage.nameLabel")}
+                                        </Text>
+                                    </Flex>
+                                    <Input
+                                        value={editName}
+                                        onChange={(e) => setEditName(e.target.value)}
+                                        placeholder={t("profilePage.namePlaceholder")}
+                                        borderRadius="xl"
+                                        px="4"
+                                        py="3"
+                                        bg="bg.subtle"
+                                        border="1px solid"
+                                        borderColor="border.default"
+                                        _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
+                                    />
+                                </Box>
+
+                                <Box>
+                                    <Flex align="center" gap="2" mb="2">
+                                        <Icon as={LuSmartphone} boxSize="14px" color="brand.primary" />
+                                        <Text fontSize="xs" fontWeight="600" color="fg.default">
+                                            {t("profilePage.phoneLabel")}
+                                        </Text>
+                                    </Flex>
+                                    <Input
+                                        value={editPhone}
+                                        onChange={(e) => setEditPhone(e.target.value)}
+                                        placeholder={t("profilePage.phonePlaceholder")}
+                                        borderRadius="xl"
+                                        px="4"
+                                        py="3"
+                                        bg="bg.subtle"
+                                        border="1px solid"
+                                        borderColor="border.default"
+                                        _focus={{ borderColor: "brand.primary", bg: "bg.surface" }}
+                                    />
+                                </Box>
+
+                                <Flex gap="4" direction={{ base: "column", sm: "row" }}>
+                                    <Box flex="1">
+                                        <Flex align="center" gap="2" mb="2">
+                                            <Icon as={LuMapPin} boxSize="14px" color="brand.primary" />
+                                            <Text fontSize="xs" fontWeight="600" color="fg.default">
+                                                {t("profilePage.regionLabel")}
+                                            </Text>
+                                        </Flex>
+                                        <NativeSelectRoot size="sm">
+                                        <NativeSelectField
+                                            value={editRegion}
+                                            onChange={(e) => {
+                                                setEditRegion(e.currentTarget.value as UDVRegion);
+                                                setEditNucleo("");
+                                            }}
+                                        >
+                                            {USER_REGION_OPTIONS.map((r) => (
+                                                <option key={r} value={r}>
+                                                    {r}
+                                                </option>
+                                            ))}
+                                        </NativeSelectField>
+                                        </NativeSelectRoot>
+                                    </Box>
+
+                                    <Box flex="1">
+                                        <Flex align="center" gap="2" mb="2">
+                                            <Icon as={LuMapPin} boxSize="14px" color="brand.primary" />
+                                            <Text fontSize="xs" fontWeight="600" color="fg.default">
+                                                {t("profilePage.nucleoLabel")}
+                                            </Text>
+                                        </Flex>
+                                        <NativeSelectRoot size="sm">
+                                        <NativeSelectField
+                                            value={editNucleo}
+                                            onChange={(e) => setEditNucleo(e.currentTarget.value)}
+                                        >
+                                            <option value="">{t("profilePage.selectNucleo")}</option>
+                                            {getUserSelectableNucleosByRegion(editRegion).map((n) => (
+                                                <option key={n} value={n}>
+                                                    {n}
+                                                </option>
+                                            ))}
+                                        </NativeSelectField>
+                                        </NativeSelectRoot>
+                                    </Box>
+                                </Flex>
+
+                                <Box>
+                                    <Flex align="center" gap="2" mb="2">
+                                        <Icon as={LuSparkles} boxSize="14px" color="brand.primary" />
+                                        <Text fontSize="xs" fontWeight="600" color="fg.default">
+                                            {t("profilePage.participationLabel")}
+                                        </Text>
+                                    </Flex>
+                                    <Flex gap="8px" flexWrap="wrap">
+                                        {INTEREST_OPTIONS.map((opt) => (
+                                            <Box
+                                                key={opt.value}
+                                                as="button"
+                                                onClick={(e: React.MouseEvent) => { e.preventDefault(); toggleInterest(opt.value); }}
+                                                aria-pressed={editInterests.includes(opt.value)}
+                                                px="16px"
+                                                py="8px"
+                                                borderRadius="full"
+                                                bg={editInterests.includes(opt.value) ? "brand.primary" : "bg.subtle"}
+                                                color={editInterests.includes(opt.value) ? "white" : "fg.muted"}
+                                                border="1.5px solid"
+                                                borderColor={editInterests.includes(opt.value) ? "brand.primary" : "border.default"}
+                                                fontWeight="600"
+                                                fontSize="xs"
+                                                cursor="pointer"
+                                                transition="all 0.2s"
+                                                _hover={{ borderColor: "brand.primary" }}
+                                                {...focusRingStyle}
+                                            >
+                                                {opt.label}
+                                            </Box>
+                                        ))}
+                                    </Flex>
+                                </Box>
+
+                                <Flex gap={3} mt={2}>
+                                    <Button
+                                        flex="1"
+                                        variant="ghost"
+                                        borderRadius="xl"
+                                        onClick={handleCancelEdit}
+                                    >
+                                        {t("profilePage.cancel")}
+                                    </Button>
+                                    <Button
+                                        flex="2"
+                                        bg="brand.primary"
+                                        color="white"
+                                        _hover={{ bg: "brand.primary.dark" }}
+                                        borderRadius="xl"
+                                        onClick={handleSaveProfile}
+                                        loading={saving}
+                                        loadingText={t("profilePage.saving")}
+                                    >
+                                        <Icon as={LuCheck} mr="2" />
+                                        {t("profilePage.save")}
+                                    </Button>
+                                </Flex>
+                            </Flex>
+                        </Box>
                     </MotionBox>
                 </Box>
             )}
@@ -991,54 +1050,99 @@ export default function ProfilePage() {
             </Box>
 
             <DialogRoot open={tutorialsOpen} onOpenChange={(e) => setTutorialsOpen(e.open)} placement="center">
-                <DialogContent borderRadius="18px">
-                    <DialogHeader px={5} pt={5} pb={2} pr={12}>
-                        <DialogTitle>{t("profilePage.tutorialsModalTitle")}</DialogTitle>
-                    </DialogHeader>
-                    <DialogCloseTrigger />
-                    <DialogBody px={5} pb={5} pt={2}>
-                        <Text fontSize="sm" color="fg.muted" mb="4">
+                <DialogContent borderRadius="2xl" boxShadow="2xl" overflow="hidden" maxW="md">
+                    {/* Gradient header */}
+                    <Box
+                        bg="linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%)"
+                        px="6"
+                        pt="8"
+                        pb="6"
+                        textAlign="center"
+                    >
+                        <Flex
+                            w="56px"
+                            h="56px"
+                            borderRadius="full"
+                            bg="whiteAlpha.200"
+                            align="center"
+                            justify="center"
+                            mx="auto"
+                            mb="3"
+                        >
+                            <Icon as={LuSparkles} boxSize="28px" color="white" />
+                        </Flex>
+                        <Text fontSize="xl" fontWeight="800" color="white">
+                            {t("profilePage.tutorialsModalTitle")}
+                        </Text>
+                        <Text fontSize="sm" color="whiteAlpha.800" mt="2" maxW="320px" mx="auto">
                             {t("profilePage.tutorialsModalDescription")}
                         </Text>
-
+                    </Box>
+                    <DialogCloseTrigger />
+                    <DialogBody px="5" pb="6" pt="5">
                         <Flex direction="column" gap="3">
                             {tutorialOptions.map((option) => {
                                 const state = getTourState(option.id);
+                                const isDone = state?.completed && !state?.skipped;
                                 const statusText = !state
                                     ? t("profilePage.statusNotStarted")
                                     : state.skipped
                                         ? t("profilePage.statusSkipped")
                                         : t("profilePage.statusDone");
+                                const statusColor = isDone ? "green.500" : state?.skipped ? "orange.500" : "fg.muted";
+
+                                const tourInfo = INTEREST_INFO_MAP[option.interest];
 
                                 return (
-                                    <Box
+                                    <Flex
                                         key={option.id}
                                         border="1px solid"
                                         borderColor="border.default"
-                                        borderRadius="12px"
-                                        p="3"
+                                        borderRadius="16px"
+                                        p="4"
+                                        align="center"
+                                        gap="4"
+                                        _hover={{ bg: "bg.muted", borderColor: "brand.primary/30" }}
+                                        transition="all 0.15s"
                                     >
-                                        <Flex justify="space-between" align="start" gap="3">
-                                            <Box>
-                                                <Text fontSize="sm" fontWeight="700" color="fg.default">
-                                                    {option.label}
-                                                </Text>
-                                                <Text fontSize="xs" color="fg.muted">
-                                                    {option.description} · {option.stepsCount} {t("profilePage.stepsLabel")} · {statusText}
-                                                </Text>
-                                            </Box>
-                                            <Button
-                                                size="sm"
-                                                bg="brand.primary"
-                                                color="white"
-                                                onClick={() => startManualTour(option)}
-                                                px={4}
-                                                borderRadius="full"
-                                            >
-                                                {t("profilePage.start")}
-                                            </Button>
+                                        <Flex
+                                            w="44px"
+                                            h="44px"
+                                            borderRadius="12px"
+                                            bg={`${tourInfo?.color || "#3B82F6"}15`}
+                                            align="center"
+                                            justify="center"
+                                            flexShrink={0}
+                                        >
+                                            <Icon as={tourInfo?.icon || LuSparkles} boxSize="22px" color={tourInfo?.color || "brand.primary"} />
                                         </Flex>
-                                    </Box>
+                                        <Box flex="1" minW={0}>
+                                            <Text fontSize="sm" fontWeight="700" color="fg.default">
+                                                {option.label}
+                                            </Text>
+                                            <Text fontSize="xs" color="fg.muted" lineClamp={1}>
+                                                {option.description}
+                                            </Text>
+                                            <Flex align="center" gap="2" mt="1">
+                                                <Box w="6px" h="6px" borderRadius="full" bg={statusColor} />
+                                                <Text fontSize="xs" color={statusColor} fontWeight="500">
+                                                    {option.stepsCount} {t("profilePage.stepsLabel")} · {statusText}
+                                                </Text>
+                                            </Flex>
+                                        </Box>
+                                        <Button
+                                            size="sm"
+                                            bg="brand.primary"
+                                            color="white"
+                                            onClick={() => startManualTour(option)}
+                                            px="5"
+                                            borderRadius="full"
+                                            _hover={{ bg: "brand.primary.dark" }}
+                                            flexShrink={0}
+                                        >
+                                            {isDone ? t("profilePage.redo") || "Refazer" : t("profilePage.start")}
+                                        </Button>
+                                    </Flex>
                                 );
                             })}
                         </Flex>
@@ -1047,46 +1151,102 @@ export default function ProfilePage() {
             </DialogRoot>
 
             <DialogRoot open={languageOpen} onOpenChange={(e) => setLanguageOpen(e.open)} placement="center">
-                <DialogContent borderRadius="18px">
-                    <DialogHeader px={5} pt={5} pb={2} pr={12}>
-                        <DialogTitle>{t("profile.languageDialogTitle")}</DialogTitle>
-                    </DialogHeader>
-                    <DialogCloseTrigger />
-                    <DialogBody px={5} pb={5} pt={2}>
-                        <Text fontSize="sm" color="fg.muted" mb="4">
+                <DialogContent borderRadius="2xl" boxShadow="2xl" overflow="hidden" maxW="sm">
+                    {/* Gradient header */}
+                    <Box
+                        bg="linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%)"
+                        px="6"
+                        pt="7"
+                        pb="5"
+                        textAlign="center"
+                    >
+                        <Flex
+                            w="52px"
+                            h="52px"
+                            borderRadius="full"
+                            bg="whiteAlpha.200"
+                            align="center"
+                            justify="center"
+                            mx="auto"
+                            mb="3"
+                        >
+                            <Icon as={LuLanguages} boxSize="26px" color="white" />
+                        </Flex>
+                        <Text fontSize="lg" fontWeight="800" color="white">
+                            {t("profile.languageDialogTitle")}
+                        </Text>
+                        <Text fontSize="sm" color="whiteAlpha.800" mt="1">
                             {t("profile.languageDialogDescription")}
                         </Text>
-
+                    </Box>
+                    <DialogCloseTrigger />
+                    <DialogBody px="5" pb="6" pt="5">
                         {profile?.outsideBrazil && (
-                            <Box bg="bg.panel" border="1px solid" borderColor="border.default" borderRadius="10px" p="3" mb="4">
+                            <Box bg="blue.500/10" border="1px solid" borderColor="blue.500/20" borderRadius="xl" p="3" mb="4">
                                 <Text fontSize="xs" color="fg.muted">{t("profile.languageOutsideBrazilHint")}</Text>
                             </Box>
                         )}
 
                         <Flex direction="column" gap="3">
-                            <Button
-                                variant={selectedLocale === "pt-BR" ? "solid" : "outline"}
-                                colorPalette={selectedLocale === "pt-BR" ? "blue" : "gray"}
-                                justifyContent="flex-start"
+                            <Flex
+                                as="button"
+                                align="center"
+                                gap="3"
+                                p="4"
+                                borderRadius="xl"
+                                border="2px solid"
+                                borderColor={selectedLocale === "pt-BR" ? "brand.primary" : "border.default"}
+                                bg={selectedLocale === "pt-BR" ? "brand.primary/5" : "transparent"}
+                                cursor="pointer"
+                                transition="all 0.15s"
+                                _hover={{ borderColor: "brand.primary/50" }}
                                 onClick={() => setSelectedLocale("pt-BR")}
                             >
-                                {t("profile.languagePt")}
-                            </Button>
-                            <Button
-                                variant={selectedLocale === "en-US" ? "solid" : "outline"}
-                                colorPalette={selectedLocale === "en-US" ? "blue" : "gray"}
-                                justifyContent="flex-start"
+                                <Text fontSize="2xl">🇧🇷</Text>
+                                <Box flex="1" textAlign="left">
+                                    <Text fontWeight="600" fontSize="sm" color="fg.default">
+                                        {t("profile.languagePt")}
+                                    </Text>
+                                    <Text fontSize="xs" color="fg.muted">Português do Brasil</Text>
+                                </Box>
+                                {selectedLocale === "pt-BR" && (
+                                    <Icon as={LuCheck} boxSize="18px" color="brand.primary" />
+                                )}
+                            </Flex>
+
+                            <Flex
+                                as="button"
+                                align="center"
+                                gap="3"
+                                p="4"
+                                borderRadius="xl"
+                                border="2px solid"
+                                borderColor={selectedLocale === "en-US" ? "brand.primary" : "border.default"}
+                                bg={selectedLocale === "en-US" ? "brand.primary/5" : "transparent"}
+                                cursor="pointer"
+                                transition="all 0.15s"
+                                _hover={{ borderColor: "brand.primary/50" }}
                                 onClick={() => setSelectedLocale("en-US")}
                             >
-                                {t("profile.languageEn")}
-                            </Button>
+                                <Text fontSize="2xl">🇺🇸</Text>
+                                <Box flex="1" textAlign="left">
+                                    <Text fontWeight="600" fontSize="sm" color="fg.default">
+                                        {t("profile.languageEn")}
+                                    </Text>
+                                    <Text fontSize="xs" color="fg.muted">English (United States)</Text>
+                                </Box>
+                                {selectedLocale === "en-US" && (
+                                    <Icon as={LuCheck} boxSize="18px" color="brand.primary" />
+                                )}
+                            </Flex>
                         </Flex>
 
-                        <Flex mt="5" gap="3" justify="flex-end">
-                            <Button variant="ghost" onClick={() => setLanguageOpen(false)}>
+                        <Flex mt="5" gap="3">
+                            <Button flex="1" variant="ghost" borderRadius="xl" onClick={() => setLanguageOpen(false)}>
                                 {t("profile.languageCancel")}
                             </Button>
-                            <Button colorPalette="blue" onClick={saveLanguagePreference}>
+                            <Button flex="2" bg="brand.primary" color="white" borderRadius="xl" _hover={{ bg: "brand.primary.dark" }} onClick={saveLanguagePreference}>
+                                <Icon as={LuCheck} mr="2" />
                                 {t("profile.languageSave")}
                             </Button>
                         </Flex>

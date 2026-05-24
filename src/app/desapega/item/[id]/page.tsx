@@ -22,13 +22,19 @@ import { getDesapegaItem, updateDesapegaItemStatus } from "@/features/desapega/s
 import type { DesapegaItem, DesapegaDonationType } from "@/types";
 import { toaster } from "@/components/ui/toaster";
 import { useAuthStore } from "@/features/auth/store";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { formatCurrencyBRL } from "@/lib/i18n/format";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { focusRingStyle } from "@/lib/accessibility";
 
 const MotionBox = motion.create(Box);
 
 export default function DesapegaItemPage() {
     const params = useParams();
     const router = useRouter();
+    const { locale, t } = useLanguage();
     const { profile } = useAuthStore();
+    const prefersReduced = useReducedMotion();
     const [item, setItem] = useState<DesapegaItem | null>(null);
     const [loading, setLoading] = useState(true);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -45,7 +51,7 @@ export default function DesapegaItemPage() {
             const data = await getDesapegaItem(params.id as string);
             setItem(data);
         } catch {
-            toaster.error({ title: "Erro ao carregar anúncio" });
+            toaster.error({ title: t("desapega.itemLoadError") });
         } finally {
             setLoading(false);
         }
@@ -66,25 +72,18 @@ export default function DesapegaItemPage() {
             setShowSoldModal(false);
             toaster.success({
                 title: donationType === "donate"
-                    ? `Valor doado ao ${donationNucleo}! Muito obrigado 🙏`
-                    : "Item marcado como vendido!",
+                    ? t("desapega.donateSuccess", { nucleo: donationNucleo ?? "" })
+                    : t("desapega.soldSuccess"),
             });
         } catch {
-            toaster.error({ title: "Erro ao atualizar status" });
+            toaster.error({ title: t("desapega.statusUpdateError") });
         } finally {
             setSoldLoading(false);
         }
     };
 
-    const formatPrice = (price: number) => {
-        return new Intl.NumberFormat("pt-BR", {
-            style: "currency",
-            currency: "BRL",
-        }).format(price);
-    };
-
     const formatDate = (date: Date) => {
-        return new Intl.DateTimeFormat("pt-BR", {
+        return new Intl.DateTimeFormat(locale, {
             day: "2-digit",
             month: "long",
             year: "numeric",
@@ -96,7 +95,7 @@ export default function DesapegaItemPage() {
     if (loading) {
         return (
             <Box minH="100dvh" bg="bg.canvas" display="flex" alignItems="center" justifyContent="center">
-                <Text color="fg.muted">Carregando...</Text>
+                <Text color="fg.muted">{t("desapega.loadingText")}</Text>
             </Box>
         );
     }
@@ -104,7 +103,7 @@ export default function DesapegaItemPage() {
     if (!item) {
         return (
             <Box minH="100dvh" bg="bg.canvas" display="flex" alignItems="center" justifyContent="center">
-                <Text color="fg.muted">Anúncio não encontrado</Text>
+                <Text color="fg.muted">{t("desapega.itemNotFound")}</Text>
             </Box>
         );
     }
@@ -113,8 +112,9 @@ export default function DesapegaItemPage() {
         <Box minH="100dvh" bg="bg.canvas" pb="100px">
             {/* Header */}
             <MotionBox
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={prefersReduced ? {} : { opacity: 0, y: -20 }}
+                animate={prefersReduced ? {} : { opacity: 1, y: 0 }}
+                transition={prefersReduced ? { duration: 0 } : undefined}
                 bg="bg.surface"
                 px="24px"
                 pt="48px"
@@ -122,11 +122,11 @@ export default function DesapegaItemPage() {
                 borderBottom="1px solid"
                 borderColor="border.default"
             >
-                <Link href="/desapega">
-                    <Flex align="center" gap="6px" mb="16px" opacity={0.7}>
+                <Link href="/desapega" aria-label={t("desapega.backBtnAriaLabel")}>
+                    <Flex align="center" gap="6px" mb="16px" opacity={0.7} {...focusRingStyle}>
                         <Icon as={LuArrowLeft} boxSize="20px" />
                         <Text fontSize="sm" fontWeight="500">
-                            Voltar
+                            {t("desapega.backBtn")}
                         </Text>
                     </Flex>
                 </Link>
@@ -270,7 +270,7 @@ export default function DesapegaItemPage() {
                         fontWeight="700"
                         zIndex={10}
                     >
-                        {item.status === "sold" ? "Vendido" : "Reservado"}
+                        {item.status === "sold" ? t("desapega.statusSold") : t("desapega.statusReserved")}
                     </Box>
                 )}
             </Box>
@@ -280,11 +280,11 @@ export default function DesapegaItemPage() {
                 {/* Price */}
                 <Flex align="center" gap="12px" mb="8px">
                     <Text fontSize="2xl" fontWeight="800" color="brand.secondary">
-                        {formatPrice(item.price)}
+                        {formatCurrencyBRL(item.price, locale)}
                     </Text>
                     {item.originalPrice && item.originalPrice > item.price && (
                         <Text fontSize="md" color="fg.muted" textDecoration="line-through">
-                            {formatPrice(item.originalPrice)}
+                            {formatCurrencyBRL(item.originalPrice, locale)}
                         </Text>
                     )}
                     {item.originalPrice && item.originalPrice > item.price && (
@@ -314,8 +314,8 @@ export default function DesapegaItemPage() {
                     >
                         <Text fontSize="sm" fontWeight="600" color={item.donationType === "donate" ? "pink.700" : "blue.700"}>
                             {item.donationType === "donate"
-                                ? `🎁 Valor doado ao ${item.donationNucleo || "núcleo"}`
-                                : "💰 Valor recebido pelo vendedor"}
+                                ? t("desapega.soldDonationText", { nucleo: item.donationNucleo || "núcleo" })
+                                : t("desapega.soldReceivedText")}
                         </Text>
                     </Box>
                 )}
@@ -375,14 +375,14 @@ export default function DesapegaItemPage() {
                 <Flex align="center" gap="8px" mb="24px">
                     <Icon as={LuCalendar} boxSize="18px" color="fg.muted" />
                     <Text fontSize="sm" color="fg.muted">
-                        Publicado em {formatDate(item.createdAt)}
+                        {t("desapega.publishedOn", { date: formatDate(item.createdAt) })}
                     </Text>
                 </Flex>
 
                 {/* Seller Info */}
                 <Box bg="bg.panel" borderRadius="16px" p="16px" mb="24px">
                     <Text fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="12px">
-                        Vendedor
+                        {t("desapega.sellerLabel")}
                     </Text>
                     <Flex align="center" gap="12px">
                         {item.sellerPhotoURL ? (
@@ -432,7 +432,7 @@ export default function DesapegaItemPage() {
                         _hover={{ opacity: 0.9 }}
                     >
                         <Icon as={FaWhatsapp} mr="8px" boxSize="22px" />
-                        Contactar no WhatsApp
+                        {t("desapega.whatsappContactBtn")}
                     </Button>
                 )}
 
@@ -448,7 +448,7 @@ export default function DesapegaItemPage() {
                             onClick={() => setShowSoldModal(true)}
                             _hover={{ bg: "bg.subtle" }}
                         >
-                            Marcar como Vendido
+                            {t("desapega.markAsSoldBtn")}
                         </Button>
                         <Button
                             flex="1"
@@ -460,7 +460,7 @@ export default function DesapegaItemPage() {
                             onClick={() => router.push(`/desapega/edit/${item.id}`)}
                             _hover={{ opacity: 0.9 }}
                         >
-                            Editar
+                            {t("desapega.editBtn")}
                         </Button>
                     </Flex>
                 )}
@@ -483,8 +483,9 @@ export default function DesapegaItemPage() {
                     onClick={() => setShowSoldModal(false)}
                 >
                     <MotionBox
-                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        initial={prefersReduced ? {} : { opacity: 0, scale: 0.9, y: 20 }}
+                        animate={prefersReduced ? {} : { opacity: 1, scale: 1, y: 0 }}
+                        transition={prefersReduced ? { duration: 0 } : undefined}
                         bg="bg.surface"
                         borderRadius="24px"
                         p="28px"
@@ -495,7 +496,7 @@ export default function DesapegaItemPage() {
                     >
                         <Flex justify="space-between" align="center" mb="20px">
                             <Text fontSize="lg" fontWeight="800" color="fg.default">
-                                Como deseja receber?
+                                {t("desapega.soldModalTitle")}
                             </Text>
                             <Box
                                 cursor="pointer"
@@ -509,10 +510,7 @@ export default function DesapegaItemPage() {
                         </Flex>
 
                         <Text fontSize="sm" color="fg.muted" mb="24px" lineHeight="1.5">
-                            Ao marcar como vendido, escolha o destino do valor de{" "}
-                            <Text as="span" fontWeight="700" color="brand.secondary">
-                                {formatPrice(item.price)}
-                            </Text>
+                            {t("desapega.soldModalDesc", { price: formatCurrencyBRL(item.price, locale) })}
                         </Text>
 
                         <Flex direction="column" gap="14px">
@@ -545,10 +543,10 @@ export default function DesapegaItemPage() {
                                     </Flex>
                                     <Box textAlign="left">
                                         <Text fontWeight="700" fontSize="md" color="blue.800">
-                                            Receber o valor
+                                            {t("desapega.receiveOptionTitle")}
                                         </Text>
                                         <Text fontSize="xs" color="blue.600" lineHeight="1.4">
-                                            O valor da venda será seu
+                                            {t("desapega.receiveOptionDesc")}
                                         </Text>
                                     </Box>
                                 </Flex>
@@ -583,12 +581,12 @@ export default function DesapegaItemPage() {
                                     </Flex>
                                     <Box textAlign="left">
                                         <Text fontWeight="700" fontSize="md" color="pink.800">
-                                            Doar ao meu núcleo
+                                            {t("desapega.donateOptionTitle")}
                                         </Text>
                                         <Text fontSize="xs" color="pink.600" lineHeight="1.4">
                                             {profile?.nucleo_local
-                                                ? `Doar para ${profile.nucleo_local}`
-                                                : "O valor será destinado ao seu núcleo"}
+                                                ? t("desapega.donateOptionDescWithNucleo", { nucleo: profile.nucleo_local })
+                                                : t("desapega.donateOptionDesc")}
                                         </Text>
                                     </Box>
                                 </Flex>
@@ -597,7 +595,7 @@ export default function DesapegaItemPage() {
 
                         {soldLoading && (
                             <Text fontSize="sm" color="fg.muted" textAlign="center" mt="16px">
-                                Processando...
+                                {t("desapega.processingText")}
                             </Text>
                         )}
                     </MotionBox>

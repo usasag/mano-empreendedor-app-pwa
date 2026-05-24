@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Box, Flex, Text, Icon, Input, SimpleGrid, Spinner, Image } from "@chakra-ui/react";
-import { motion } from "framer-motion";
 import {
     LuStore,
     LuSearch,
@@ -17,8 +16,8 @@ import { REGIONS, CATEGORIES } from "@/lib/constants";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import Link from "next/link";
 import { Product } from "@/types/store";
-
-const MotionBox = motion.create(Box);
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { focusRingStyle } from "@/lib/accessibility";
 
 function isProductFeatured(product: Product): boolean {
     if (!product.is_featured) return false;
@@ -31,6 +30,7 @@ function isProductFeatured(product: Product): boolean {
 }
 
 export default function MarketplacePage() {
+    const { t } = useLanguage();
     const {
         marketStores,
         marketProducts,
@@ -67,11 +67,9 @@ export default function MarketplacePage() {
     }, [searchInput, regionFilter, categoryFilter, fetchMarketData, setSearchFilter]);
 
     return (
-        <Box as="main" aria-label="Mercado Pró-Familia">
+        <Box as="main" aria-label={t("marketplace.title")}>
             {/* Header */}
-            <MotionBox
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
+            <Box
                 bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)"
                 color="white"
                 px={{ base: "20px", md: "40px" }}
@@ -84,18 +82,18 @@ export default function MarketplacePage() {
                     <Flex align="center" gap="12px">
                         <Image
                             src="https://placehold.co/80x80/2563EB/white?text=MLPA"
-                            alt="Mercado Pró-Familia"
+                            alt={t("marketplace.title")}
                             w="48px"
                             h="48px"
                             borderRadius="12px"
                             objectFit="contain"
                         />
                         <Box>
-                            <Text as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900">
-                                Mercado Pró-Familia
+                            <Text as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900" color="white">
+                                {t("marketplace.title")}
                             </Text>
-                            <Text fontSize="sm" opacity={0.85}>
-                                Explore produtos e lojas da comunidade
+                            <Text fontSize="sm" color="whiteAlpha.800">
+                                {t("marketplace.subtitle")}
                             </Text>
                         </Box>
                     </Flex>
@@ -136,7 +134,7 @@ export default function MarketplacePage() {
                     <Input
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
-                        placeholder="Buscar produtos, lojas..."
+                        placeholder={t("marketplace.searchPlaceholder")}
                         border="none"
                         bg="transparent"
                         py="14px"
@@ -146,7 +144,7 @@ export default function MarketplacePage() {
                         _placeholder={{ color: "rgba(255,255,255,0.6)" }}
                     />
                 </Flex>
-            </MotionBox>
+            </Box>
 
             {/* Filters */}
             <Box px={{ base: "16px", md: "16px" }} mt="-24px" position="relative" zIndex={1} data-tour="marketplace-filters">
@@ -155,7 +153,7 @@ export default function MarketplacePage() {
                         <Box flex="1">
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
-                                    placeholder="Todas as Regiões"
+                                    placeholder={t("marketplace.allRegions")}
                                     value={regionFilter}
                                     paddingX={3}
                                     paddingY={1}
@@ -168,7 +166,7 @@ export default function MarketplacePage() {
                         <Box flex="1">
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
-                                    placeholder="Todas as Categorias"
+                                    placeholder={t("marketplace.allCategories")}
                                     value={categoryFilter}
                                     paddingX={3}
                                     paddingY={1}
@@ -184,9 +182,11 @@ export default function MarketplacePage() {
 
             {/* Tab Selector */}
             <Box px={{ base: "16px", md: "16px" }} mt="20px">
-                <Flex gap="2" bg="bg.panel" borderRadius="12px" p="8px">
+                <Flex gap="2" bg="bg.panel" borderRadius="12px" p="8px" role="tablist">
                     <Box
                         as="button"
+                        role="tab"
+                        aria-selected={activeTab === "products"}
                         flex="1"
                         px="8px"
                         py="8px"
@@ -199,11 +199,14 @@ export default function MarketplacePage() {
                         cursor="pointer"
                         transition="all 0.2s"
                         onClick={() => setActiveTab("products")}
+                        {...focusRingStyle}
                     >
-                        Produtos
+                        {t("marketplace.tabProducts")}
                     </Box>
                     <Box
                         as="button"
+                        role="tab"
+                        aria-selected={activeTab === "stores"}
                         flex="1"
                         px="8px"
                         py="8px"
@@ -216,8 +219,9 @@ export default function MarketplacePage() {
                         cursor="pointer"
                         transition="all 0.2s"
                         onClick={() => setActiveTab("stores")}
+                        {...focusRingStyle}
                     >
-                        Lojas
+                        {t("marketplace.tabStores")}
                     </Box>
                 </Flex>
             </Box>
@@ -225,13 +229,16 @@ export default function MarketplacePage() {
             {/* Content */}
             <Box px={{ base: "16px", md: "16px" }} mt="20px" pb="32px">
                 {loadingMarket ? (
-                    <Flex justify="center" py="60px">
+                    <Flex justify="center" align="center" direction="column" gap="3" py="60px">
                         <Spinner size="xl" color="brand.primary" />
+                        <Text fontSize="sm" color="fg.muted">{t("marketplace.loading")}</Text>
                     </Flex>
                 ) : activeTab === "products" ? (
                     <>
                         <Text fontSize="sm" color="fg.muted" mb="16px">
-                            {marketProducts.length} produto{marketProducts.length !== 1 ? "s" : ""} encontrado{marketProducts.length !== 1 ? "s" : ""}
+                            {marketProducts.length === 1
+                                ? t("marketplace.productsFound")
+                                : t("marketplace.productsFoundPlural", { count: marketProducts.length })}
                         </Text>
 
                         {/* Featured Products Section */}
@@ -240,7 +247,7 @@ export default function MarketplacePage() {
                                 <Flex align="center" gap="8px" mb="12px">
                                     <Icon as={LuStar} boxSize="18px" color="yellow.500" />
                                     <Text fontWeight="700" fontSize="md" color="fg.default">
-                                        Destaques
+                                        {t("marketplace.featuredTitle")}
                                     </Text>
                                 </Flex>
                                 <SimpleGrid columns={{ base: 2, md: 3, lg: 4, xl: 5 }} gap="14px">
@@ -255,15 +262,15 @@ export default function MarketplacePage() {
                         {marketProducts.filter(p => !isProductFeatured(p)).length === 0 && marketProducts.filter(isProductFeatured).length > 0 ? null : marketProducts.length === 0 ? (
                             <Flex direction="column" align="center" py="60px" gap="12px" color="fg.muted">
                                 <Icon as={LuStore} boxSize="48px" opacity={0.3} />
-                                <Text fontWeight="600">Nenhum produto encontrado</Text>
-                                <Text fontSize="sm">Tente outros filtros ou termos de busca</Text>
+                                <Text fontWeight="600">{t("marketplace.noProductsFound")}</Text>
+                                <Text fontSize="sm">{t("marketplace.noProductsFoundDesc")}</Text>
                             </Flex>
                         ) : (
                             <>
                                 {marketProducts.filter(isProductFeatured).length > 0 && (
                                     <Flex align="center" gap="8px" mb="12px">
                                         <Text fontWeight="700" fontSize="md" color="fg.default">
-                                            Todos os Produtos
+                                            {t("marketplace.allProductsTitle")}
                                         </Text>
                                     </Flex>
                                 )}
@@ -278,13 +285,15 @@ export default function MarketplacePage() {
                 ) : (
                     <>
                         <Text fontSize="sm" color="fg.muted" mb="16px">
-                            {marketStores.length} loja{marketStores.length !== 1 ? "s" : ""} encontrada{marketStores.length !== 1 ? "s" : ""}
+                            {marketStores.length === 1
+                                ? t("marketplace.storesFound")
+                                : t("marketplace.storesFoundPlural", { count: marketStores.length })}
                         </Text>
                         {marketStores.length === 0 ? (
                             <Flex direction="column" align="center" py="60px" gap="12px" color="fg.muted">
                                 <Icon as={LuStore} boxSize="48px" opacity={0.3} />
-                                <Text fontWeight="600">Nenhuma loja encontrada</Text>
-                                <Text fontSize="sm">Tente outros filtros</Text>
+                                <Text fontWeight="600">{t("marketplace.noStoresFound")}</Text>
+                                <Text fontSize="sm">{t("marketplace.noStoresFoundDesc")}</Text>
                             </Flex>
                         ) : (
                             <SimpleGrid columns={{ base: 1, md: 2, lg: 3, xl: 4 }} gap="14px">

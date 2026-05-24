@@ -24,11 +24,15 @@ import { MentorProfile } from "@/types/mentorship";
 import { UDVRegion } from "@/types/user";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { REGIONS } from "@/lib/constants";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const MotionBox = motion.create(Box);
 
 export default function MentorshipPage() {
     const { user, profile } = useAuthStore();
+    const { t } = useLanguage();
+    const prefersReduced = useReducedMotion();
     const {
         mentors,
         loadingMentors,
@@ -74,8 +78,9 @@ export default function MentorshipPage() {
         <Box minH="100dvh" bg="bg.canvas" pb="80px">
             {/* Header */}
             <MotionBox
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={prefersReduced ? {} : { opacity: 0, y: -20 }}
+                animate={prefersReduced ? {} : { opacity: 1, y: 0 }}
+                transition={prefersReduced ? { duration: 0 } : undefined}
                 bg="brand.secondary"
                 px={{ base: "20px", md: "32px" }}
                 pt={{ base: "48px", md: "32px" }}
@@ -90,10 +95,10 @@ export default function MentorshipPage() {
                 >
                     <Box>
                         <Text fontSize="2xl" fontWeight="800" color="white">
-                            Mentorias
+                            {t("mentorship.title")}
                         </Text>
                         <Text fontSize="sm" color="whiteAlpha.800" mt="4px">
-                            Conecte-se com empreendedores experientes da sua região
+                            {t("mentorship.subtitle")}
                         </Text>
                     </Box>
 
@@ -109,7 +114,7 @@ export default function MentorshipPage() {
                                 borderRadius="12px"
                                 _hover={{ bg: "whiteAlpha.300" }}
                             >
-                                Minhas Solicitações
+                                {t("mentorship.myRequests")}
                             </Button>
                         </Link>
                         {user && !userMentorProfile && profile && (
@@ -132,7 +137,7 @@ export default function MentorshipPage() {
                                 p={3}
                             >
                                 <Icon as={LuUsers} mr="6px" />
-                                Você é Mentor
+                                {t("mentorship.youAreMentor")}
                             </Button>
                         )}
                     </HStack>
@@ -164,7 +169,7 @@ export default function MentorshipPage() {
                         >
                             <Icon as={LuSearch} boxSize="18px" color="fg.muted" />
                             <Input
-                                placeholder="Buscar por nome ou especialidade..."
+                                placeholder={t("mentorship.searchPlaceholder")}
                                 value={searchTerm}
                                 onChange={handleSearchChange}
                                 border="none"
@@ -177,7 +182,7 @@ export default function MentorshipPage() {
                         <Box w={{ base: "full", md: "200px" }}>
                             <NativeSelectRoot>
                                 <NativeSelectField
-                                    placeholder="Todas as Regiões"
+                                    placeholder={t("mentorship.allRegions")}
                                     px={3}
                                     value={selectedRegion}
                                     onChange={handleRegionChange}
@@ -217,10 +222,10 @@ export default function MentorshipPage() {
                     >
                         <Icon as={LuUsers} boxSize="48px" mb="12px" />
                         <Text fontSize="lg" fontWeight="600">
-                            Nenhum mentor encontrado
+                            {t("mentorship.noMentorsFound")}
                         </Text>
                         <Text fontSize="sm" mt="4px">
-                            Tente mudar os filtros ou volte mais tarde
+                            {t("mentorship.noMentorsDesc")}
                         </Text>
                     </Flex>
                 )}

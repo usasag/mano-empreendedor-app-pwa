@@ -19,11 +19,14 @@ import { LuArrowLeft, LuInbox } from "react-icons/lu";
 import Link from "next/link";
 import { useMentorshipStore } from "@/features/mentorship/store";
 import { useAuthStore } from "@/features/auth/store";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { focusRingStyle } from "@/lib/accessibility";
 import { MentorshipStatus } from "@/types/mentorship";
 import { updateMentorshipRequestStatus } from "@/features/mentorship/services";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
 import { useState } from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const log = createLogger("mentorship.requests");
 const MotionBox = motion.create(Box);
@@ -66,6 +69,8 @@ const formatDate = (date: unknown) => {
 
 export default function MyRequestsPage() {
     const { user } = useAuthStore();
+    const { t } = useLanguage();
+    const prefersReduced = useReducedMotion();
     const {
         receivedRequests,
         sentRequests,
@@ -132,8 +137,9 @@ export default function MyRequestsPage() {
         <Box minH="100dvh" bg="bg.canvas" pb="80px">
             {/* Header */}
             <MotionBox
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={prefersReduced ? {} : { opacity: 0, y: -20 }}
+                animate={prefersReduced ? {} : { opacity: 1, y: 0 }}
+                transition={prefersReduced ? { duration: 0 } : undefined}
                 bg="bg.surface"
                 px={{ base: "20px", md: "32px" }}
                 pt="48px"
@@ -141,11 +147,11 @@ export default function MyRequestsPage() {
                 borderBottom="1px solid"
                 borderColor="border.default"
             >
-                <Link href="/mentorship">
-                    <Flex align="center" gap="6px" mb="16px" opacity={0.7}>
+                <Link href="/mentorship" aria-label={t("mentorship.backBtnAriaLabel")}>
+                    <Flex align="center" gap="6px" mb="16px" opacity={0.7} {...focusRingStyle}>
                         <Icon as={LuArrowLeft} boxSize="20px" />
                         <Text fontSize="sm" fontWeight="500">
-                            Voltar
+                            {t("mentorship.backBtn")}
                         </Text>
                     </Flex>
                 </Link>

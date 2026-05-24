@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react";
 import { Box, Flex, Text, Icon, Button, Image } from "@chakra-ui/react";
 import { motion } from "framer-motion";
-import { LuPlus, LuMessageCircle, LuMapPin, LuTag, LuFilter, LuX } from "react-icons/lu";
+import { LuPlus, LuMapPin, LuTag, LuFilter, LuX } from "react-icons/lu";
 import Link from "next/link";
 import { useAuthStore } from "@/features/auth/store";
-import { listDesapegaItems, getChatGroupsByRegion, getOrCreateChatGroup, joinChatGroup } from "@/features/desapega/services";
+import { listDesapegaItems, getOrCreateChatGroup, joinChatGroup } from "@/features/desapega/services";
 import type { DesapegaItem, DesapegaChatGroup, UDVRegion } from "@/types";
 import { DESAPEGA_CATEGORIES } from "@/types";
 import { REGIONS } from "@/lib/constants";
@@ -14,13 +14,17 @@ import { toaster } from "@/components/ui/toaster";
 import { useRouter } from "next/navigation";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { formatCurrencyBRL } from "@/lib/i18n/format";
 
 const MotionBox = motion.create(Box);
 
 export default function DesapegaPage() {
     const router = useRouter();
+    const { locale, t } = useLanguage();
     const { profile } = useAuthStore();
     const [items, setItems] = useState<DesapegaItem[]>([]);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [chatGroups, setChatGroups] = useState<DesapegaChatGroup[]>([]);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState<"items" | "chats">("items");
@@ -39,9 +43,9 @@ export default function DesapegaPage() {
         setLoadingStates(true);
         fetchStates()
             .then(setStates)
-            .catch(() => toaster.error({ title: "Erro ao carregar estados" }))
+            .catch(() => toaster.error({ title: t("desapega.stateLoadError") }))
             .finally(() => setLoadingStates(false));
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         if (selectedState) {
@@ -50,10 +54,10 @@ export default function DesapegaPage() {
             setCities([]);
             fetchCitiesByState(selectedState.id)
                 .then(setCities)
-                .catch(() => toaster.error({ title: "Erro ao carregar cidades" }))
+                .catch(() => toaster.error({ title: t("desapega.cityLoadError") }))
                 .finally(() => setLoadingCities(false));
         }
-    }, [selectedState]);
+    }, [selectedState, t]);
 
     useEffect(() => {
         loadData();
@@ -63,6 +67,7 @@ export default function DesapegaPage() {
     const loadData = async () => {
         setLoading(true);
         try {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const effectiveRegion = selectedRegion || profile?.region;
             
             const itemsData = await listDesapegaItems({
@@ -84,7 +89,7 @@ export default function DesapegaPage() {
             // }
         } catch (error) {
             console.error("Error loading desapega data:", error);
-            toaster.error({ title: "Erro ao carregar dados" });
+            toaster.error({ title: t("desapega.loadError") });
         } finally {
             setLoading(false);
         }
@@ -106,7 +111,7 @@ export default function DesapegaPage() {
 
     const handleCreateCityChat = async () => {
         if (!profile?.state || !profile?.city) {
-            toaster.error({ title: "Complete seu perfil com cidade e estado" });
+            toaster.error({ title: t("desapega.completeProfileError") });
             return;
         }
         
@@ -119,18 +124,11 @@ export default function DesapegaPage() {
                 type: "city",
             });
             await joinChatGroup(group.id, profile.uid, profile.displayName, profile.photoURL);
-            toaster.success({ title: "Grupo criado!" });
+            toaster.success({ title: t("desapega.joinGroupSuccess") });
             router.push(`/desapega/chat/${group.id}`);
         } catch {
-            toaster.error({ title: "Erro ao criar grupo" });
+            toaster.error({ title: t("desapega.loadError") });
         }
-    };
-
-    const formatPrice = (price: number) => {
-        return new Intl.NumberFormat("pt-BR", {
-            style: "currency",
-            currency: "BRL",
-        }).format(price);
     };
 
     return (
@@ -146,10 +144,10 @@ export default function DesapegaPage() {
                 color="white"
             >
                 <Text fontSize="2xl" fontWeight="900">
-                    Bazar do Desapego
+                    {t("desapega.title")}
                 </Text>
                 <Text fontSize="sm" opacity={0.9} mt="4px">
-                    Compre e venda itens usados na sua região
+                    {t("desapega.subtitle")}
                 </Text>
             </MotionBox>
 
@@ -168,28 +166,9 @@ export default function DesapegaPage() {
                         onClick={() => setActiveTab("items")}
                     >
                         <Icon as={LuTag} mr="8px" />
-                        Anúncios
+                        {t("desapega.tabAds")}
                     </Button>
                 </Flex>
-                {/* Group chat temporarily disabled */}
-                {/* 
-                <Flex flex="1" justify="center">
-                    <Button
-                        variant="ghost"
-                        flex="1"
-                        py="14px"
-                        borderRadius="0"
-                        borderBottom={activeTab === "chats" ? "3px solid" : "none"}
-                        borderColor="brand.secondary"
-                        color={activeTab === "chats" ? "brand.secondary" : "fg.muted"}
-                        fontWeight={activeTab === "chats" ? "700" : "500"}
-                        onClick={() => setActiveTab("chats")}
-                    >
-                        <Icon as={LuMessageCircle} mr="8px" />
-                        Grupos
-                    </Button>
-                </Flex>
-                */}
             </Flex>
 
             {/* Filter Toggle Button */}
@@ -203,7 +182,7 @@ export default function DesapegaPage() {
                         onClick={() => setShowFilters(!showFilters)}
                     >
                         <Icon as={LuFilter} mr="6px" />
-                        Filtros
+                        {t("desapega.filterBtn")}
                     </Button>
                     {hasActiveFilters && (
                         <Button
@@ -213,7 +192,7 @@ export default function DesapegaPage() {
                             onClick={clearFilters}
                         >
                             <Icon as={LuX} mr="6px" />
-                            Limpar
+                            {t("desapega.clearBtn")}
                         </Button>
                     )}
                 </Flex>
@@ -226,7 +205,7 @@ export default function DesapegaPage() {
                         {/* Region Filter */}
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="6px">
-                                Região
+                                {t("desapega.regionLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -245,7 +224,7 @@ export default function DesapegaPage() {
                                     bg="transparent"
                                     border="none"
                                 >
-                                    <option value="">Todas as regiões</option>
+                                    <option value="">{t("desapega.allRegionsOption")}</option>
                                     {REGIONS.map((r) => (
                                         <option key={r} value={r}>{r}</option>
                                     ))}
@@ -257,7 +236,7 @@ export default function DesapegaPage() {
                         {/* State Filter */}
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="6px">
-                                Estado
+                                {t("desapega.stateLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -279,7 +258,7 @@ export default function DesapegaPage() {
                                     bg="transparent"
                                     border="none"
                                 >
-                                    <option value="">{loadingStates ? "Carregando..." : "Todos os estados"}</option>
+                                    <option value="">{loadingStates ? t("desapega.loadingStatesOption") : t("desapega.allStatesOption")}</option>
                                     {states.map((s) => (
                                         <option key={s.id} value={s.id}>{s.nome}</option>
                                     ))}
@@ -291,7 +270,7 @@ export default function DesapegaPage() {
                         {/* City Filter */}
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="6px">
-                                Cidade
+                                {t("desapega.cityLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -311,7 +290,7 @@ export default function DesapegaPage() {
                                     border="none"
                                 >
                                     <option value="">
-                                        {!selectedState ? "Selecione um estado primeiro" : loadingCities ? "Carregando..." : "Todas as cidades"}
+                                        {!selectedState ? t("desapega.selectStateFirstOption") : loadingCities ? t("desapega.loadingCitiesOption") : t("desapega.allCitiesOption")}
                                     </option>
                                     {cities.map((c) => (
                                         <option key={c.id} value={c.nome}>{c.nome}</option>
@@ -324,7 +303,7 @@ export default function DesapegaPage() {
                         {/* Category Filter */}
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="6px">
-                                Categoria
+                                {t("desapega.categoryLabel")}
                             </Text>
                             <Flex
                                 align="center"
@@ -343,7 +322,7 @@ export default function DesapegaPage() {
                                     bg="transparent"
                                     border="none"
                                 >
-                                    <option value="">Todas as categorias</option>
+                                    <option value="">{t("desapega.allCategoriesOption")}</option>
                                     {DESAPEGA_CATEGORIES.map((cat: string) => (
                                         <option key={cat} value={cat}>{cat}</option>
                                     ))}
@@ -388,16 +367,16 @@ export default function DesapegaPage() {
                         {/* Items Grid */}
                         {loading ? (
                             <Flex justify="center" py="40px">
-                                <Text color="fg.muted">Carregando...</Text>
+                                <Text color="fg.muted">{t("desapega.loadingText")}</Text>
                             </Flex>
                         ) : items.length === 0 ? (
                             <Flex direction="column" align="center" py="40px">
                                 <Icon as={LuTag} boxSize="48px" color="fg.muted" mb="12px" />
                                 <Text color="fg.muted" textAlign="center">
-                                    Nenhum anúncio encontrado
+                                    {t("desapega.noAdsFound")}
                                 </Text>
                                 <Text fontSize="sm" color="fg.muted" mt="4px">
-                                    Seja o primeiro a anunciar!
+                                    {t("desapega.firstToAdvertise")}
                                 </Text>
                             </Flex>
                         ) : (
@@ -415,16 +394,28 @@ export default function DesapegaPage() {
                                         >
                                             <Box position="relative" h="140px" bg="bg.panel">
                                                 {item.images[0] ? (
-                                                    <Image
-                                                        src={item.images[0]}
-                                                        alt={item.title}
-                                                        w="100%"
-                                                        h="100%"
-                                                        objectFit="cover"
-                                                    />
+                                                    <>
+                                                        <Image
+                                                            src={item.images[0]}
+                                                            alt={item.title}
+                                                            w="100%"
+                                                            h="100%"
+                                                            objectFit="cover"
+                                                        />
+                                                        {/* Gradient overlay for better tag contrast */}
+                                                        <Box
+                                                            position="absolute"
+                                                            top="0"
+                                                            right="0"
+                                                            w="50%"
+                                                            h="40px"
+                                                            bgGradient="linear(to-l, blackAlpha.400, transparent)"
+                                                            borderTopRightRadius="16px"
+                                                        />
+                                                    </>
                                                 ) : (
-                                                    <Flex align="center" justify="center" h="100%">
-                                                        <Icon as={LuTag} boxSize="40px" color="fg.muted" />
+                                                    <Flex align="center" justify="center" h="100%" bg="brand.secondary/5">
+                                                        <Icon as={LuTag} boxSize="40px" color="brand.secondary" opacity={0.4} />
                                                     </Flex>
                                                 )}
                                                 <Box
@@ -433,19 +424,25 @@ export default function DesapegaPage() {
                                                     right="8px"
                                                     bg={
                                                         item.condition === "novo"
-                                                            ? "green.500"
+                                                            ? "green.600"
                                                             : item.condition === "semi-novo"
-                                                                ? "yellow.500"
-                                                                : "gray.500"
+                                                                ? "orange.500"
+                                                                : "gray.600"
                                                     }
                                                     color="white"
-                                                    px="8px"
-                                                    py="2px"
+                                                    px="10px"
+                                                    py="3px"
                                                     borderRadius="full"
                                                     fontSize="xs"
                                                     fontWeight="700"
+                                                    boxShadow="0 2px 8px rgba(0,0,0,0.4)"
+                                                    backdropFilter="blur(4px)"
                                                 >
-                                                    {item.condition}
+                                                    {item.condition === "novo"
+                                                        ? t("desapega.conditionLabelNovo")
+                                                        : item.condition === "semi-novo"
+                                                            ? t("desapega.conditionLabelSemiNovo")
+                                                            : t("desapega.conditionLabelUsado")}
                                                 </Box>
                                             </Box>
                                             <Box p="12px">
@@ -457,15 +454,15 @@ export default function DesapegaPage() {
                                                 </Text>
                                                 <Flex align="center" gap="4px" mt="4px">
                                                     <Box
-                                                        bg="brand.secondary"
+                                                        bg="#115E59"
                                                         color="white"
-                                                        px="6px"
-                                                        py="1px"
+                                                        px="8px"
+                                                        py="2px"
                                                         borderRadius="full"
-                                                        fontSize="10px"
-                                                        fontWeight="600"
+                                                        fontSize="xs"
+                                                        fontWeight="700"
                                                     >
-                                                        {formatPrice(item.price)}
+                                                        {formatCurrencyBRL(item.price, locale)}
                                                     </Box>
                                                 </Flex>
                                             </Box>
@@ -489,21 +486,21 @@ export default function DesapegaPage() {
                             onClick={handleCreateCityChat}
                         >
                             <Icon as={LuPlus} mr="8px" />
-                            Criar Grupo da Minha Cidade
+                            {t("desapega.createCityGroupBtn")}
                         </Button>
 
                         {loading ? (
                             <Flex justify="center" py="40px">
-                                <Text color="fg.muted">Carregando...</Text>
+                                <Text color="fg.muted">{t("desapega.loadingText")}</Text>
                             </Flex>
                         ) : chatGroups.length === 0 ? (
                             <Flex direction="column" align="center" py="40px">
-                                <Icon as={LuMessageCircle} boxSize="48px" color="fg.muted" mb="12px" />
+                                <Icon as={LuTag} boxSize="48px" color="fg.muted" mb="12px" />
                                 <Text color="fg.muted" textAlign="center">
-                                    Nenhum grupo na sua região
+                                    {t("desapega.noGroupsFound")}
                                 </Text>
                                 <Text fontSize="sm" color="fg.muted" mt="4px">
-                                    Crie um grupo para sua cidade!
+                                    {t("desapega.createCityGroupDesc")}
                                 </Text>
                             </Flex>
                         ) : (
@@ -533,7 +530,7 @@ export default function DesapegaPage() {
                                                 </Flex>
                                             </Box>
                                             <Flex align="center" gap="4px">
-                                                <Icon as={LuMessageCircle} boxSize="16px" color="brand.secondary" />
+                                                <Icon as={LuTag} boxSize="16px" color="brand.secondary" />
                                                 <Text fontSize="sm" fontWeight="600" color="brand.secondary">
                                                     {group.memberCount}
                                                 </Text>
@@ -554,21 +551,23 @@ export default function DesapegaPage() {
                         position="fixed"
                         bottom={{ base: "80px", md: "24px" }}
                         right="24px"
-                        bg="linear-gradient(135deg, var(--chakra-colors-brand-secondary) 0%, var(--chakra-colors-brand-secondary-dark) 100%)"
+                        bg="linear-gradient(135deg, #0F766E 0%, #115E59 100%)"
                         color="white"
-                        w="56px"
-                        h="56px"
+                        px="20px"
+                        h="52px"
                         borderRadius="full"
                         display="flex"
                         alignItems="center"
                         justifyContent="center"
-                        boxShadow="lg"
+                        gap="8px"
+                        boxShadow="0 4px 20px rgba(15, 118, 110, 0.5)"
                         cursor="pointer"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         zIndex="sticky"
                     >
-                        <Icon as={LuPlus} boxSize="28px" />
+                        <Icon as={LuPlus} boxSize="22px" />
+                        <Text fontWeight="700" fontSize="sm">{t("desapega.addItemBtn")}</Text>
                     </MotionBox>
                 </Link>
             )}

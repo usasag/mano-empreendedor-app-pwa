@@ -15,6 +15,8 @@ export interface Store {
     name: string;
     description: string;
     region: UDVRegion | "";
+    city?: string;
+    state?: string;
     whatsappPhone: string;
     status: StoreStatus;
     rating_avg: number;

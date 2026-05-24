@@ -17,15 +17,20 @@ import { getStore, listStoreProducts } from "@/features/marketplace/services";
 import { ProductCard } from "@/features/marketplace/components/ProductCard";
 import { useCartCount } from "@/features/cart/store";
 import { Store, Product } from "@/types/store";
+import { formatStoreLocation } from "@/features/marketplace/utils/formatStoreLocation";
 import { createLogger } from "@/lib/logger";
 import { useAuthStore } from "@/features/auth/store";
 import { ReviewsSection } from "@/features/reviews/components";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { focusRingStyleOnDark } from "@/lib/accessibility";
 
 const log = createLogger("store-detail");
 
 const MotionBox = motion.create(Box);
 
 export default function StoreDetailPage() {
+    const { t } = useLanguage();
     const params = useParams();
     const storeId = params.storeId as string;
     const [store, setStore] = useState<Store | null>(null);
@@ -35,6 +40,7 @@ export default function StoreDetailPage() {
     const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
     const cartItemCount = hydrated ? itemCount : 0;
     const { user, profile } = useAuthStore();
+    const prefersReduced = useReducedMotion();
 
     useEffect(() => {
         async function fetchData() {
@@ -67,9 +73,9 @@ export default function StoreDetailPage() {
         return (
             <Flex direction="column" align="center" justify="center" minH="60vh" gap="16px">
                 <Icon as={LuStore} boxSize="64px" color="fg.muted" opacity={0.3} />
-                <Text fontSize="xl" fontWeight="700" color="fg.default">Loja não encontrada</Text>
+                <Text fontSize="xl" fontWeight="700" color="fg.default">{t("marketplace.storeNotFound")}</Text>
                 <Link href="/marketplace">
-                    <Text color="brand.primary" fontWeight="600">Voltar ao Mercado Pró-Familia</Text>
+                    <Text color="brand.primary" fontWeight="600">{t("marketplace.backToMarketplace")}</Text>
                 </Link>
             </Flex>
         );
@@ -91,10 +97,10 @@ export default function StoreDetailPage() {
                     )}
 
                     <Flex position="absolute" top="16px" left="16px" right="16px" justify="space-between">
-                        <Link href="/marketplace">
-                            <Flex align="center" gap="6px" bg="rgba(0,0,0,0.3)" px="12px" py="8px" borderRadius="12px" color="white" cursor="pointer">
+                        <Link href="/marketplace" aria-label={t("marketplace.backBtnAriaLabel")}>
+                            <Flex align="center" gap="6px" bg="rgba(0,0,0,0.3)" px="12px" py="8px" borderRadius="12px" color="white" cursor="pointer" {...focusRingStyleOnDark}>
                                 <Icon as={LuArrowLeft} boxSize="18px" />
-                                <Text fontSize="sm" fontWeight="500">Voltar</Text>
+                                <Text fontSize="sm" fontWeight="500">{t("marketplace.backBtn")}</Text>
                             </Flex>
                         </Link>
                         <Link href="/cart">
@@ -135,7 +141,7 @@ export default function StoreDetailPage() {
                         </Text>
                         <Flex align="center" gap="6px" mt="4px" color="fg.muted" fontSize="sm">
                             <Icon as={LuMapPin} boxSize="14px" />
-                            <Text>{store.region}</Text>
+                            <Text>{formatStoreLocation(store)}</Text>
                         </Flex>
                     </Box>
                     {store.rating_avg > 0 && (
@@ -164,7 +170,7 @@ export default function StoreDetailPage() {
                 {store.whatsappPhone && (
                     <Flex align="center" gap="6px" mt="12px" color="green.600" fontSize="sm">
                         <Icon as={LuPhone} boxSize="14px" />
-                        <Text fontWeight="500">WhatsApp disponível para pedidos</Text>
+                        <Text fontWeight="500">{t("marketplace.whatsappAvailable")}</Text>
                     </Flex>
                 )}
             </Box>
@@ -188,13 +194,14 @@ export default function StoreDetailPage() {
             {/* Products */}
             <Box px={{ base: "16px", md: "32px" }} mt="28px" pb="32px">
                 <Text as="h2" fontSize="lg" fontWeight="700" color="fg.default" mb="16px">
-                    Produtos ({products.length})
+                    {t("marketplace.productsTitle", { count: products.length })}
                 </Text>
 
                 {products.length === 0 ? (
                     <MotionBox
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
+                        initial={prefersReduced ? {} : { opacity: 0 }}
+                        animate={prefersReduced ? {} : { opacity: 1 }}
+                        transition={prefersReduced ? { duration: 0 } : undefined}
                         bg="bg.surface"
                         borderRadius="20px"
                         p="40px"
@@ -202,7 +209,7 @@ export default function StoreDetailPage() {
                         boxShadow="card"
                     >
                         <Icon as={LuStore} boxSize="48px" color="fg.muted" opacity={0.3} mb="12px" />
-                        <Text fontWeight="600" color="fg.muted">Esta loja ainda não tem produtos</Text>
+                        <Text fontWeight="600" color="fg.muted">{t("marketplace.emptyStore")}</Text>
                     </MotionBox>
                 ) : (
                     <SimpleGrid columns={{ base: 2, md: 3, lg: 4 }} gap="14px">

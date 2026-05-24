@@ -4,8 +4,10 @@ import { Box, Flex, Text, Icon, Badge } from "@chakra-ui/react";
 import Image from "next/image";
 import { LuStore, LuMapPin, LuStar } from "react-icons/lu";
 import { Store } from "@/types/store";
+import { formatStoreLocation } from "@/features/marketplace/utils/formatStoreLocation";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const MotionBox = motion.create(Box);
 
@@ -14,11 +16,17 @@ interface StoreCardProps {
 }
 
 export function StoreCard({ store }: StoreCardProps) {
+    const prefersReduced = useReducedMotion();
+
+    const hoverEffect = prefersReduced
+        ? {}
+        : { y: -4, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" };
+
     return (
         <Link href={`/marketplace/${store.id}`}>
             <MotionBox
-                whileHover={{ y: -4, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" }}
-                transition={{ duration: 0.2 }}
+                whileHover={hoverEffect}
+                transition={prefersReduced ? { duration: 0 } : { duration: 0.2 }}
                 bg="bg.surface"
                 borderRadius="20px"
                 overflow="hidden"
@@ -83,7 +91,7 @@ export function StoreCard({ store }: StoreCardProps) {
                             <Flex align="center" gap="4px" mt="2px">
                                 <Icon as={LuMapPin} boxSize="14px" color="fg.muted" />
                                 <Text fontSize="xs" color="fg.muted">
-                                    {store.region}
+                                    {formatStoreLocation(store)}
                                 </Text>
                             </Flex>
                         </Box>

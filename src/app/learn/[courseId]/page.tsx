@@ -159,6 +159,7 @@ export default function CourseDetailsPage() {
                             px={4}
                             py={2}
                             minH="44px"
+                            aria-label="Voltar para cursos"
                         >
                             <Icon as={MdArrowBack} mr={2} />
                             Voltar para Cursos
@@ -258,7 +259,7 @@ export default function CourseDetailsPage() {
 
                             {isOwnCourse && (
                                 <Text fontSize="sm" color="yellow.200" mt={3}>
-                                    Você é o responsável por este curso. Matrícula e compra própria não são permitidas.
+                                    Você é o responsável por este curso.
                                 </Text>
                             )}
                             {!hasModules && (
@@ -299,9 +300,19 @@ export default function CourseDetailsPage() {
                                     }}
                                 />
                             ) : (
-                                <Flex w="100%" h="220px" bg="gray.800" align="center" justify="center" direction="column" gap={2}>
-                                    <Icon as={MdPlayCircle} boxSize="36px" color="whiteAlpha.700" />
-                                    <Text fontSize="sm" color="whiteAlpha.700">Curso sem imagem de capa</Text>
+                                <Flex
+                                    w="100%"
+                                    h="220px"
+                                    bg="linear-gradient(135deg, #3B82F6 0%, #14B8A6 100%)"
+                                    align="center"
+                                    justify="center"
+                                    direction="column"
+                                    gap={3}
+                                >
+                                    <Icon as={MdPlayCircle} boxSize="48px" color="whiteAlpha.800" />
+                                    <Text fontSize="sm" color="whiteAlpha.800" fontWeight="600">
+                                        {activeCourse.title}
+                                    </Text>
                                 </Flex>
                             )}
                         </Box>
@@ -412,9 +423,14 @@ export default function CourseDetailsPage() {
                         <Box bg="bg.surface" p={6} borderRadius="xl" border="1px solid" borderColor="border.default" position="sticky" top="20px">
                             <Text fontWeight="bold" mb={4}>Sobre o Instrutor</Text>
                             <Flex align="center" gap={4} mb={4}>
-                                <Box w="60px" h="60px" borderRadius="full" bg="bg.panel" overflow="hidden">
-                                    {/* Placeholder avatar */}
-                                    <Icon as={MdPeople} w="100%" h="100%" color="fg.muted" p={2} />
+                                <Box w="60px" h="60px" borderRadius="full" overflow="hidden" flexShrink={0}>
+                                    {activeCourse.owner.photoURL ? (
+                                        <Image src={activeCourse.owner.photoURL} alt={activeCourse.owner.displayName} w="100%" h="100%" objectFit="cover" borderRadius="full" />
+                                    ) : (
+                                        <Flex w="100%" h="100%" align="center" justify="center" bg="brand.primary" color="white" fontWeight="700" fontSize="xl" borderRadius="full">
+                                            {activeCourse.owner.displayName?.charAt(0)?.toUpperCase() || "?"}
+                                        </Flex>
+                                    )}
                                 </Box>
                                 <Box>
                                     <Text fontWeight="bold">{activeCourse.owner.displayName}</Text>
@@ -434,8 +450,9 @@ export default function CourseDetailsPage() {
                                 currentUserId={user?.uid}
                                 currentUser={user ? {
                                     uid: user.uid,
-                                    displayName: activeCourse.owner.displayName,
+                                    displayName: user.displayName || "",
                                     email: user.email || "",
+                                    photoURL: user.photoURL || "",
                                 } : undefined}
                             />
                         </Box>

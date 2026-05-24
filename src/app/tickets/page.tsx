@@ -40,43 +40,11 @@ import {
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { toaster } from "@/components/ui/toaster";
 import { createLogger } from "@/lib/logger";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const MotionBox = motion.create(Box);
 const log = createLogger("tickets.page");
-
-const fadeInUp = {
-    initial: { opacity: 0, y: 14 },
-    animate: { opacity: 1, y: 0 },
-};
-
-const categoryOptions: { value: TicketCategory; label: string }[] = [
-    { value: "suporte_loja", label: "Loja/Vendas" },
-    { value: "suporte_mentoria", label: "Mentoria" },
-    { value: "financeiro", label: "Financeiro" },
-    { value: "tecnico", label: "Técnico" },
-    { value: "outro", label: "Outro" },
-];
-
-const priorityOptions: { value: TicketPriority; label: string }[] = [
-    { value: "baixa", label: "Baixa" },
-    { value: "média", label: "Média" },
-    { value: "alta", label: "Alta" },
-    { value: "urgente", label: "Urgente" },
-];
-
-const contextOptions: { value: TicketContext; label: string }[] = [
-    { value: "vendedor", label: "Vendedor" },
-    { value: "mentor", label: "Mentor" },
-    { value: "geral", label: "Geral" },
-];
-
-const statusOptions: { value: TicketStatus; label: string }[] = [
-    { value: "aberto", label: "Aberto" },
-    { value: "em_analise", label: "Em análise" },
-    { value: "aguardando_usuario", label: "Aguardando usuário" },
-    { value: "resolvido", label: "Resolvido" },
-    { value: "fechado", label: "Fechado" },
-];
 
 const statusColorMap: Record<TicketStatus, string> = {
     aberto: "blue",
@@ -86,62 +54,16 @@ const statusColorMap: Record<TicketStatus, string> = {
     fechado: "gray",
 };
 
-const categoryLabelMap: Record<TicketCategory, string> = {
-    suporte_loja: "Loja/Vendas",
-    suporte_mentoria: "Mentoria",
-    financeiro: "Financeiro",
-    tecnico: "Tecnico",
-    outro: "Outro",
-};
-
-const formatDate = (value: unknown): string => {
-    if (!value) return "";
-    if (
-        typeof value === "object" &&
-        value !== null &&
-        "toDate" in value &&
-        typeof (value as { toDate: () => Date }).toDate === "function"
-    ) {
-        return (value as { toDate: () => Date }).toDate().toLocaleString();
-    }
-    if (value instanceof Date) {
-        return value.toLocaleString();
-    }
-    return new Date(value as string | number).toLocaleString();
-};
-
-const renderMessageBubble = (message: TicketMessage, currentUserId: string) => {
-    const isMine = message.authorId === currentUserId;
-    const isAdmin = message.authorType === "administracao";
-    const bg = isAdmin ? "bg.panel" : isMine ? "brand.primary" : "bg.panel";
-    const color = isMine ? "white" : "fg.default";
-
-    return (
-        <Flex key={message.id} justify={isMine ? "flex-end" : "flex-start"}>
-            <Box
-                maxW="85%"
-                bg={bg}
-                color={color}
-                borderRadius="14px"
-                px="12px"
-                py="10px"
-                border="1px solid"
-                borderColor={isMine ? "transparent" : "border.default"}
-            >
-                <Text fontSize="xs" opacity={0.8} mb="4px">
-                    {message.authorName} - {formatDate(message.createdAt)}
-                </Text>
-                <Text fontSize="sm" whiteSpace="pre-wrap">
-                    {message.message}
-                </Text>
-            </Box>
-        </Flex>
-    );
-};
-
 export default function TicketsPage() {
     const router = useRouter();
+    const { t } = useLanguage();
     const { user, profile, loading, initialized } = useAuthStore();
+    const prefersReduced = useReducedMotion();
+
+    const fadeInUp = prefersReduced
+        ? { initial: {}, animate: {} }
+        : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 } };
+
     const {
         requesterTickets,
         adminTickets,
@@ -171,6 +93,103 @@ export default function TicketsPage() {
     const [adminStatusFilter, setAdminStatusFilter] = useState<TicketStatus | "">("");
     const [adminCategoryFilter, setAdminCategoryFilter] = useState<TicketCategory | "">("");
     const [updatingStatus, setUpdatingStatus] = useState(false);
+
+    const categoryOptions = useMemo<{ value: TicketCategory; label: string }[]>(() => [
+        { value: "suporte_loja", label: t("tickets.catLoja") },
+        { value: "suporte_mentoria", label: t("tickets.catMentoria") },
+        { value: "financeiro", label: t("tickets.catFinanceiro") },
+        { value: "tecnico", label: t("tickets.catTecnico") },
+        { value: "outro", label: t("tickets.catOutro") },
+    ], [t]);
+
+    const priorityOptions = useMemo<{ value: TicketPriority; label: string }[]>(() => [
+        { value: "baixa", label: t("tickets.priBaixa") },
+        { value: "média", label: t("tickets.priMedia") },
+        { value: "alta", label: t("tickets.priAlta") },
+        { value: "urgente", label: t("tickets.priUrgente") },
+    ], [t]);
+
+    const contextOptions = useMemo<{ value: TicketContext; label: string }[]>(() => [
+        { value: "vendedor", label: t("tickets.ctxVendedor") },
+        { value: "mentor", label: t("tickets.ctxMentor") },
+        { value: "geral", label: t("tickets.ctxGeral") },
+    ], [t]);
+
+    const statusOptions = useMemo<{ value: TicketStatus; label: string }[]>(() => [
+        { value: "aberto", label: t("tickets.stAberto") },
+        { value: "em_analise", label: t("tickets.stAnalise") },
+        { value: "aguardando_usuario", label: t("tickets.stAguardando") },
+        { value: "resolvido", label: t("tickets.stResolvido") },
+        { value: "fechado", label: t("tickets.stFechado") },
+    ], [t]);
+
+    const categoryLabelMap = useMemo<Record<TicketCategory, string>>(() => ({
+        suporte_loja: t("tickets.catLoja"),
+        suporte_mentoria: t("tickets.catMentoria"),
+        financeiro: t("tickets.catFinanceiro"),
+        tecnico: t("tickets.catTecnico"),
+        outro: t("tickets.catOutro"),
+    }), [t]);
+
+    const statusLabelMap = useMemo<Record<TicketStatus, string>>(() => ({
+        aberto: t("tickets.stAberto"),
+        em_analise: t("tickets.stAnalise"),
+        aguardando_usuario: t("tickets.stAguardando"),
+        resolvido: t("tickets.stResolvido"),
+        fechado: t("tickets.stFechado"),
+    }), [t]);
+
+    const priorityLabelMap = useMemo<Record<TicketPriority, string>>(() => ({
+        baixa: t("tickets.priBaixa"),
+        média: t("tickets.priMedia"),
+        alta: t("tickets.priAlta"),
+        urgente: t("tickets.priUrgente"),
+    }), [t]);
+
+    const formatDate = (value: unknown): string => {
+        if (!value) return "";
+        if (
+            typeof value === "object" &&
+            value !== null &&
+            "toDate" in value &&
+            typeof (value as { toDate: () => Date }).toDate === "function"
+        ) {
+            return (value as { toDate: () => Date }).toDate().toLocaleString();
+        }
+        if (value instanceof Date) {
+            return value.toLocaleString();
+        }
+        return new Date(value as string | number).toLocaleString();
+    };
+
+    const renderMessageBubble = (message: TicketMessage, currentUserId: string) => {
+        const isMine = message.authorId === currentUserId;
+        const isAdminUser = message.authorType === "administracao";
+        const bg = isAdminUser ? "bg.panel" : isMine ? "brand.primary" : "bg.panel";
+        const color = isMine ? "white" : "fg.default";
+
+        return (
+            <Flex key={message.id} justify={isMine ? "flex-end" : "flex-start"}>
+                <Box
+                    maxW="85%"
+                    bg={bg}
+                    color={color}
+                    borderRadius="14px"
+                    px="12px"
+                    py="10px"
+                    border="1px solid"
+                    borderColor={isMine ? "transparent" : "border.default"}
+                >
+                    <Text fontSize="xs" opacity={0.8} mb="4px">
+                        {message.authorName} - {formatDate(message.createdAt)}
+                    </Text>
+                    <Text fontSize="sm" whiteSpace="pre-wrap">
+                        {message.message}
+                    </Text>
+                </Box>
+            </Flex>
+        );
+    };
 
     useEffect(() => {
         if (initialized && !loading && !user) {
@@ -204,7 +223,7 @@ export default function TicketsPage() {
     const handleCreateTicket = async () => {
         if (!user || !profile) return;
         if (!title.trim() || !description.trim() || !category || !priority || !context) {
-            toaster.error({ title: "Preencha título, descrição e selecione categoria, prioridade e contexto." });
+            toaster.error({ title: t("tickets.validationError") });
             return;
         }
 
@@ -227,7 +246,7 @@ export default function TicketsPage() {
             setCategory("");
             setPriority("");
             setContext("");
-            toaster.success({ title: "Ticket criado com sucesso." });
+            toaster.success({ title: t("tickets.successCreated") });
 
             await fetchRequesterTickets(user.uid);
             if (isAdmin && activeTab === "admin") {
@@ -236,7 +255,7 @@ export default function TicketsPage() {
             await fetchTicketDetails(ticketId);
         } catch (error) {
             log.error("Failed to create ticket:", error);
-            toaster.error({ title: "Não foi possível criar o ticket." });
+            toaster.error({ title: t("tickets.errorCreated") });
         } finally {
             setCreating(false);
         }
@@ -269,7 +288,7 @@ export default function TicketsPage() {
             }
         } catch (error) {
             log.error("Failed to send ticket message:", error);
-            toaster.error({ title: "Não foi possível enviar a mensagem." });
+            toaster.error({ title: t("tickets.errorSending") });
         } finally {
             setSendingMessage(false);
         }
@@ -287,10 +306,10 @@ export default function TicketsPage() {
             await fetchTicketDetails(selectedTicket.id);
             await fetchRequesterTickets(selectedTicket.requesterId);
             await fetchAdminTickets({ status: adminStatusFilter, category: adminCategoryFilter });
-            toaster.success({ title: "Status atualizado." });
+            toaster.success({ title: t("tickets.statusUpdated") });
         } catch (error) {
             log.error("Failed to update ticket status:", error);
-            toaster.error({ title: "Não foi possível atualizar o status." });
+            toaster.error({ title: t("tickets.errorStatusUpdate") });
         } finally {
             setUpdatingStatus(false);
         }
@@ -318,17 +337,17 @@ export default function TicketsPage() {
                 <Flex align="center" gap="10px" mb="8px">
                     <Icon as={LuLifeBuoy} boxSize="24px" />
                     <Text as="h1" fontSize="2xl" fontWeight="800">
-                        Central de Tickets
+                        {t("tickets.title")}
                     </Text>
                 </Flex>
                 <Text fontSize="sm" opacity={0.9} maxW="760px">
-                    Canal oficial de mediação entre vendedores/mentores e a administração da plataforma.
+                    {t("tickets.subtitle")}
                 </Text>
             </MotionBox>
 
             <Box px={{ base: "16px", md: "40px" }} mt="-26px" position="relative" zIndex={1}>
                 <MotionBox {...fadeInUp} transition={{ delay: 0.05 }} bg="bg.surface" borderRadius="20px" boxShadow="card" p="16px" mb="16px">
-                    <Flex gap="8px" flexWrap="wrap">
+                    <Flex gap="8px" flexWrap="wrap" role="tablist">
                         <Button
                             size="sm"
                             variant={activeTab === "meus" ? "solid" : "outline"}
@@ -337,8 +356,10 @@ export default function TicketsPage() {
                             paddingX={3}
                             paddingY={1}
                             onClick={() => setActiveTab("meus")}
+                            role="tab"
+                            aria-selected={activeTab === "meus"}
                         >
-                            Meus tickets
+                            {t("tickets.myTicketsBtn")}
                         </Button>
                         {isAdmin && (
                             <Button
@@ -349,9 +370,11 @@ export default function TicketsPage() {
                                 paddingX={3}
                                 paddingY={1}
                                 onClick={() => setActiveTab("admin")}
+                                role="tab"
+                                aria-selected={activeTab === "admin"}
                             >
                                 <Icon as={LuShieldCheck} mr="6px" />
-                                Painel de administração
+                                {t("tickets.adminPanelBtn")}
                             </Button>
                         )}
                     </Flex>
@@ -367,7 +390,7 @@ export default function TicketsPage() {
                                         paddingY={1}
                                         borderRadius="lg"
                                     >
-                                        <option value="">Todos os status</option>
+                                        <option value="">{t("tickets.allStatuses")}</option>
                                         {statusOptions.map((option) => (
                                             <option key={option.value} value={option.value}>
                                                 {option.label}
@@ -385,7 +408,7 @@ export default function TicketsPage() {
                                         paddingY={1}
                                         borderRadius="lg"
                                     >
-                                        <option value="">Todas as categorias</option>
+                                        <option value="">{t("tickets.allCategories")}</option>
                                         {categoryOptions.map((option) => (
                                             <option key={option.value} value={option.value}>
                                                 {option.label}
@@ -400,19 +423,19 @@ export default function TicketsPage() {
 
                 <SimpleGrid columns={{ base: 2, md: 4 }} gap="12px" mb="16px">
                     <MotionBox {...fadeInUp} transition={{ delay: 0.08 }} bg="bg.surface" borderRadius="16px" p="14px" boxShadow="card">
-                        <Text fontSize="xs" color="fg.muted">Total</Text>
+                        <Text fontSize="xs" color="fg.muted">{t("tickets.total")}</Text>
                         <Text fontSize="2xl" fontWeight="800">{visibleTickets.length}</Text>
                     </MotionBox>
                     <MotionBox {...fadeInUp} transition={{ delay: 0.11 }} bg="bg.surface" borderRadius="16px" p="14px" boxShadow="card">
-                        <Text fontSize="xs" color="fg.muted">Em andamento</Text>
+                        <Text fontSize="xs" color="fg.muted">{t("tickets.inProgress")}</Text>
                         <Text fontSize="2xl" fontWeight="800" color="blue.500">{openCount}</Text>
                     </MotionBox>
                     <MotionBox {...fadeInUp} transition={{ delay: 0.14 }} bg="bg.surface" borderRadius="16px" p="14px" boxShadow="card">
-                        <Text fontSize="xs" color="fg.muted">Resolvidos</Text>
+                        <Text fontSize="xs" color="fg.muted">{t("tickets.resolved")}</Text>
                         <Text fontSize="2xl" fontWeight="800" color="green.500">{doneCount}</Text>
                     </MotionBox>
                     <MotionBox {...fadeInUp} transition={{ delay: 0.17 }} bg="bg.surface" borderRadius="16px" p="14px" boxShadow="card">
-                        <Text fontSize="xs" color="fg.muted">Perfil</Text>
+                        <Text fontSize="xs" color="fg.muted">{t("tickets.profile")}</Text>
                         <Text fontSize="sm" fontWeight="700" textTransform="capitalize">{profile.role}</Text>
                     </MotionBox>
                 </SimpleGrid>
@@ -421,7 +444,7 @@ export default function TicketsPage() {
                     <MotionBox {...fadeInUp} transition={{ delay: 0.2 }} flex="1" w="full" bg="bg.surface" borderRadius="20px" boxShadow="card" p="18px">
                         <Flex align="center" justify="space-between" mb="10px">
                             <Text fontSize="md" fontWeight="700">
-                                Abrir novo ticket
+                                {t("tickets.openNewTicket")}
                             </Text>
                             <Icon as={LuPlus} color="brand.primary" />
                         </Flex>
@@ -429,7 +452,7 @@ export default function TicketsPage() {
                             <Input
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
-                                placeholder="Título do ticket"
+                                placeholder={t("tickets.ticketTitlePlaceholder")}
                                 size="sm"
                                 borderRadius="14px"
                                 paddingX={3}
@@ -438,7 +461,7 @@ export default function TicketsPage() {
                             <Textarea
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Descreva o contexto, o problema e o que você espera da administração"
+                                placeholder={t("tickets.ticketDescPlaceholder")}
                                 borderRadius="14px"
                                 rows={5}
                                 size="sm"
@@ -455,7 +478,7 @@ export default function TicketsPage() {
                                             paddingY={1}
                                             borderRadius="lg"
                                         >
-                                        <option value="" disabled>Selecione a categoria do ticket</option>
+                                        <option value="" disabled>{t("tickets.selectCategory")}</option>
                                         {categoryOptions.map((option) => (
                                             <option key={option.value} value={option.value}>
                                                 {option.label}
@@ -473,7 +496,7 @@ export default function TicketsPage() {
                                             paddingY={1}
                                             borderRadius="lg"
                                         >
-                                        <option value="" disabled>Selecione a prioridade</option>
+                                        <option value="" disabled>{t("tickets.selectPriority")}</option>
                                         {priorityOptions.map((option) => (
                                             <option key={option.value} value={option.value}>
                                                 {option.label}
@@ -489,9 +512,9 @@ export default function TicketsPage() {
                                             onChange={(e) => setContext(e.currentTarget.value as TicketContext)}
                                             paddingX={3}
                                             paddingY={1}
-                                        borderRadius="lg"
-                                    >
-                                        <option value="" disabled>Selecione o contexto</option>
+                                            borderRadius="lg"
+                                        >
+                                        <option value="" disabled>{t("tickets.selectContext")}</option>
                                         {contextOptions.map((option) => (
                                             <option key={option.value} value={option.value}>
                                                 {option.label}
@@ -509,19 +532,19 @@ export default function TicketsPage() {
                                 _hover={{ bg: "brand.primary.dark" }}
                                 onClick={handleCreateTicket}
                                 loading={creating}
-                                loadingText="Enviando"
+                                loadingText={t("tickets.loadingText")}
                                 paddingX={4}
                                 paddingY={2}
                                 borderRadius="xl"
                             >
-                                Criar ticket
+                                {t("tickets.createBtn")}
                             </Button>
                         </Flex>
                     </MotionBox>
 
                     <MotionBox {...fadeInUp} transition={{ delay: 0.24 }} flex="1" w="full" bg="bg.surface" borderRadius="20px" boxShadow="card" p="18px">
                         <Text fontSize="md" fontWeight="700" mb="10px">
-                            {activeTab === "admin" && isAdmin ? "Fila de tickets" : "Historico"}
+                            {activeTab === "admin" && isAdmin ? t("tickets.ticketListTitle") : t("tickets.historyTitle")}
                         </Text>
 
                         {loadingTickets ? (
@@ -531,7 +554,7 @@ export default function TicketsPage() {
                         ) : visibleTickets.length === 0 ? (
                             <Flex direction="column" align="center" py="24px" color="fg.muted">
                                 <Icon as={LuInbox} boxSize="36px" mb="8px" />
-                                <Text fontSize="sm">Nenhum ticket encontrado.</Text>
+                                <Text fontSize="sm">{t("tickets.noTicketsFound")}</Text>
                             </Flex>
                         ) : (
                             <Flex direction="column" gap="8px" maxH="460px" overflowY="auto" pr="4px">
@@ -550,13 +573,13 @@ export default function TicketsPage() {
                                             <Text fontSize="sm" fontWeight="700" lineClamp={1}>
                                                 {ticket.title}
                                             </Text>
-                                            <Badge colorPalette={statusColorMap[ticket.status]}>{ticket.status}</Badge>
+                                            <Badge colorPalette={statusColorMap[ticket.status]}>{statusLabelMap[ticket.status]}</Badge>
                                         </Flex>
                                         <Text fontSize="xs" color="fg.muted" mt="3px" lineClamp={1}>
-                                            {categoryLabelMap[ticket.category]} - prioridade {ticket.priority}
+                                            {categoryLabelMap[ticket.category]} - {t("tickets.priorityLabel", { priority: priorityLabelMap[ticket.priority] })}
                                         </Text>
                                         <Text fontSize="xs" color="fg.muted" mt="2px">
-                                            Atualizado em {formatDate(ticket.lastMessageAt)}
+                                            {t("tickets.updatedAtLabel", { date: formatDate(ticket.lastMessageAt) })}
                                         </Text>
                                     </Box>
                                 ))}
@@ -569,7 +592,7 @@ export default function TicketsPage() {
                     {!selectedTicket ? (
                         <Flex direction="column" align="center" py="28px" color="fg.muted">
                             <Icon as={LuMessageSquare} boxSize="42px" mb="8px" />
-                            <Text fontSize="sm">Selecione um ticket para visualizar a conversa.</Text>
+                            <Text fontSize="sm">{t("tickets.selectTicketPrompt")}</Text>
                         </Flex>
                     ) : (
                         <>
@@ -577,13 +600,13 @@ export default function TicketsPage() {
                                 <Box>
                                     <Text fontWeight="800">{selectedTicket.title}</Text>
                                     <Text fontSize="xs" color="fg.muted">
-                                        Solicitante: {selectedTicket.requesterName} ({selectedTicket.requesterEmail})
+                                        {t("tickets.requesterLabel", { name: selectedTicket.requesterName, email: selectedTicket.requesterEmail })}
                                     </Text>
                                 </Box>
                                 <Flex gap="8px" align="center" wrap="wrap">
-                                    <Badge colorPalette={statusColorMap[selectedTicket.status]}>{selectedTicket.status}</Badge>
+                                    <Badge colorPalette={statusColorMap[selectedTicket.status]}>{statusLabelMap[selectedTicket.status]}</Badge>
                                     <Badge>{categoryLabelMap[selectedTicket.category]}</Badge>
-                                    <Badge>Prioridade {selectedTicket.priority}</Badge>
+                                    <Badge>{t("tickets.priorityLabel", { priority: priorityLabelMap[selectedTicket.priority] })}</Badge>
                                 </Flex>
                             </Flex>
 
@@ -622,7 +645,7 @@ export default function TicketsPage() {
                                 <Textarea
                                     value={messageText}
                                     onChange={(e) => setMessageText(e.target.value)}
-                                    placeholder="Escreva uma mensagem para continuar a mediação"
+                                    placeholder={t("tickets.writeMessagePlaceholder")}
                                     borderRadius="12px"
                                     rows={3}
                                     size="sm"
@@ -636,19 +659,19 @@ export default function TicketsPage() {
                                     _hover={{ bg: "brand.secondary.dark" }}
                                     onClick={handleSendMessage}
                                     loading={sendingMessage}
-                                    loadingText="Enviando"
+                                    loadingText={t("tickets.loadingText")}
                                     minW={{ md: "130px" }}
                                     paddingX={4}
                                     paddingY={2}
                                     borderRadius="xl"
                                 >
                                     <Icon as={LuSend} mr="6px" />
-                                    Enviar
+                                    {t("tickets.sendBtn")}
                                 </Button>
                             </Flex>
 
                             <Button mt="8px" size="sm" variant="ghost" paddingX={3} borderRadius="lg" onClick={clearSelectedTicket}>
-                                Fechar visualização
+                                {t("tickets.closeViewBtn")}
                             </Button>
                         </>
                     )}

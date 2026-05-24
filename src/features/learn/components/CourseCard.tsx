@@ -1,9 +1,8 @@
 import { Box, Text, Flex, Badge, Button, Icon, Progress } from "@chakra-ui/react";
 import Image from "next/image";
 import { Course, Enrollment } from "@/types/course";
-import { LuPlay, LuGraduationCap, LuStar, LuUsers, LuBookOpen, LuVideo, LuSparkles } from "react-icons/lu";
+import { LuPlay, LuGraduationCap, LuStar, LuUsers, LuSparkles } from "react-icons/lu";
 import Link from "next/link";
-import { useMemo } from "react";
 
 interface CourseCardProps {
     course: Course;
@@ -42,13 +41,6 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
     const continueHref = firstLesson
         ? `/learn/${course.id}/lesson/${firstLesson.id}`
         : `/learn/${course.id}`;
-
-    // Compute stats
-    const stats = useMemo(() => {
-        const moduleCount = course.modules?.length || 0;
-        const lessonCount = course.modules?.reduce((acc, m) => acc + (m.lessons?.length || 0), 0) || 0;
-        return { moduleCount, lessonCount };
-    }, [course.modules]);
 
     return (
         <Box
@@ -130,7 +122,7 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
                     <Text fontSize="sm">{course.owner.displayName}</Text>
                 </Flex>
 
-                {/* Stats row: rating, enrollments, modules, lessons */}
+                {/* Stats row: price, rating, enrollments */}
                 <Flex gap={3} mb={3} flexWrap="wrap" fontSize="xs" color="fg.muted">
                     <Badge colorPalette={course.isFree ? "green" : "orange"} borderRadius="full" px={2} py={1} fontSize="xs">
                         {course.isFree ? "Grátis" : `Pago · ${new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(course.price || 0))}`}
@@ -145,18 +137,6 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
                         <Flex align="center" gap="4px">
                             <Icon as={LuUsers} boxSize="13px" />
                             <Text>{course.enrollmentCount} aluno{course.enrollmentCount !== 1 ? "s" : ""}</Text>
-                        </Flex>
-                    )}
-                    {stats.moduleCount > 0 && (
-                        <Flex align="center" gap="4px">
-                            <Icon as={LuBookOpen} boxSize="13px" />
-                            <Text>{stats.moduleCount} módulo{stats.moduleCount !== 1 ? "s" : ""}</Text>
-                        </Flex>
-                    )}
-                    {stats.lessonCount > 0 && (
-                        <Flex align="center" gap="4px">
-                            <Icon as={LuVideo} boxSize="13px" />
-                            <Text>{stats.lessonCount} aula{stats.lessonCount !== 1 ? "s" : ""}</Text>
                         </Flex>
                     )}
                 </Flex>
