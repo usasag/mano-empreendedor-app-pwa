@@ -330,7 +330,7 @@ function ActivityList({
 
     return (
         <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" overflow="hidden">
-            <Flex px={5} py={3} bg="bg.panel" borderBottom="1px solid" borderColor="border.default" align="center" gap={2}>
+            <Flex px={5} py={3} bg="bg.panel" borderBottom="1px solid" borderColor="border.default" borderTopRadius="xl" align="center" gap={2}>
                 <Icon as={icon} color="brand.primary" boxSize="16px" />
                 <Text fontWeight="700" fontSize="sm">{title}</Text>
                 <Badge colorPalette="gray" borderRadius="full" ml={1} fontSize="2xs">{items.length}</Badge>
@@ -444,7 +444,7 @@ export function AdminRecentActivityTab({
             <Flex
                 direction={{ base: "column", lg: "row" }}
                 gap={3}
-                align={{ base: "stretch", lg: "center" }}
+                align={{ base: "stretch", lg: "stretch" }}
                 bg="bg.surface"
                 border="1px solid"
                 borderColor="border.default"
@@ -476,12 +476,13 @@ export function AdminRecentActivityTab({
                         </NativeSelectField>
                     </NativeSelectRoot>
                 </Flex>
-                <Flex gap={2} flexShrink={0}>
-                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`aprovacoes-${Date.now()}.csv`, buildExportRows(filteredApprovals))}>
-                        <Icon as={LuDownload} mr={1} /> Aprovações
+                <Flex direction="column" gap={2} flexShrink={0} borderLeft={{ lg: "1px solid" }} borderColor={{ lg: "border.default" }} pl={{ lg: 3 }}>
+                    <Text fontSize="2xs" fontWeight="600" color="fg.muted" textTransform="uppercase">Exportar CSV</Text>
+                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`exportar-aprovacoes-${Date.now()}.csv`, buildExportRows(approvalsAndRejections))}>
+                        <Icon as={LuDownload} mr={1} /> Exportar aprovações/rejeições
                     </Button>
-                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`atividades-${Date.now()}.csv`, buildExportRows(filteredActivities))}>
-                        <Icon as={LuDownload} mr={1} /> Geral
+                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`exportar-atividades-${Date.now()}.csv`, buildExportRows(activities))}>
+                        <Icon as={LuDownload} mr={1} /> Exportar todas atividades
                     </Button>
                 </Flex>
             </Flex>
