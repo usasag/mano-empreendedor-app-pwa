@@ -82,7 +82,6 @@ export const NUCLEOS_POR_REGIAO: Record<UDVRegion, string[]> = {
         "Núcleo Princesa Sama",
         "Núcleo Rosário de Luz",
         "Núcleo Tiuaco",
-        "Sede Geral", // TODO: Verificar norma do centro
     ],
     "3ª Região": [
         "DAV Taubaté",
