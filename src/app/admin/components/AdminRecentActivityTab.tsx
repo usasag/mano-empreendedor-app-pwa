@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Box, Button, Flex, Icon, Separator, SimpleGrid, Text } from "@chakra-ui/react";
-import { LuActivity, LuCheck, LuClock3, LuDownload, LuListFilter, LuX } from "react-icons/lu";
+import { LuActivity, LuCheck, LuClock3, LuDownload, LuX } from "react-icons/lu";
 import {
     DrawerBody,
     DrawerCloseTrigger,
@@ -126,40 +126,22 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 function toTitlePtBr(raw: string): string {
-    const spaced = raw
-        .replace(/([a-z])([A-Z])/g, "$1 $2")
-        .replace(/[._-]+/g, " ")
-        .trim()
-        .toLowerCase();
+    const spaced = raw.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[._-]+/g, " ").trim().toLowerCase();
     if (!spaced) return "-";
     return spaced.replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function actionLabel(action: string): string {
-    if (!action) return "-";
-    return ACTION_LABELS[action] || toTitlePtBr(action);
+    return action ? (ACTION_LABELS[action] || toTitlePtBr(action)) : "-";
 }
 
 function entityLabel(entity: string): string {
-    if (!entity) return "-";
-    return ENTITY_LABELS[entity] || toTitlePtBr(entity);
+    return entity ? (ENTITY_LABELS[entity] || toTitlePtBr(entity)) : "-";
 }
 
 function sourceLabel(source?: string): string {
     if (!source) return "-";
     if (SOURCE_LABELS[source]) return SOURCE_LABELS[source];
-    if (source.startsWith("marketplace.")) {
-        return `Marketplace (${toTitlePtBr(source.replace("marketplace.", ""))})`;
-    }
-    if (source.startsWith("course.")) {
-        return `Cursos (${toTitlePtBr(source.replace("course.", ""))})`;
-    }
-    if (source.startsWith("mentorship.")) {
-        return `Mentoria (${toTitlePtBr(source.replace("mentorship.", ""))})`;
-    }
-    if (source.startsWith("support.")) {
-        return `Suporte (${toTitlePtBr(source.replace("support.", ""))})`;
-    }
     return toTitlePtBr(source);
 }
 
@@ -176,7 +158,6 @@ function normalizeStatus(raw?: string) {
 
 function statusColor(status?: string) {
     const normalized = normalizeStatus(status);
-    if (!normalized) return "gray";
     if (normalized === "approved") return "green";
     if (normalized === "rejected") return "red";
     if (normalized === "revision") return "orange";
@@ -185,7 +166,6 @@ function statusColor(status?: string) {
 
 function statusLabel(status?: string) {
     const normalized = normalizeStatus(status);
-    if (!normalized) return "Sem status";
     if (normalized === "approved") return "Aprovado";
     if (normalized === "rejected") return "Rejeitado";
     if (normalized === "revision") return "Revisão";
@@ -208,9 +188,7 @@ function normalizeDate(value?: Date | null): Date | null {
 
 function withinPeriod(date: Date | null, periodDays: number) {
     if (!date) return false;
-    const now = Date.now();
-    const diff = now - date.getTime();
-    return diff <= periodDays * 24 * 60 * 60 * 1000;
+    return (Date.now() - date.getTime()) <= periodDays * 24 * 60 * 60 * 1000;
 }
 
 function isApprovalLike(item: AdminActivityItem) {
@@ -241,8 +219,7 @@ function downloadCsv(fileName: string, rows: string[][]) {
 }
 
 function mapStatusLabel(status?: string) {
-    if (!status) return "-";
-    return statusLabel(status);
+    return status ? statusLabel(status) : "-";
 }
 
 function buildExportRows(items: AdminActivityItem[]) {
@@ -264,12 +241,77 @@ function buildExportRows(items: AdminActivityItem[]) {
     ];
 }
 
+function relativeTime(date: Date | null): string {
+    if (!date) return "";
+    const diff = Date.now() - date.getTime();
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return "agora";
+    if (minutes < 60) return `${minutes}min atrás`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h atrás`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d atrás`;
+    return formatDateTime(date);
+}
+
+function ActivityRow({ item, onOpenDetails }: { item: AdminActivityItem; onOpenDetails: (item: AdminActivityItem) => void }) {
+    const date = normalizeDate(item.timestamp);
+    const effectiveStatus = item.toStatus || item.status;
+
+    return (
+        <Flex
+            px={5}
+            py={3}
+            gap={3}
+            align="center"
+            cursor="pointer"
+            _hover={{ bg: "bg.panel" }}
+            transition="background 0.1s"
+            onClick={() => onOpenDetails(item)}
+        >
+            {/* Status indicator */}
+            <Flex
+                w="36px"
+                h="36px"
+                borderRadius="10px"
+                bg={`${statusColor(effectiveStatus)}.500/10`}
+                align="center"
+                justify="center"
+                flexShrink={0}
+            >
+                <Icon as={statusIcon(effectiveStatus)} boxSize="16px" color={`${statusColor(effectiveStatus)}.500`} />
+            </Flex>
+
+            {/* Main content */}
+            <Box flex="1" minW={0}>
+                <Flex align="center" gap={2} mb="2px">
+                    <Text fontWeight="600" fontSize="sm" lineClamp={1}>
+                        {item.entityName || item.entityId}
+                    </Text>
+                    {effectiveStatus && (
+                        <Badge colorPalette={statusColor(effectiveStatus)} borderRadius="full" px={2} fontSize="2xs" flexShrink={0}>
+                            {statusLabel(effectiveStatus)}
+                        </Badge>
+                    )}
+                </Flex>
+                <Text fontSize="xs" color="fg.muted" lineClamp={1}>
+                    {actionLabel(item.action)} · {entityLabel(item.entityType)} · {item.actor || "Sistema"}
+                </Text>
+            </Box>
+
+            {/* Timestamp */}
+            <Text fontSize="xs" color="fg.muted" flexShrink={0} textAlign="right">
+                {relativeTime(date)}
+            </Text>
+        </Flex>
+    );
+}
+
 function ActivityList({
     title,
     icon,
     items,
     emptyLabel,
-    selectedItem,
     onOpenDetails,
     page,
     onPageChange,
@@ -278,7 +320,6 @@ function ActivityList({
     icon: typeof LuActivity;
     items: AdminActivityItem[];
     emptyLabel: string;
-    selectedItem: AdminActivityItem | null;
     onOpenDetails: (item: AdminActivityItem) => void;
     page: number;
     onPageChange: (page: number) => void;
@@ -289,42 +330,18 @@ function ActivityList({
 
     return (
         <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" overflow="hidden">
-            <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
-                <Flex align="center" gap={2}>
-                    <Icon as={icon} color="brand.primary" />
-                    <Text fontWeight="700">{title} ({items.length})</Text>
-                </Flex>
-            </Box>
+            <Flex px={5} py={3} bg="bg.panel" borderBottom="1px solid" borderColor="border.default" align="center" gap={2}>
+                <Icon as={icon} color="brand.primary" boxSize="16px" />
+                <Text fontWeight="700" fontSize="sm">{title}</Text>
+                <Badge colorPalette="gray" borderRadius="full" ml={1} fontSize="2xs">{items.length}</Badge>
+            </Flex>
 
             {items.length === 0 ? (
-                <Text p={8} textAlign="center" color="fg.muted">{emptyLabel}</Text>
+                <Text p={6} textAlign="center" color="fg.muted" fontSize="sm">{emptyLabel}</Text>
             ) : (
                 paginated.map((item, idx) => (
                     <Box key={item.id}>
-                        <Box px={5} py={4}>
-                            <Flex justify="space-between" gap={3} wrap="wrap" mb={1}>
-                                <Text fontWeight="700" fontSize="sm">{item.entityName || item.entityId}</Text>
-                                {item.status && (
-                                    <Badge colorPalette={statusColor(item.status)} borderRadius="full" px={2} py={1} fontSize="xs">
-                                        <Icon as={statusIcon(item.status)} /> {statusLabel(item.status)}
-                                    </Badge>
-                                )}
-                            </Flex>
-                            <Text fontSize="xs" color="fg.muted" mb={1}>Ação: {actionLabel(item.action)} | Entidade: {entityLabel(item.entityType)}</Text>
-                            <Text fontSize="xs" color="fg.muted" mb={1}>Por: {item.actor || "Sistema"} | Origem: {sourceLabel(item.source)}</Text>
-                            <Text fontSize="xs" color="fg.muted" mb={item.reason ? 1 : 0}>Data/hora: {formatDateTime(item.timestamp || null)}</Text>
-                            {item.reason && <Text fontSize="sm" color="red.600">Justificativa: {item.reason}</Text>}
-                            {(item.fromStatus || item.toStatus) && (
-                                <Text fontSize="xs" color="fg.muted" mt={1}>
-                                    Alteração de status: {mapStatusLabel(item.fromStatus)} → {mapStatusLabel(item.toStatus || item.status)}
-                                </Text>
-                            )}
-                            <Flex mt={2}>
-                                <Button size="sm" variant={selectedItem?.id === item.id ? "solid" : "outline"} px={4} borderRadius="xl" onClick={() => onOpenDetails(item)}>
-                                    Ver detalhes
-                                </Button>
-                            </Flex>
-                        </Box>
+                        <ActivityRow item={item} onOpenDetails={onOpenDetails} />
                         {idx < paginated.length - 1 && <Separator />}
                     </Box>
                 ))
@@ -332,12 +349,12 @@ function ActivityList({
 
             {items.length > PAGE_SIZE && (
                 <Flex justify="space-between" align="center" px={5} py={3} borderTop="1px solid" borderColor="border.default" bg="bg.panel">
-                    <Text fontSize="xs" color="fg.muted">Página {currentPage} de {totalPages}</Text>
+                    <Text fontSize="xs" color="fg.muted">{currentPage} / {totalPages}</Text>
                     <Flex gap={2}>
-                        <Button size="sm" variant="outline" px={4} borderRadius="xl" disabled={currentPage <= 1} onClick={() => onPageChange(currentPage - 1)}>
+                        <Button size="xs" variant="outline" borderRadius="lg" disabled={currentPage <= 1} onClick={() => onPageChange(currentPage - 1)}>
                             Anterior
                         </Button>
-                        <Button size="sm" variant="outline" px={4} borderRadius="xl" disabled={currentPage >= totalPages} onClick={() => onPageChange(currentPage + 1)}>
+                        <Button size="xs" variant="outline" borderRadius="lg" disabled={currentPage >= totalPages} onClick={() => onPageChange(currentPage + 1)}>
                             Próxima
                         </Button>
                     </Flex>
@@ -364,7 +381,6 @@ export function AdminRecentActivityTab({
     const [selectedItem, setSelectedItem] = useState<AdminActivityItem | null>(null);
 
     const allItems = useMemo(() => [...approvalsAndRejections, ...activities], [approvalsAndRejections, activities]);
-
     const actionOptions = useMemo(() => Array.from(new Set(allItems.map((item) => item.action))).sort(), [allItems]);
     const entityOptions = useMemo(() => Array.from(new Set(allItems.map((item) => item.entityType))).sort(), [allItems]);
 
@@ -392,81 +408,90 @@ export function AdminRecentActivityTab({
 
     const periodSummary = useMemo(() => {
         const inPeriod = (item: AdminActivityItem) => withinPeriod(normalizeDate(item.timestamp), periodDays);
-        const approvalsCount = approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "approved").length;
-        const rejectionsCount = approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "rejected").length;
-        const revisionsCount = approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "revision").length;
-        const registrationsCount = activities.filter(inPeriod).length;
-
-        return { approvalsCount, rejectionsCount, revisionsCount, registrationsCount };
+        return {
+            approvalsCount: approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "approved").length,
+            rejectionsCount: approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "rejected").length,
+            revisionsCount: approvalsAndRejections.filter((item) => inPeriod(item) && isApprovalLike(item) === "revision").length,
+            registrationsCount: activities.filter(inPeriod).length,
+        };
     }, [approvalsAndRejections, activities, periodDays]);
 
-    const periodLabel = useMemo(() => {
-        if (periodDays === 7) return "7d";
-        if (periodDays === 30) return "30d";
-        if (periodDays === 90) return "90d";
-        return `${periodDays}d`;
-    }, [periodDays]);
+    const periodLabel = periodDays === 7 ? "7d" : periodDays === 30 ? "30d" : "90d";
 
     return (
         <Flex direction="column" gap={4}>
+            {/* Summary cards */}
             <SimpleGrid columns={{ base: 2, lg: 4 }} gap={3}>
-                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Aprovações ({periodLabel})</Text><Text fontSize="2xl" fontWeight="800" color="green.500">{periodSummary.approvalsCount}</Text></Box>
-                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Rejeições ({periodLabel})</Text><Text fontSize="2xl" fontWeight="800" color="red.500">{periodSummary.rejectionsCount}</Text></Box>
-                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Revisões ({periodLabel})</Text><Text fontSize="2xl" fontWeight="800" color="orange.500">{periodSummary.revisionsCount}</Text></Box>
-                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}><Text fontSize="xs" color="fg.muted">Solicitações/Cadastros ({periodLabel})</Text><Text fontSize="2xl" fontWeight="800">{periodSummary.registrationsCount}</Text></Box>
+                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
+                    <Text fontSize="xs" color="fg.muted">Aprovações ({periodLabel})</Text>
+                    <Text fontSize="2xl" fontWeight="800" color="green.500">{periodSummary.approvalsCount}</Text>
+                </Box>
+                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
+                    <Text fontSize="xs" color="fg.muted">Rejeições ({periodLabel})</Text>
+                    <Text fontSize="2xl" fontWeight="800" color="red.500">{periodSummary.rejectionsCount}</Text>
+                </Box>
+                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
+                    <Text fontSize="xs" color="fg.muted">Revisões ({periodLabel})</Text>
+                    <Text fontSize="2xl" fontWeight="800" color="orange.500">{periodSummary.revisionsCount}</Text>
+                </Box>
+                <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
+                    <Text fontSize="xs" color="fg.muted">Cadastros ({periodLabel})</Text>
+                    <Text fontSize="2xl" fontWeight="800">{periodSummary.registrationsCount}</Text>
+                </Box>
             </SimpleGrid>
 
-            <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
-                <Flex direction={{ base: "column", xl: "row" }} gap={3} justify="space-between" align={{ base: "stretch", xl: "center" }}>
-                    <Flex direction={{ base: "column", md: "row" }} gap={3}>
-                        <Box minW={{ md: "200px" }}>
-                            <NativeSelectRoot size="sm">
-                                <NativeSelectField value={String(periodDays)} onChange={(e) => onPeriodDaysChange(Number(e.currentTarget.value) as 7 | 30 | 90)}>
-                                    <option value="7">Últimos 7 dias</option>
-                                    <option value="30">Últimos 30 dias</option>
-                                    <option value="90">Últimos 90 dias</option>
-                                </NativeSelectField>
-                            </NativeSelectRoot>
-                        </Box>
-                        <Box minW={{ md: "320px" }}>
-                            <NativeSelectRoot size="sm">
-                                <NativeSelectField value={actionFilter} onChange={(e) => onActionFilterChange(e.currentTarget.value)}>
-                                    <option value="">Todas as ações</option>
-                                    {actionOptions.map((action) => (
-                                        <option key={action} value={action}>{actionLabel(action)}</option>
-                                    ))}
-                                </NativeSelectField>
-                            </NativeSelectRoot>
-                        </Box>
-                        <Box minW={{ md: "260px" }}>
-                            <NativeSelectRoot size="sm">
-                                <NativeSelectField value={entityFilter} onChange={(e) => onEntityFilterChange(e.currentTarget.value)}>
-                                    <option value="">Todas as entidades</option>
-                                    {entityOptions.map((entity) => (
-                                        <option key={entity} value={entity}>{entityLabel(entity)}</option>
-                                    ))}
-                                </NativeSelectField>
-                            </NativeSelectRoot>
-                        </Box>
-                    </Flex>
-
-                    <Flex gap={2} wrap="wrap" justify={{ base: "stretch", xl: "flex-end" }}>
-                        <Button size="sm" variant="outline" px={4} borderRadius="xl" onClick={() => downloadCsv(`atividade-recente-aprovacoes-${Date.now()}.csv`, buildExportRows(filteredApprovals))}>
-                            <Icon as={LuDownload} mr={2} /> Exportar aprovações
-                        </Button>
-                        <Button size="sm" variant="outline" px={4} borderRadius="xl" onClick={() => downloadCsv(`atividade-recente-geral-${Date.now()}.csv`, buildExportRows(filteredActivities))}>
-                            <Icon as={LuListFilter} mr={2} /> Exportar geral
-                        </Button>
-                    </Flex>
+            {/* Filters + Export */}
+            <Flex
+                direction={{ base: "column", lg: "row" }}
+                gap={3}
+                align={{ base: "stretch", lg: "center" }}
+                bg="bg.surface"
+                border="1px solid"
+                borderColor="border.default"
+                borderRadius="xl"
+                p={3}
+            >
+                <Flex flex="1" gap={2} direction={{ base: "column", md: "row" }}>
+                    <NativeSelectRoot size="sm">
+                        <NativeSelectField value={String(periodDays)} onChange={(e) => onPeriodDaysChange(Number(e.currentTarget.value) as 7 | 30 | 90)}>
+                            <option value="7">Últimos 7 dias</option>
+                            <option value="30">Últimos 30 dias</option>
+                            <option value="90">Últimos 90 dias</option>
+                        </NativeSelectField>
+                    </NativeSelectRoot>
+                    <NativeSelectRoot size="sm">
+                        <NativeSelectField value={actionFilter} onChange={(e) => onActionFilterChange(e.currentTarget.value)}>
+                            <option value="">Todas as ações</option>
+                            {actionOptions.map((action) => (
+                                <option key={action} value={action}>{actionLabel(action)}</option>
+                            ))}
+                        </NativeSelectField>
+                    </NativeSelectRoot>
+                    <NativeSelectRoot size="sm">
+                        <NativeSelectField value={entityFilter} onChange={(e) => onEntityFilterChange(e.currentTarget.value)}>
+                            <option value="">Todas as entidades</option>
+                            {entityOptions.map((entity) => (
+                                <option key={entity} value={entity}>{entityLabel(entity)}</option>
+                            ))}
+                        </NativeSelectField>
+                    </NativeSelectRoot>
                 </Flex>
-            </Box>
+                <Flex gap={2} flexShrink={0}>
+                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`aprovacoes-${Date.now()}.csv`, buildExportRows(filteredApprovals))}>
+                        <Icon as={LuDownload} mr={1} /> Aprovações
+                    </Button>
+                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`atividades-${Date.now()}.csv`, buildExportRows(filteredActivities))}>
+                        <Icon as={LuDownload} mr={1} /> Geral
+                    </Button>
+                </Flex>
+            </Flex>
 
+            {/* Activity lists */}
             <ActivityList
                 title="Aprovações e rejeições"
                 icon={LuCheck}
                 items={filteredApprovals}
                 emptyLabel="Nenhuma aprovação ou rejeição encontrada."
-                selectedItem={selectedItem}
                 onOpenDetails={setSelectedItem}
                 page={approvalPage}
                 onPageChange={onApprovalPageChange}
@@ -477,42 +502,71 @@ export function AdminRecentActivityTab({
                 icon={LuActivity}
                 items={filteredActivities}
                 emptyLabel="Nenhuma atividade recente encontrada."
-                selectedItem={selectedItem}
                 onOpenDetails={setSelectedItem}
                 page={activityPage}
                 onPageChange={onActivityPageChange}
             />
 
+            {/* Detail drawer */}
             <DrawerRoot open={!!selectedItem} onOpenChange={(e) => { if (!e.open) setSelectedItem(null); }} placement="end">
-                <DrawerContent maxW="640px" borderRadius={{ base: "0", md: "xl" }}>
-                    <DrawerHeader p={6} pb={2}>
-                        <DrawerTitle fontSize="lg" fontWeight="700">Detalhes da atividade</DrawerTitle>
+                <DrawerContent maxW="560px" borderRadius={{ base: "0", md: "xl" }}>
+                    <DrawerHeader p={5} pb={3}>
+                        <DrawerTitle fontSize="md" fontWeight="700">Detalhes da atividade</DrawerTitle>
                     </DrawerHeader>
-                    <DrawerBody px={6} py={4}>
-                        {!selectedItem ? null : (
-                            <Flex direction="column" gap={3}>
-                                <Text fontSize="sm"><strong>Ação:</strong> {actionLabel(selectedItem.action)}</Text>
-                                <Text fontSize="sm"><strong>Entidade:</strong> {entityLabel(selectedItem.entityType)}</Text>
-                                <Text fontSize="sm"><strong>ID:</strong> {selectedItem.entityId}</Text>
-                                <Text fontSize="sm"><strong>Nome:</strong> {selectedItem.entityName || "-"}</Text>
-                                <Text fontSize="sm"><strong>Status:</strong> {mapStatusLabel(selectedItem.toStatus || selectedItem.status)}</Text>
-                                <Text fontSize="sm"><strong>Status anterior:</strong> {mapStatusLabel(selectedItem.fromStatus)}</Text>
-                                <Text fontSize="sm"><strong>Justificativa:</strong> {selectedItem.reason || "-"}</Text>
-                                <Text fontSize="sm"><strong>Por:</strong> {selectedItem.actor || "Sistema"}</Text>
-                                <Text fontSize="sm"><strong>Origem:</strong> {sourceLabel(selectedItem.source)}</Text>
-                                <Text fontSize="sm"><strong>Data/hora:</strong> {formatDateTime(selectedItem.timestamp || null)}</Text>
-                                <Box>
-                                    <Text fontSize="sm" fontWeight="700" mb={1}>Metadata (payload bruto)</Text>
-                                    <Box as="pre" fontSize="xs" p={3} borderRadius="lg" bg="bg.panel" border="1px solid" borderColor="border.default" overflow="auto">
-                                        {JSON.stringify(selectedItem.rawMetadata || {}, null, 2)}
-                                    </Box>
+                    <DrawerBody px={5} py={3}>
+                        {selectedItem && (
+                            <Flex direction="column" gap={4}>
+                                {/* Header info */}
+                                <Box bg="bg.panel" borderRadius="lg" p={4}>
+                                    <Text fontWeight="700" mb={2}>{selectedItem.entityName || selectedItem.entityId}</Text>
+                                    <SimpleGrid columns={2} gap={2} fontSize="sm">
+                                        <Text color="fg.muted">Ação</Text>
+                                        <Text>{actionLabel(selectedItem.action)}</Text>
+                                        <Text color="fg.muted">Entidade</Text>
+                                        <Text>{entityLabel(selectedItem.entityType)}</Text>
+                                        <Text color="fg.muted">Status</Text>
+                                        <Badge colorPalette={statusColor(selectedItem.toStatus || selectedItem.status)} borderRadius="full" px={2} w="fit-content">
+                                            {mapStatusLabel(selectedItem.toStatus || selectedItem.status)}
+                                        </Badge>
+                                        {selectedItem.fromStatus && (
+                                            <>
+                                                <Text color="fg.muted">Status anterior</Text>
+                                                <Text>{mapStatusLabel(selectedItem.fromStatus)}</Text>
+                                            </>
+                                        )}
+                                        <Text color="fg.muted">Por</Text>
+                                        <Text>{selectedItem.actor || "Sistema"}</Text>
+                                        <Text color="fg.muted">Origem</Text>
+                                        <Text>{sourceLabel(selectedItem.source)}</Text>
+                                        <Text color="fg.muted">Data/hora</Text>
+                                        <Text>{formatDateTime(selectedItem.timestamp || null)}</Text>
+                                    </SimpleGrid>
                                 </Box>
-                                <Box>
-                                    <Text fontSize="sm" fontWeight="700" mb={1}>Contexto técnico</Text>
-                                    <Box as="pre" fontSize="xs" p={3} borderRadius="lg" bg="bg.panel" border="1px solid" borderColor="border.default" overflow="auto">
-                                        {JSON.stringify(selectedItem.rawContext || {}, null, 2)}
+
+                                {selectedItem.reason && (
+                                    <Box bg="red.500/10" border="1px solid" borderColor="red.500/20" borderRadius="lg" p={3}>
+                                        <Text fontSize="xs" fontWeight="600" color="red.500" mb={1}>Justificativa</Text>
+                                        <Text fontSize="sm">{selectedItem.reason}</Text>
                                     </Box>
-                                </Box>
+                                )}
+
+                                {/* Raw data */}
+                                {(selectedItem.rawMetadata && Object.keys(selectedItem.rawMetadata).length > 0) && (
+                                    <Box>
+                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={2}>Metadata</Text>
+                                        <Box as="pre" fontSize="xs" p={3} borderRadius="lg" bg="bg.panel" border="1px solid" borderColor="border.default" overflow="auto" maxH="200px">
+                                            {JSON.stringify(selectedItem.rawMetadata, null, 2)}
+                                        </Box>
+                                    </Box>
+                                )}
+                                {(selectedItem.rawContext && Object.keys(selectedItem.rawContext).length > 0) && (
+                                    <Box>
+                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={2}>Contexto técnico</Text>
+                                        <Box as="pre" fontSize="xs" p={3} borderRadius="lg" bg="bg.panel" border="1px solid" borderColor="border.default" overflow="auto" maxH="200px">
+                                            {JSON.stringify(selectedItem.rawContext, null, 2)}
+                                        </Box>
+                                    </Box>
+                                )}
                             </Flex>
                         )}
                     </DrawerBody>
