@@ -62,7 +62,6 @@ import {
 } from "@/components/onboarding/tour-definitions";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { type AppLocale, normalizeLocale } from "@/lib/i18n/messages";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { focusRingStyle } from "@/lib/accessibility";
 
 const log = createLogger("profile");
@@ -145,11 +144,6 @@ export default function ProfilePage() {
     const { user, profile, signOut } = useAuthStore();
     const { locale, setLocale, t } = useLanguage();
     const router = useRouter();
-    const prefersReduced = useReducedMotion();
-
-    const fadeInUp = prefersReduced
-        ? {}
-        : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 } };
 
     const [mounted, setMounted] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -457,8 +451,7 @@ export default function ProfilePage() {
     return (
         <Box as="section" aria-label="Perfil do usuario">
             {/* Profile Header */}
-            <MotionBox
-                {...fadeInUp}
+            <Box
                 bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 60%, #14B8A6 100%)"
                 px={{ base: "20px", md: "40px" }}
                 pt={{ base: "32px", md: "40px" }}
@@ -610,7 +603,7 @@ export default function ProfilePage() {
                         )}
                     </Box>
                 </Flex>
-            </MotionBox>
+            </Box>
 
             {/* Edit Form (inline) */}
             {isEditing && mounted && (
@@ -809,9 +802,7 @@ export default function ProfilePage() {
 
             {/* Stats Cards */}
             <Box px={{ base: "16px", md: "40px" }} mt={isEditing ? "12px" : "-28px"} position="relative" zIndex={1}>
-                <MotionBox
-                    {...fadeInUp}
-                    transition={{ delay: 0.1 }}
+                <Box
                     bg="bg.surface"
                     borderRadius="20px"
                     boxShadow="card"
@@ -842,12 +833,12 @@ export default function ProfilePage() {
                             </>
                         )}
                     </Flex>
-                </MotionBox>
+                </Box>
             </Box>
 
             {/* Menu Items */}
             <Box px={{ base: "16px", md: "40px" }} mt="20px" pb="32px">
-                <MotionBox {...fadeInUp} transition={{ delay: 0.2 }}>
+                <Box>
                     <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
                         {t("profilePage.sectionAccount")}
                     </Text>
@@ -909,10 +900,10 @@ export default function ProfilePage() {
                             </Box>
                         )}
                     </Flex>
-                </MotionBox>
+                </Box>
 
                 {mounted && (profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor") || profile?.role === "instrutor" || profile?.interests?.includes("instrutor")) && (
-                    <MotionBox {...fadeInUp} transition={{ delay: 0.25 }} mt="20px">
+                    <Box mt="20px">
                         <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
                             {t("profilePage.sectionMySpaces")}
                         </Text>
@@ -951,11 +942,11 @@ export default function ProfilePage() {
                                 </Box>
                             )}
                         </Flex>
-                    </MotionBox>
+                    </Box>
                 )}
 
                 {showHistory && (
-                    <MotionBox {...fadeInUp} transition={{ delay: 0.28 }} mt="20px">
+                    <Box mt="20px">
                         <Flex 
                             align="center" 
                             gap="2" 
@@ -984,10 +975,10 @@ export default function ProfilePage() {
                         <Text fontSize="xs" color="fg.muted" mt="3" textAlign="center">
                             {t("profilePage.historyImpactMessage")}
                         </Text>
-                    </MotionBox>
+                    </Box>
                 )}
 
-                <MotionBox {...fadeInUp} transition={{ delay: 0.3 }} mt="20px">
+                <Box mt="20px">
                     <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
                         {t("profilePage.sectionActions")}
                     </Text>
@@ -1002,9 +993,9 @@ export default function ProfilePage() {
                             />
                         </Box>
                     </Flex>
-                </MotionBox>
+                </Box>
 
-                <MotionBox {...fadeInUp} transition={{ delay: 0.35 }} mt="20px">
+                <Box mt="20px">
                     <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" mb="10px" ml="4px">
                         {t("profilePage.sectionSupport")}
                     </Text>
@@ -1046,7 +1037,7 @@ export default function ProfilePage() {
                             />
                         </Box>
                     </Flex>
-                </MotionBox>
+                </Box>
             </Box>
 
             <DialogRoot open={tutorialsOpen} onOpenChange={(e) => setTutorialsOpen(e.open)} placement="center">
@@ -1256,3 +1247,5 @@ export default function ProfilePage() {
         </Box>
     );
 }
+
+
