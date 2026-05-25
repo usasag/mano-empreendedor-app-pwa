@@ -276,6 +276,22 @@ function StoreDashboard({
     }, [store.id, store.logoImage, store.coverImage]);
 
     const handleSubmitForReview = async () => {
+        // Validate required fields before submission
+        const missing: string[] = [];
+        if (!store.name || store.name.trim().length < 3) missing.push("Nome da loja");
+        if (!store.description || store.description.trim().length < 10) missing.push("Descrição");
+        if (!store.region) missing.push("Região");
+        if (!store.whatsappPhone) missing.push("WhatsApp");
+        if (!store.categories || store.categories.length === 0) missing.push("Categoria");
+
+        if (missing.length > 0) {
+            toaster.error({
+                title: "Preencha os campos obrigatórios",
+                description: `Faltam: ${missing.join(", ")}`,
+            });
+            return;
+        }
+
         setSubmittingForReview(true);
         try {
             await submitStoreForReview(store.id);
@@ -292,6 +308,13 @@ function StoreDashboard({
     const storeStatus = STATUS_MAP[store.status];
     const hasWhatsApp = !!store.whatsappPhone;
     const isDraftOrRevision = store.status === "draft" || store.status === "revision";
+    const canSubmitForReview = !!(
+        store.name && store.name.trim().length >= 3 &&
+        store.description && store.description.trim().length >= 10 &&
+        store.region &&
+        store.whatsappPhone &&
+        store.categories && store.categories.length > 0
+    );
     const showMultiStoreBack = userStores.length > 1;
 
     const handleSaveBranding = async () => {
@@ -501,6 +524,8 @@ function StoreDashboard({
                                 loading={submittingForReview}
                                 loadingText="Enviando..."
                                 px={4}
+                                disabled={!canSubmitForReview}
+                                opacity={canSubmitForReview ? 1 : 0.5}
                             >
                                 <Icon as={LuSend} mr={2} />
                                 Enviar para Revisão
