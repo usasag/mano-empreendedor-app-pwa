@@ -72,11 +72,6 @@ export default function MyCoursesMetricsPage() {
                             items={data.topPurchasedItems}
                             mode="purchases"
                         />
-                        <TopItemsList
-                            title="Itens em alta por visualizações"
-                            items={data.trendingItems}
-                            mode="views"
-                        />
                         <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
                             <FunnelView title="Funil dos cursos" steps={data.funnel} />
                             <MarketingSourcesList title="Origem do tráfego" sources={data.acquisitionSources} />
