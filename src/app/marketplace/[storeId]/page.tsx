@@ -199,8 +199,7 @@ export default function StoreDetailPage() {
 
                 {products.length === 0 ? (
                     <MotionBox
-                        initial={prefersReduced ? {} : { opacity: 0 }}
-                        animate={prefersReduced ? {} : { opacity: 1 }}
+                        {...(prefersReduced ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 } })}
                         transition={prefersReduced ? { duration: 0 } : undefined}
                         bg="bg.surface"
                         borderRadius="20px"

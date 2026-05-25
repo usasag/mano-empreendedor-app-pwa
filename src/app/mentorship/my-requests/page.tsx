@@ -137,8 +137,7 @@ export default function MyRequestsPage() {
         <Box minH="100dvh" bg="bg.canvas" pb="80px">
             {/* Header */}
             <MotionBox
-                initial={prefersReduced ? {} : { opacity: 0, y: -20 }}
-                animate={prefersReduced ? {} : { opacity: 1, y: 0 }}
+                {...(prefersReduced ? {} : { initial: { opacity: 0, y: -20 }, animate: { opacity: 1, y: 0 } })}
                 transition={prefersReduced ? { duration: 0 } : undefined}
                 bg="bg.surface"
                 px={{ base: "20px", md: "32px" }}

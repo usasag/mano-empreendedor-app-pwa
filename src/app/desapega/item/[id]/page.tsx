@@ -112,8 +112,7 @@ export default function DesapegaItemPage() {
         <Box minH="100dvh" bg="bg.canvas" pb="100px">
             {/* Header */}
             <MotionBox
-                initial={prefersReduced ? {} : { opacity: 0, y: -20 }}
-                animate={prefersReduced ? {} : { opacity: 1, y: 0 }}
+                {...(prefersReduced ? {} : { initial: { opacity: 0, y: -20 }, animate: { opacity: 1, y: 0 } })}
                 transition={prefersReduced ? { duration: 0 } : undefined}
                 bg="bg.surface"
                 px="24px"
@@ -483,8 +482,7 @@ export default function DesapegaItemPage() {
                     onClick={() => setShowSoldModal(false)}
                 >
                     <MotionBox
-                        initial={prefersReduced ? {} : { opacity: 0, scale: 0.9, y: 20 }}
-                        animate={prefersReduced ? {} : { opacity: 1, scale: 1, y: 0 }}
+                        {...(prefersReduced ? {} : { initial: { opacity: 0, scale: 0.9, y: 20 }, animate: { opacity: 1, scale: 1, y: 0 } })}
                         transition={prefersReduced ? { duration: 0 } : undefined}
                         bg="bg.surface"
                         borderRadius="24px"

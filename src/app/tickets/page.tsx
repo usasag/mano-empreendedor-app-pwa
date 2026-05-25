@@ -61,7 +61,7 @@ export default function TicketsPage() {
     const prefersReduced = useReducedMotion();
 
     const fadeInUp = prefersReduced
-        ? { initial: {}, animate: {} }
+        ? {}
         : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 } };
 
     const {
