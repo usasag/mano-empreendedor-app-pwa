@@ -2,8 +2,4 @@
 inclusion: always
 ---
 
-This project has a graphify knowledge graph at graphify-out/.
-
-- Before answering architecture or codebase questions, read graphify-out/GRAPH_REPORT.md for god nodes and community structure
-- If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
-- After modifying code files in this session, run `graphify update .` to keep the graph current (AST-only, no API cost)
+graphify: A knowledge graph of this project lives in `graphify-out/`. If `graphify-out/GRAPH_REPORT.md` exists, read it before answering architecture questions, tracing dependencies, or searching files — it contains god nodes, community structure, and surprising connections the graph found. Navigate by graph structure instead of grepping raw files.
