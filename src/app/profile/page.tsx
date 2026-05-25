@@ -947,34 +947,51 @@ export default function ProfilePage() {
 
                 {showHistory && (
                     <Box mt="20px">
-                        <Flex 
-                            align="center" 
-                            gap="2" 
-                            mb="3"
+                        <Box
+                            bg="bg.surface"
+                            border="1px solid"
+                            borderColor="border.default"
+                            borderRadius="16px"
+                            overflow="hidden"
                             cursor="pointer"
                             onClick={() => setHistoryExpanded(!historyExpanded)}
-                            _hover={{ opacity: 0.8 }}
+                            _hover={{ borderColor: "brand.primary/40" }}
+                            transition="all 0.15s"
                         >
-                            <Icon as={LuHistory} boxSize="16px" color="fg.muted" />
-                            <Text as="h2" fontSize="xs" fontWeight="600" color="fg.muted" textTransform="uppercase" flex="1">
-                                {t("profilePage.transactionHistory")}
-                            </Text>
-                            <Icon 
-                                as={historyExpanded ? LuChevronRight : LuChevronRight} 
-                                boxSize="16px" 
-                                color="fg.muted"
-                                transform={historyExpanded ? "rotate(90deg)" : "rotate(0deg)"}
-                                transition="transform 0.2s"
-                            />
-                        </Flex>
-                        {historyExpanded && (
-                            <Box bg="bg.panel" borderRadius="lg" p="4" border="1px solid" borderColor="border.default">
-                                <PurchaseHistory />
-                            </Box>
-                        )}
-                        <Text fontSize="xs" color="fg.muted" mt="3" textAlign="center">
-                            {t("profilePage.historyImpactMessage")}
-                        </Text>
+                            <Flex align="center" gap="14px" px="16px" py="14px">
+                                <Flex
+                                    w="44px"
+                                    h="44px"
+                                    borderRadius="14px"
+                                    bg="#8B5CF612"
+                                    align="center"
+                                    justify="center"
+                                    flexShrink={0}
+                                >
+                                    <Icon as={LuHistory} boxSize="22px" color="#8B5CF6" />
+                                </Flex>
+                                <Box flex="1">
+                                    <Text fontWeight="600" fontSize="sm" color="fg.default">
+                                        {t("profilePage.transactionHistory")}
+                                    </Text>
+                                    <Text fontSize="xs" color="fg.muted">
+                                        {t("profilePage.historyImpactMessage")}
+                                    </Text>
+                                </Box>
+                                <Icon
+                                    as={LuChevronRight}
+                                    boxSize="20px"
+                                    color="fg.muted"
+                                    transform={historyExpanded ? "rotate(90deg)" : "rotate(0deg)"}
+                                    transition="transform 0.2s"
+                                />
+                            </Flex>
+                            {historyExpanded && (
+                                <Box px="16px" pb="16px" borderTop="1px solid" borderColor="border.default" pt="12px">
+                                    <PurchaseHistory />
+                                </Box>
+                            )}
+                        </Box>
                     </Box>
                 )}
 
