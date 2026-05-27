@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminDb } from "@/lib/firebase-admin";
+
+export const runtime = "edge";
 
 const DRIVE_FILE_ID_REGEX = /\/file\/d\/([a-zA-Z0-9_-]+)/;
 const DRIVE_OPEN_ID_REGEX = /[?&]id=([a-zA-Z0-9_-]+)/;
@@ -45,10 +46,30 @@ export async function GET(
     context: { params: Promise<{ resourceId: string }> }
 ) {
     const { resourceId } = await context.params;
-    const resourceSnap = await adminDb.collection("resources").doc(resourceId).get();
-    const resource = resourceSnap.exists
-        ? ({ id: resourceSnap.id, ...resourceSnap.data() } as { id: string; url: string; type?: string; title?: string })
-        : null;
+    
+    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+    if (!projectId) {
+        return NextResponse.json({ error: "Configuração do Firebase ausente" }, { status: 500 });
+    }
+
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/resources/${resourceId}`;
+    let resource: { id: string; url: string; type?: string; title?: string } | null = null;
+
+    try {
+        const firestoreRes = await fetch(docUrl);
+        if (firestoreRes.ok) {
+            const data = await firestoreRes.json();
+            const fields = data.fields || {};
+            resource = {
+                id: resourceId,
+                url: fields.url?.stringValue || "",
+                title: fields.title?.stringValue || "",
+                type: fields.type?.stringValue || "",
+            };
+        }
+    } catch (err) {
+        console.error("Erro ao buscar recurso no Firestore REST API:", err);
+    }
 
     if (!resource?.url) {
         return NextResponse.json({ error: "Recurso não encontrado" }, { status: 404 });
