@@ -91,6 +91,9 @@ export default function NotificationPreferencesPage() {
                             color="whiteAlpha.800"
                             _hover={{ bg: "whiteAlpha.200" }}
                             p={2}
+                            minW="44px"
+                            minH="44px"
+                            aria-label="Voltar"
                         >
                             <Icon as={LuArrowLeft} boxSize="20px" />
                         </Button>
@@ -104,7 +107,7 @@ export default function NotificationPreferencesPage() {
                 </Text>
             </MotionBox>
 
-            <Container maxW="container.md" mt="-30px" position="relative" zIndex={1}>
+            <Container px={4} maxW="container.md" mt="-30px" position="relative" zIndex={1}>
                 {/* Enable Push Button */}
                 {user && !profile?.fcmTokens?.length && (
                     <Box bg="bg.surface" borderRadius="16px" p="4" mb="4" boxShadow="card">

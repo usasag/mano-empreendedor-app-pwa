@@ -15,6 +15,9 @@ export const CDU_COURSE_CATEGORIES = [
 ];
 
 export const REGIONS: UDVRegion[] = [
+    // Primeira: quem é da Sede Geral não precisa percorrer 19 regiões
+    // numeradas para se achar.
+    "Sede Geral",
     "Global",
     "1ª Região",
     "2ª Região",
@@ -342,6 +345,8 @@ export const NUCLEOS_POR_REGIAO: Record<UDVRegion, string[]> = {
         "Núcleo Sagrado Poder",
         "Núcleo Valencia",
     ],
+    // Sem núcleos de propósito: é o que faz o cadastro deixar de pedir um.
+    "Sede Geral": [],
     "Outros": []
 };
 
@@ -352,6 +357,18 @@ export const NUCLEOS = Object.values(NUCLEOS_POR_REGIAO).flat();
 export function getNucleosByRegion(region: UDVRegion | ""): string[] {
     if (!region) return [];
     return NUCLEOS_POR_REGIAO[region as UDVRegion] ?? [];
+}
+
+/**
+ * Whether this região has núcleos to choose from at all.
+ *
+ * Derived rather than a list of special cases: a região with no núcleos is a
+ * região whose members have none, so the form stops asking. Today that is the
+ * Sede Geral; any later administrative formation works the same way without
+ * touching the screens.
+ */
+export function regionHasNucleos(region: UDVRegion | ""): boolean {
+    return getUserSelectableNucleosByRegion(region).length > 0;
 }
 
 export function getUserSelectableNucleosByRegion(region: UDVRegion | ""): string[] {

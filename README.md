@@ -1,4 +1,4 @@
-# Mercado Pro-Familia App (PWA)
+# Rede Pró-Família App (PWA)
 
 Plataforma web da comunidade UDV para empreendedorismo, marketplace, cursos, eventos, mentorias e suporte, construída com Next.js, Firebase e Chakra UI.
 

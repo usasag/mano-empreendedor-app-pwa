@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Box, Flex, Text, Icon, Input, SimpleGrid, Spinner, Image } from "@chakra-ui/react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Box, Flex, Text, Icon, Input, SimpleGrid, Spinner, Button } from "@chakra-ui/react";
 import {
     LuStore,
     LuSearch,
@@ -35,12 +35,19 @@ export default function MarketplacePage() {
         marketStores,
         marketProducts,
         loadingMarket,
+        error,
         fetchMarketData,
         regionFilter,
         categoryFilter,
+        stateFilter,
+        cityFilter,
+        storeLocations,
         setRegionFilter,
         setCategoryFilter,
         setSearchFilter,
+        setStateFilter,
+        setCityFilter,
+        fetchStoreLocations,
     } = useMarketplaceStore();
 
     const itemCount = useCartCount();
@@ -50,21 +57,70 @@ export default function MarketplacePage() {
     const [searchInput, setSearchInput] = useState("");
     const [activeTab, setActiveTab] = useState<"products" | "stores">("products");
 
+    // `?region=` is an entry point (the home page links here per region), so it
+    // seeds the filter exactly once. It used to re-run on every `regionFilter`
+    // change, which reverted each pick straight back to the URL's value and
+    // left the dropdown stuck on whichever region the user arrived with.
+    const urlRegionApplied = useRef(false);
     useEffect(() => {
-        if (typeof window === "undefined") return;
+        if (urlRegionApplied.current || typeof window === "undefined") return;
+        urlRegionApplied.current = true;
         const regionFromUrl = new URLSearchParams(window.location.search).get("region") || "";
-        if (!regionFromUrl) return;
-        if (regionFilter === regionFromUrl) return;
-        setRegionFilter(regionFromUrl);
+        if (regionFromUrl && regionFromUrl !== regionFilter) {
+            setRegionFilter(regionFromUrl);
+        }
     }, [regionFilter, setRegionFilter]);
+
+    // Keep the URL in step with the filter, so the page stays shareable and a
+    // reload does not snap back to the region the user originally arrived with.
+    useEffect(() => {
+        if (!urlRegionApplied.current || typeof window === "undefined") return;
+        const url = new URL(window.location.href);
+        if (regionFilter) {
+            url.searchParams.set("region", regionFilter);
+        } else {
+            url.searchParams.delete("region");
+        }
+        if (url.href !== window.location.href) {
+            window.history.replaceState(null, "", url);
+        }
+    }, [regionFilter]);
 
     useEffect(() => {
         const timeout = setTimeout(() => {
             setSearchFilter(searchInput);
-            fetchMarketData({ search: searchInput, region: regionFilter, category: categoryFilter });
+            fetchMarketData({
+                search: searchInput,
+                region: regionFilter,
+                category: categoryFilter,
+                state: stateFilter,
+                city: cityFilter,
+            });
         }, 400);
         return () => clearTimeout(timeout);
-    }, [searchInput, regionFilter, categoryFilter, fetchMarketData, setSearchFilter]);
+    }, [searchInput, regionFilter, categoryFilter, stateFilter, cityFilter, fetchMarketData, setSearchFilter]);
+
+    // The two location selects are built from the shops that exist, so the
+    // buyer is never offered a city with nothing in it.
+    useEffect(() => {
+        fetchStoreLocations();
+    }, [fetchStoreLocations]);
+
+    const stateOptions = useMemo(
+        () => [...new Set(storeLocations.map((l) => l.state).filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b, "pt-BR")),
+        [storeLocations]
+    );
+
+    const cityOptions = useMemo(
+        () => [...new Set(
+            storeLocations
+                .filter((l) => (stateFilter ? l.state === stateFilter : true))
+                .map((l) => l.city)
+                .filter(Boolean)
+        )].sort((a, b) => a.localeCompare(b, "pt-BR")),
+        [storeLocations, stateFilter]
+    );
 
     return (
         <Box as="main" aria-label={t("marketplace.title")}>
@@ -80,14 +136,21 @@ export default function MarketplacePage() {
             >
                 <Flex justify="space-between" align="center" mb="16px">
                     <Flex align="center" gap="12px">
-                        <Image
-                            src="https://placehold.co/80x80/2563EB/white?text=MLPA"
-                            alt={t("marketplace.title")}
+                        {/* Section emblem. Was a placehold.co image reading "MLPA"
+                            — leftover scaffolding that also made every visitor
+                            fetch from a third-party host just to draw a badge. */}
+                        <Flex
+                            align="center"
+                            justify="center"
                             w="48px"
                             h="48px"
+                            flexShrink={0}
                             borderRadius="12px"
-                            objectFit="contain"
-                        />
+                            bg="rgba(255,255,255,0.15)"
+                            aria-hidden="true"
+                        >
+                            <Icon as={LuShoppingCart} boxSize="26px" color="white" />
+                        </Flex>
                         <Box>
                             <Text as="h1" fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900" color="white">
                                 {t("marketplace.title")}
@@ -98,7 +161,7 @@ export default function MarketplacePage() {
                         </Box>
                     </Flex>
                     <Link href="/cart">
-                        <Box position="relative" p="8px" borderRadius="12px" bg="rgba(255,255,255,0.15)" cursor="pointer">
+                        <Box position="relative" p="8px" minW="44px" minH="44px" display="flex" alignItems="center" justifyContent="center" borderRadius="12px" bg="rgba(255,255,255,0.15)" cursor="pointer">
                             <Icon as={LuShoppingCart} boxSize="24px" />
                             {cartItemCount > 0 && (
                                 <Flex
@@ -139,6 +202,7 @@ export default function MarketplacePage() {
                         bg="transparent"
                         py="14px"
                         px="0"
+                        minH="44px"
                         color="white"
                         _focus={{ outline: "none", boxShadow: "none" }}
                         _placeholder={{ color: "rgba(255,255,255,0.6)" }}
@@ -149,8 +213,8 @@ export default function MarketplacePage() {
             {/* Filters */}
             <Box px={{ base: "16px", md: "16px" }} mt="-24px" position="relative" zIndex={1} data-tour="marketplace-filters">
                 <Box bg="bg.surface" borderRadius="20px" p="16px" boxShadow="card">
-                    <Flex gap="12px" direction={{ base: "column", md: "row" }}>
-                        <Box flex="1">
+                    <SimpleGrid columns={{ base: 2, md: 4 }} gap="12px">
+                        <Box>
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     placeholder={t("marketplace.allRegions")}
@@ -163,7 +227,7 @@ export default function MarketplacePage() {
                                 />
                             </NativeSelectRoot>
                         </Box>
-                        <Box flex="1">
+                        <Box>
                             <NativeSelectRoot size="sm">
                                 <NativeSelectField
                                     placeholder={t("marketplace.allCategories")}
@@ -176,7 +240,43 @@ export default function MarketplacePage() {
                                 />
                             </NativeSelectRoot>
                         </Box>
-                    </Flex>
+                        {/* Shown only once shops actually have addresses. A
+                            picker that opens with nothing in it reads as a
+                            broken app, and until sellers fill the field in
+                            there is genuinely nothing to choose. */}
+                        {stateOptions.length > 0 && (
+                            <Box>
+                                <NativeSelectRoot size="sm">
+                                    <NativeSelectField
+                                        aria-label={t("marketplace.allStates")}
+                                        placeholder={t("marketplace.allStates")}
+                                        value={stateFilter}
+                                        paddingX={3}
+                                        paddingY={1}
+                                        borderRadius="lg"
+                                        onChange={(e) => setStateFilter(e.target.value)}
+                                        items={stateOptions}
+                                    />
+                                </NativeSelectRoot>
+                            </Box>
+                        )}
+                        {cityOptions.length > 0 && (
+                            <Box>
+                                <NativeSelectRoot size="sm">
+                                    <NativeSelectField
+                                        aria-label={t("marketplace.allCities")}
+                                        placeholder={t("marketplace.allCities")}
+                                        value={cityFilter}
+                                        paddingX={3}
+                                        paddingY={1}
+                                        borderRadius="lg"
+                                        onChange={(e) => setCityFilter(e.target.value)}
+                                        items={cityOptions}
+                                    />
+                                </NativeSelectRoot>
+                            </Box>
+                        )}
+                    </SimpleGrid>
                 </Box>
             </Box>
 
@@ -190,6 +290,7 @@ export default function MarketplacePage() {
                         flex="1"
                         px="8px"
                         py="8px"
+                        minH="44px"
                         borderRadius="12px"
                         bg={activeTab === "products" ? "bg.surface" : "transparent"}
                         boxShadow={activeTab === "products" ? "sm" : "none"}
@@ -210,6 +311,7 @@ export default function MarketplacePage() {
                         flex="1"
                         px="8px"
                         py="8px"
+                        minH="44px"
                         borderRadius="12px"
                         bg={activeTab === "stores" ? "bg.surface" : "transparent"}
                         boxShadow={activeTab === "stores" ? "sm" : "none"}
@@ -232,6 +334,23 @@ export default function MarketplacePage() {
                     <Flex justify="center" align="center" direction="column" gap="3" py="60px">
                         <Spinner size="xl" color="brand.primary" />
                         <Text fontSize="sm" color="fg.muted">{t("marketplace.loading")}</Text>
+                    </Flex>
+                ) : error ? (
+                    <Flex direction="column" align="center" py="60px" gap="12px" color="fg.muted">
+                        <Icon as={LuStore} boxSize="48px" opacity={0.3} />
+                        <Text fontWeight="600">{t("common.loadError")}</Text>
+                        <Button
+                            variant="outline"
+                            onClick={() => fetchMarketData({
+                                search: searchInput,
+                                region: regionFilter,
+                                category: categoryFilter,
+                                state: stateFilter,
+                                city: cityFilter,
+                            })}
+                        >
+                            {t("common.retry")}
+                        </Button>
                     </Flex>
                 ) : activeTab === "products" ? (
                     <>

@@ -2,6 +2,7 @@
 
 import { Box, Flex, Text } from "@chakra-ui/react";
 import type { SegmentMetric } from "@/features/metrics/types";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 interface SegmentBarsProps {
     title: string;
@@ -18,13 +19,14 @@ function formatCurrency(value: number) {
 }
 
 export function SegmentBars({ title, items, valueLabel = "count" }: SegmentBarsProps) {
+    const { t } = useLanguage();
     const max = items.reduce((acc, item) => Math.max(acc, item.value || item.count), 1);
 
     return (
         <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={5} alignSelf="start">
             <Text fontWeight="700" mb={3}>{title}</Text>
             {items.length === 0 ? (
-                <Text fontSize="sm" color="fg.muted">Sem dados no período.</Text>
+                <Text fontSize="sm" color="fg.muted">{t("metrics.segment.empty")}</Text>
             ) : (
                 <Flex direction="column" gap={3}>
                     {items.slice(0, 8).map((item) => {

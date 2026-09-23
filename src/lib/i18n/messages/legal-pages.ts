@@ -11,7 +11,7 @@ export const legalPagesMessages: LocaleNamespaceMessages = {
         termsTitle: "Termos de Uso",
         privacyTitle: "Política de Privacidade",
         lastUpdated: "Última atualização: Fevereiro de 2026",
-        legalFooter: "Mercado Pró-Família - Plataforma de Empreendedorismo e Educação",
+        legalFooter: "Rede Pró-Família - Plataforma de Empreendedorismo e Educação",
         legalCompliance: "Em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018)",
     },
     "en-US": {
@@ -24,7 +24,7 @@ export const legalPagesMessages: LocaleNamespaceMessages = {
         termsTitle: "Terms of Use",
         privacyTitle: "Privacy Policy",
         lastUpdated: "Last updated: February 2026",
-        legalFooter: "Mercado Pro-Familia - Entrepreneurship and Education Platform",
+        legalFooter: "Rede Pró-Família - Entrepreneurship and Education Platform",
         legalCompliance: "In compliance with the General Data Protection Law (LGPD - Law no. 13.709/2018)",
     },
 };

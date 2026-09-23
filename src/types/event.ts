@@ -1,5 +1,4 @@
 import { UDVRegion } from "./user";
-import type { Timestamp } from "firebase/firestore";
 
 export interface Event {
     id: string;
@@ -10,8 +9,8 @@ export interface Event {
     region: UDVRegion;
     location: string; // City, State
     category: string;
-    createdAt?: Timestamp; // Firestore Timestamp
-    updatedAt?: Timestamp; // Firestore Timestamp
+    createdAt?: unknown; // ISO timestamp string (Mongo)
+    updatedAt?: unknown; // ISO timestamp string (Mongo)
 }
 
 export type EventCategory = "Workshop" | "Networking" | "Palestra" | "Feira" | "Curso Presencial";

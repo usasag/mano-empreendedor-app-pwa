@@ -64,8 +64,12 @@ export const ColorModeButton = React.forwardRef<
       <IconButton
         onClick={toggleColorMode}
         variant="ghost"
-        aria-label="Toggle color mode"
+        aria-label="Alternar modo claro/escuro"
         size="sm"
+        // size="sm" renders 32-40px; this control sits in the mobile top bar,
+        // so it needs a full finger-sized target.
+        minW="44px"
+        minH="44px"
         ref={ref}
         {...props}
         css={{

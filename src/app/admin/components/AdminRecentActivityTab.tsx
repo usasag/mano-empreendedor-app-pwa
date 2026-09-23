@@ -12,7 +12,10 @@ import {
     DrawerTitle,
 } from "@/components/ui/drawer";
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { formatDateTime } from "./shared/format";
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 export interface AdminActivityItem {
     id: string;
@@ -48,101 +51,103 @@ interface AdminRecentActivityTabProps {
 
 const PAGE_SIZE = 12;
 
-const ACTION_LABELS: Record<string, string> = {
-    STORE_CREATED: "Cadastro de loja",
-    STORE_APPROVED: "Aprovação de loja",
-    STORE_REJECTED: "Rejeição de loja",
-    STORE_REVISION_REQUESTED: "Solicitação de revisão de loja",
-    STORE_STATUS_UPDATED: "Atualização de status da loja",
-    COURSE_CREATED: "Cadastro de curso",
-    COURSE_APPROVED: "Aprovação de curso",
-    COURSE_REJECTED: "Rejeição de curso",
-    COURSE_REVISION_REQUESTED: "Solicitação de revisão de curso",
-    COURSE_STATUS_UPDATED: "Atualização de status do curso",
-    PRODUCT_CREATED: "Cadastro de produto",
-    PRODUCT_APPROVED: "Aprovação de produto",
-    PRODUCT_REJECTED: "Rejeição de produto",
-    PRODUCT_STATUS_UPDATED: "Atualização de status do produto",
-    ENROLLMENT_CREATED: "Solicitação de matrícula",
-    ENROLLMENT_APPROVED: "Matrícula aprovada",
-    ENROLLMENT_REJECTED: "Matrícula rejeitada",
-    MENTORSHIP_REQUEST_CREATED: "Solicitação de mentoria",
-    MENTORSHIP_REQUEST_ACCEPTED: "Mentoria aceita",
-    MENTORSHIP_REQUEST_REJECTED: "Mentoria rejeitada",
-    TICKET_CREATED: "Abertura de ticket",
-    TICKET_STATUS_UPDATED: "Atualização de ticket",
-    TICKET_MESSAGE_CREATED: "Mensagem em ticket",
-    EVENT_CREATED: "Cadastro de evento",
-    EVENT_UPDATED: "Atualização de evento",
-    EVENT_DELETED: "Remoção de evento",
-    RESOURCE_CREATED: "Cadastro de recurso",
-    RESOURCE_UPDATED: "Atualização de recurso",
-    RESOURCE_DELETED: "Remoção de recurso",
-    ROLE_CHANGED: "Mudança de função",
-    NEW_REVIEW: "Nova avaliação",
-    PURCHASE_INTENT: "Intenção de compra",
+const ACTION_KEYS = new Set<string>([
+    "STORE_CREATED",
+    "STORE_APPROVED",
+    "STORE_REJECTED",
+    "STORE_REVISION_REQUESTED",
+    "STORE_STATUS_UPDATED",
+    "COURSE_CREATED",
+    "COURSE_APPROVED",
+    "COURSE_REJECTED",
+    "COURSE_REVISION_REQUESTED",
+    "COURSE_STATUS_UPDATED",
+    "PRODUCT_CREATED",
+    "PRODUCT_APPROVED",
+    "PRODUCT_REJECTED",
+    "PRODUCT_STATUS_UPDATED",
+    "ENROLLMENT_CREATED",
+    "ENROLLMENT_APPROVED",
+    "ENROLLMENT_REJECTED",
+    "MENTORSHIP_REQUEST_CREATED",
+    "MENTORSHIP_REQUEST_ACCEPTED",
+    "MENTORSHIP_REQUEST_REJECTED",
+    "TICKET_CREATED",
+    "TICKET_STATUS_UPDATED",
+    "TICKET_MESSAGE_CREATED",
+    "EVENT_CREATED",
+    "EVENT_UPDATED",
+    "EVENT_DELETED",
+    "RESOURCE_CREATED",
+    "RESOURCE_UPDATED",
+    "RESOURCE_DELETED",
+    "ROLE_CHANGED",
+    "NEW_REVIEW",
+    "PURCHASE_INTENT",
+]);
+
+const ENTITY_KEYS = new Set<string>([
+    "store",
+    "stores",
+    "product",
+    "products",
+    "course",
+    "courses",
+    "user",
+    "users",
+    "ticket",
+    "support_ticket",
+    "event",
+    "events",
+    "resource",
+    "resources",
+    "mentor",
+    "mentors",
+    "mentorship_request",
+    "mentorship_requests",
+    "review",
+    "reviews",
+    "purchase",
+    "purchases",
+    "enrollment",
+    "enrollments",
+]);
+
+const SOURCE_KEYS: Record<string, string> = {
+    admin: "admin",
+    system: "system",
+    app: "app",
+    web: "web",
+    mobile: "mobile",
+    "marketplace.register": "marketplaceRegister",
+    "marketplace.review": "marketplaceReview",
+    "marketplace.product": "marketplaceProduct",
+    "course.register": "courseRegister",
+    "course.review": "courseReview",
+    "mentorship.request": "mentorshipRequest",
+    "support.ticket": "supportTicket",
 };
 
-const ENTITY_LABELS: Record<string, string> = {
-    store: "Loja",
-    stores: "Lojas",
-    product: "Produto",
-    products: "Produtos",
-    course: "Curso",
-    courses: "Cursos",
-    user: "Usuário",
-    users: "Usuários",
-    ticket: "Ticket",
-    support_ticket: "Ticket de suporte",
-    event: "Evento",
-    events: "Eventos",
-    resource: "Recurso",
-    resources: "Recursos",
-    mentor: "Mentor",
-    mentors: "Mentores",
-    mentorship_request: "Solicitação de mentoria",
-    mentorship_requests: "Solicitações de mentoria",
-    review: "Avaliação",
-    reviews: "Avaliações",
-    purchase: "Compra",
-    purchases: "Compras",
-    enrollment: "Matrícula",
-    enrollments: "Matrículas",
-};
-
-const SOURCE_LABELS: Record<string, string> = {
-    admin: "Painel administrativo",
-    system: "Sistema",
-    app: "Aplicativo",
-    web: "Web",
-    mobile: "Mobile",
-    "marketplace.register": "Registro em marketplace",
-    "marketplace.review": "Revisão em marketplace",
-    "marketplace.product": "Gestão de produto no marketplace",
-    "course.register": "Registro de curso",
-    "course.review": "Revisão de curso",
-    "mentorship.request": "Solicitação de mentoria",
-    "support.ticket": "Atendimento de suporte",
-};
-
-function toTitlePtBr(raw: string): string {
+function toTitleCase(raw: string): string {
     const spaced = raw.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[._-]+/g, " ").trim().toLowerCase();
     if (!spaced) return "-";
     return spaced.replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function actionLabel(action: string): string {
-    return action ? (ACTION_LABELS[action] || toTitlePtBr(action)) : "-";
+function actionLabel(t: Translate, action: string): string {
+    if (!action) return "-";
+    return ACTION_KEYS.has(action) ? t(`admin.activity.actions.${action}`) : toTitleCase(action);
 }
 
-function entityLabel(entity: string): string {
-    return entity ? (ENTITY_LABELS[entity] || toTitlePtBr(entity)) : "-";
+function entityLabel(t: Translate, entity: string): string {
+    if (!entity) return "-";
+    return ENTITY_KEYS.has(entity) ? t(`admin.activity.entities.${entity}`) : toTitleCase(entity);
 }
 
-function sourceLabel(source?: string): string {
+function sourceLabel(t: Translate, source?: string): string {
     if (!source) return "-";
-    if (SOURCE_LABELS[source]) return SOURCE_LABELS[source];
-    return toTitlePtBr(source);
+    const safeKey = SOURCE_KEYS[source];
+    return safeKey ? t(`admin.activity.sources.${safeKey}`) : toTitleCase(source);
 }
 
 function normalizeStatus(raw?: string) {
@@ -164,14 +169,14 @@ function statusColor(status?: string) {
     return "gray";
 }
 
-function statusLabel(status?: string) {
+function statusLabel(t: Translate, status?: string) {
     const normalized = normalizeStatus(status);
-    if (normalized === "approved") return "Aprovado";
-    if (normalized === "rejected") return "Rejeitado";
-    if (normalized === "revision") return "Revisão";
-    if (normalized === "pending_review") return "Em revisão";
-    if (normalized === "pending_registration") return "Aguardando aprovação";
-    return status || "Sem status";
+    if (normalized === "approved") return t("admin.activity.status.approved");
+    if (normalized === "rejected") return t("admin.activity.status.rejected");
+    if (normalized === "revision") return t("admin.activity.status.revision");
+    if (normalized === "pending_review") return t("admin.activity.status.pendingReview");
+    if (normalized === "pending_registration") return t("admin.activity.status.pendingRegistration");
+    return status || t("admin.activity.status.none");
 }
 
 function statusIcon(status?: string) {
@@ -218,43 +223,55 @@ function downloadCsv(fileName: string, rows: string[][]) {
     URL.revokeObjectURL(url);
 }
 
-function mapStatusLabel(status?: string) {
-    return status ? statusLabel(status) : "-";
+function mapStatusLabel(t: Translate, status?: string) {
+    return status ? statusLabel(t, status) : "-";
 }
 
-function buildExportRows(items: AdminActivityItem[]) {
+function buildExportRows(t: Translate, items: AdminActivityItem[]) {
     return [
-        ["id", "acao", "entidade", "entidade_id", "entidade_nome", "status_anterior", "status_novo", "justificativa", "ator", "origem", "data_hora"],
+        [
+            t("admin.activity.csv.id"),
+            t("admin.activity.csv.action"),
+            t("admin.activity.csv.entity"),
+            t("admin.activity.csv.entityId"),
+            t("admin.activity.csv.entityName"),
+            t("admin.activity.csv.fromStatus"),
+            t("admin.activity.csv.toStatus"),
+            t("admin.activity.csv.reason"),
+            t("admin.activity.csv.actor"),
+            t("admin.activity.csv.source"),
+            t("admin.activity.csv.dateTime"),
+        ],
         ...items.map((item) => [
             item.id,
-            actionLabel(item.action),
-            entityLabel(item.entityType),
+            actionLabel(t, item.action),
+            entityLabel(t, item.entityType),
             item.entityId,
             item.entityName || "",
-            mapStatusLabel(item.fromStatus),
-            mapStatusLabel(item.toStatus || item.status),
+            mapStatusLabel(t, item.fromStatus),
+            mapStatusLabel(t, item.toStatus || item.status),
             item.reason || "",
             item.actor || "",
-            sourceLabel(item.source),
+            sourceLabel(t, item.source),
             formatDateTime(item.timestamp || null),
         ]),
     ];
 }
 
-function relativeTime(date: Date | null): string {
+function relativeTime(t: Translate, date: Date | null): string {
     if (!date) return "";
     const diff = Date.now() - date.getTime();
     const minutes = Math.floor(diff / 60000);
-    if (minutes < 1) return "agora";
-    if (minutes < 60) return `${minutes}min atrás`;
+    if (minutes < 1) return t("admin.activity.timeNow");
+    if (minutes < 60) return t("admin.activity.minutesAgo", { minutes });
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h atrás`;
+    if (hours < 24) return t("admin.activity.hoursAgo", { hours });
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days}d atrás`;
+    if (days < 7) return t("admin.activity.daysAgo", { days });
     return formatDateTime(date);
 }
 
-function ActivityRow({ item, onOpenDetails }: { item: AdminActivityItem; onOpenDetails: (item: AdminActivityItem) => void }) {
+function ActivityRow({ t, item, onOpenDetails }: { t: Translate; item: AdminActivityItem; onOpenDetails: (item: AdminActivityItem) => void }) {
     const date = normalizeDate(item.timestamp);
     const effectiveStatus = item.toStatus || item.status;
 
@@ -290,24 +307,25 @@ function ActivityRow({ item, onOpenDetails }: { item: AdminActivityItem; onOpenD
                     </Text>
                     {effectiveStatus && (
                         <Badge colorPalette={statusColor(effectiveStatus)} borderRadius="full" px={2} fontSize="2xs" flexShrink={0}>
-                            {statusLabel(effectiveStatus)}
+                            {statusLabel(t, effectiveStatus)}
                         </Badge>
                     )}
                 </Flex>
                 <Text fontSize="xs" color="fg.muted" lineClamp={1}>
-                    {actionLabel(item.action)} · {entityLabel(item.entityType)} · {item.actor || "Sistema"}
+                    {actionLabel(t, item.action)} · {entityLabel(t, item.entityType)} · {item.actor || t("admin.activity.systemActor")}
                 </Text>
             </Box>
 
             {/* Timestamp */}
             <Text fontSize="xs" color="fg.muted" flexShrink={0} textAlign="right">
-                {relativeTime(date)}
+                {relativeTime(t, date)}
             </Text>
         </Flex>
     );
 }
 
 function ActivityList({
+    t,
     title,
     icon,
     items,
@@ -316,6 +334,7 @@ function ActivityList({
     page,
     onPageChange,
 }: {
+    t: Translate;
     title: string;
     icon: typeof LuActivity;
     items: AdminActivityItem[];
@@ -341,7 +360,7 @@ function ActivityList({
             ) : (
                 paginated.map((item, idx) => (
                     <Box key={item.id}>
-                        <ActivityRow item={item} onOpenDetails={onOpenDetails} />
+                        <ActivityRow t={t} item={item} onOpenDetails={onOpenDetails} />
                         {idx < paginated.length - 1 && <Separator />}
                     </Box>
                 ))
@@ -352,10 +371,10 @@ function ActivityList({
                     <Text fontSize="xs" color="fg.muted">{currentPage} / {totalPages}</Text>
                     <Flex gap={2}>
                         <Button size="xs" variant="outline" borderRadius="lg" disabled={currentPage <= 1} onClick={() => onPageChange(currentPage - 1)}>
-                            Anterior
+                            {t("admin.activity.prev")}
                         </Button>
                         <Button size="xs" variant="outline" borderRadius="lg" disabled={currentPage >= totalPages} onClick={() => onPageChange(currentPage + 1)}>
-                            Próxima
+                            {t("admin.activity.next")}
                         </Button>
                     </Flex>
                 </Flex>
@@ -378,6 +397,7 @@ export function AdminRecentActivityTab({
     onApprovalPageChange,
     onActivityPageChange,
 }: AdminRecentActivityTabProps) {
+    const { t } = useLanguage();
     const [selectedItem, setSelectedItem] = useState<AdminActivityItem | null>(null);
 
     const allItems = useMemo(() => [...approvalsAndRejections, ...activities], [approvalsAndRejections, activities]);
@@ -423,19 +443,19 @@ export function AdminRecentActivityTab({
             {/* Summary cards */}
             <SimpleGrid columns={{ base: 2, lg: 4 }} gap={3}>
                 <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
-                    <Text fontSize="xs" color="fg.muted">Aprovações ({periodLabel})</Text>
+                    <Text fontSize="xs" color="fg.muted">{t("admin.activity.approvalsCard", { period: periodLabel })}</Text>
                     <Text fontSize="2xl" fontWeight="800" color="green.500">{periodSummary.approvalsCount}</Text>
                 </Box>
                 <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
-                    <Text fontSize="xs" color="fg.muted">Rejeições ({periodLabel})</Text>
+                    <Text fontSize="xs" color="fg.muted">{t("admin.activity.rejectionsCard", { period: periodLabel })}</Text>
                     <Text fontSize="2xl" fontWeight="800" color="red.500">{periodSummary.rejectionsCount}</Text>
                 </Box>
                 <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
-                    <Text fontSize="xs" color="fg.muted">Revisões ({periodLabel})</Text>
+                    <Text fontSize="xs" color="fg.muted">{t("admin.activity.revisionsCard", { period: periodLabel })}</Text>
                     <Text fontSize="2xl" fontWeight="800" color="orange.500">{periodSummary.revisionsCount}</Text>
                 </Box>
                 <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
-                    <Text fontSize="xs" color="fg.muted">Cadastros ({periodLabel})</Text>
+                    <Text fontSize="xs" color="fg.muted">{t("admin.activity.registrationsCard", { period: periodLabel })}</Text>
                     <Text fontSize="2xl" fontWeight="800">{periodSummary.registrationsCount}</Text>
                 </Box>
             </SimpleGrid>
@@ -454,55 +474,57 @@ export function AdminRecentActivityTab({
                 <Flex flex="1" gap={2} direction={{ base: "column", md: "row" }}>
                     <NativeSelectRoot size="sm">
                         <NativeSelectField value={String(periodDays)} onChange={(e) => onPeriodDaysChange(Number(e.currentTarget.value) as 7 | 30 | 90)}>
-                            <option value="7">Últimos 7 dias</option>
-                            <option value="30">Últimos 30 dias</option>
-                            <option value="90">Últimos 90 dias</option>
+                            <option value="7">{t("admin.activity.last7Days")}</option>
+                            <option value="30">{t("admin.activity.last30Days")}</option>
+                            <option value="90">{t("admin.activity.last90Days")}</option>
                         </NativeSelectField>
                     </NativeSelectRoot>
                     <NativeSelectRoot size="sm">
                         <NativeSelectField value={actionFilter} onChange={(e) => onActionFilterChange(e.currentTarget.value)}>
-                            <option value="">Todas as ações</option>
+                            <option value="">{t("admin.activity.allActions")}</option>
                             {actionOptions.map((action) => (
-                                <option key={action} value={action}>{actionLabel(action)}</option>
+                                <option key={action} value={action}>{actionLabel(t, action)}</option>
                             ))}
                         </NativeSelectField>
                     </NativeSelectRoot>
                     <NativeSelectRoot size="sm">
                         <NativeSelectField value={entityFilter} onChange={(e) => onEntityFilterChange(e.currentTarget.value)}>
-                            <option value="">Todas as entidades</option>
+                            <option value="">{t("admin.activity.allEntities")}</option>
                             {entityOptions.map((entity) => (
-                                <option key={entity} value={entity}>{entityLabel(entity)}</option>
+                                <option key={entity} value={entity}>{entityLabel(t, entity)}</option>
                             ))}
                         </NativeSelectField>
                     </NativeSelectRoot>
                 </Flex>
                 <Flex direction="column" gap={2} flexShrink={0} borderLeft={{ lg: "1px solid" }} borderColor={{ lg: "border.default" }} pl={{ lg: 3 }}>
-                    <Text fontSize="2xs" fontWeight="600" color="fg.muted" textTransform="uppercase">Exportar CSV</Text>
-                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`exportar-aprovacoes-${Date.now()}.csv`, buildExportRows(approvalsAndRejections))}>
-                        <Icon as={LuDownload} mr={1} /> Exportar aprovações/rejeições
+                    <Text fontSize="2xs" fontWeight="600" color="fg.muted" textTransform="uppercase">{t("admin.activity.exportCsv")}</Text>
+                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`${t("admin.activity.exportApprovalsFile")}-${Date.now()}.csv`, buildExportRows(t, approvalsAndRejections))}>
+                        <Icon as={LuDownload} /> {t("admin.activity.exportApprovals")}
                     </Button>
-                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`exportar-atividades-${Date.now()}.csv`, buildExportRows(activities))}>
-                        <Icon as={LuDownload} mr={1} /> Exportar todas atividades
+                    <Button size="xs" variant="outline" borderRadius="lg" onClick={() => downloadCsv(`${t("admin.activity.exportActivitiesFile")}-${Date.now()}.csv`, buildExportRows(t, activities))}>
+                        <Icon as={LuDownload} /> {t("admin.activity.exportActivities")}
                     </Button>
                 </Flex>
             </Flex>
 
             {/* Activity lists */}
             <ActivityList
-                title="Aprovações e rejeições"
+                t={t}
+                title={t("admin.activity.approvalsListTitle")}
                 icon={LuCheck}
                 items={filteredApprovals}
-                emptyLabel="Nenhuma aprovação ou rejeição encontrada."
+                emptyLabel={t("admin.activity.emptyApprovals")}
                 onOpenDetails={setSelectedItem}
                 page={approvalPage}
                 onPageChange={onApprovalPageChange}
             />
 
             <ActivityList
-                title="Atividades de solicitação e cadastro"
+                t={t}
+                title={t("admin.activity.activitiesListTitle")}
                 icon={LuActivity}
                 items={filteredActivities}
-                emptyLabel="Nenhuma atividade recente encontrada."
+                emptyLabel={t("admin.activity.emptyActivities")}
                 onOpenDetails={setSelectedItem}
                 page={activityPage}
                 onPageChange={onActivityPageChange}
@@ -512,7 +534,7 @@ export function AdminRecentActivityTab({
             <DrawerRoot open={!!selectedItem} onOpenChange={(e) => { if (!e.open) setSelectedItem(null); }} placement="end">
                 <DrawerContent maxW="560px" borderRadius={{ base: "0", md: "xl" }}>
                     <DrawerHeader p={5} pb={3}>
-                        <DrawerTitle fontSize="md" fontWeight="700">Detalhes da atividade</DrawerTitle>
+                        <DrawerTitle fontSize="md" fontWeight="700">{t("admin.activity.detailsTitle")}</DrawerTitle>
                     </DrawerHeader>
                     <DrawerBody px={5} py={3}>
                         {selectedItem && (
@@ -521,32 +543,32 @@ export function AdminRecentActivityTab({
                                 <Box bg="bg.panel" borderRadius="lg" p={4}>
                                     <Text fontWeight="700" mb={2}>{selectedItem.entityName || selectedItem.entityId}</Text>
                                     <SimpleGrid columns={2} gap={2} fontSize="sm">
-                                        <Text color="fg.muted">Ação</Text>
-                                        <Text>{actionLabel(selectedItem.action)}</Text>
-                                        <Text color="fg.muted">Entidade</Text>
-                                        <Text>{entityLabel(selectedItem.entityType)}</Text>
-                                        <Text color="fg.muted">Status</Text>
+                                        <Text color="fg.muted">{t("admin.activity.fieldAction")}</Text>
+                                        <Text>{actionLabel(t, selectedItem.action)}</Text>
+                                        <Text color="fg.muted">{t("admin.activity.fieldEntity")}</Text>
+                                        <Text>{entityLabel(t, selectedItem.entityType)}</Text>
+                                        <Text color="fg.muted">{t("admin.activity.fieldStatus")}</Text>
                                         <Badge colorPalette={statusColor(selectedItem.toStatus || selectedItem.status)} borderRadius="full" px={2} w="fit-content">
-                                            {mapStatusLabel(selectedItem.toStatus || selectedItem.status)}
+                                            {mapStatusLabel(t, selectedItem.toStatus || selectedItem.status)}
                                         </Badge>
                                         {selectedItem.fromStatus && (
                                             <>
-                                                <Text color="fg.muted">Status anterior</Text>
-                                                <Text>{mapStatusLabel(selectedItem.fromStatus)}</Text>
+                                                <Text color="fg.muted">{t("admin.activity.fieldFromStatus")}</Text>
+                                                <Text>{mapStatusLabel(t, selectedItem.fromStatus)}</Text>
                                             </>
                                         )}
-                                        <Text color="fg.muted">Por</Text>
-                                        <Text>{selectedItem.actor || "Sistema"}</Text>
-                                        <Text color="fg.muted">Origem</Text>
-                                        <Text>{sourceLabel(selectedItem.source)}</Text>
-                                        <Text color="fg.muted">Data/hora</Text>
+                                        <Text color="fg.muted">{t("admin.activity.fieldActor")}</Text>
+                                        <Text>{selectedItem.actor || t("admin.activity.systemActor")}</Text>
+                                        <Text color="fg.muted">{t("admin.activity.fieldSource")}</Text>
+                                        <Text>{sourceLabel(t, selectedItem.source)}</Text>
+                                        <Text color="fg.muted">{t("admin.activity.fieldDateTime")}</Text>
                                         <Text>{formatDateTime(selectedItem.timestamp || null)}</Text>
                                     </SimpleGrid>
                                 </Box>
 
                                 {selectedItem.reason && (
                                     <Box bg="red.500/10" border="1px solid" borderColor="red.500/20" borderRadius="lg" p={3}>
-                                        <Text fontSize="xs" fontWeight="600" color="red.500" mb={1}>Justificativa</Text>
+                                        <Text fontSize="xs" fontWeight="600" color="red.500" mb={1}>{t("admin.activity.reasonTitle")}</Text>
                                         <Text fontSize="sm">{selectedItem.reason}</Text>
                                     </Box>
                                 )}
@@ -554,7 +576,7 @@ export function AdminRecentActivityTab({
                                 {/* Raw data */}
                                 {(selectedItem.rawMetadata && Object.keys(selectedItem.rawMetadata).length > 0) && (
                                     <Box>
-                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={2}>Metadata</Text>
+                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={2}>{t("admin.activity.metadataTitle")}</Text>
                                         <Box as="pre" fontSize="xs" p={3} borderRadius="lg" bg="bg.panel" border="1px solid" borderColor="border.default" overflow="auto" maxH="200px">
                                             {JSON.stringify(selectedItem.rawMetadata, null, 2)}
                                         </Box>
@@ -562,7 +584,7 @@ export function AdminRecentActivityTab({
                                 )}
                                 {(selectedItem.rawContext && Object.keys(selectedItem.rawContext).length > 0) && (
                                     <Box>
-                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={2}>Contexto técnico</Text>
+                                        <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={2}>{t("admin.activity.contextTitle")}</Text>
                                         <Box as="pre" fontSize="xs" p={3} borderRadius="lg" bg="bg.panel" border="1px solid" borderColor="border.default" overflow="auto" maxH="200px">
                                             {JSON.stringify(selectedItem.rawContext, null, 2)}
                                         </Box>

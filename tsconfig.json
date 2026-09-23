@@ -38,6 +38,12 @@
     ".next/dev/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    // Dead one-off tool: targets the `active_sessions` Firestore collection,
+    // which nothing writes to any more (see features/metrics/services.ts), and
+    // depends on the firebase-admin Firestore client that Workers can't run.
+    "scripts/cleanup-active-sessions.ts",
+    // OpenNext build output — contains a full copy of the app + node_modules.
+    ".open-next"
   ]
 }

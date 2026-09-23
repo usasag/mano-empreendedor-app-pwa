@@ -1,76 +1,105 @@
-import {
-    collection,
-    collectionGroup,
-    doc,
-    getDoc,
-    getDocs,
-    getCountFromServer,
-    query,
-    where,
-    orderBy,
-    limit,
-    setDoc,
-    updateDoc,
-    deleteDoc,
-    addDoc,
-    serverTimestamp,
-    increment,
-    arrayUnion,
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
+"use server";
+
+import { mongoDb } from "@/lib/mongodb";
+import { requireUser, requireAdmin } from "@/lib/auth/server";
 import { Course, CourseStatus, Enrollment } from "@/types/course";
 import type { OwnerRef } from "@/types/user";
 import { removeUndefined } from "@/lib/utils";
 import { analyticsTracker } from "@/lib/analytics/tracker";
+import { notifyUsersInApp, getAdminUserIds } from "@/features/notifications/notify";
+import { createLogger } from "@/lib/logger";
+import { dispatchNotification } from "@/features/notifications/dispatch";
+
+const log = createLogger("learn");
 
 const COURSES_COLLECTION = "courses";
+// Flattened from the Firestore subcollection courses/{courseId}/enrollments/{id}.
+// Top-level collection keyed by the composite _id `${userId}_${courseId}`.
+const ENROLLMENTS_COLLECTION = "enrollments";
 
-export function countCourseLessons(modules: Course["modules"] | undefined): number {
+type CourseDoc = Omit<Course, "id" | "createdAt" | "updatedAt"> & {
+    _id: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+type EnrollmentDoc = Omit<Enrollment, "id"> & { _id: string };
+
+function mapCourse(doc: CourseDoc): Course {
+    const { _id, ...rest } = doc;
+    return { ...rest, id: _id } as unknown as Course;
+}
+
+function mapEnrollment(doc: EnrollmentDoc): Enrollment {
+    const { _id, ...rest } = doc;
+    return { ...rest, id: _id } as unknown as Enrollment;
+}
+
+function enrollmentId(userId: string, courseId: string): string {
+    return `${userId}_${courseId}`;
+}
+
+function courseInstructorId(course: Course): string | undefined {
+    return course.owner?.uid || course.instructorId;
+}
+
+/** Count total lessons across all modules of a course. */
+function countCourseLessons(modules: Course["modules"] | undefined): number {
     if (!modules?.length) return 0;
     return modules.reduce((acc, module) => acc + (module.lessons?.length || 0), 0);
 }
 
+/** Require the caller to own (instruct) the given course, or be an administrator. */
+async function requireCourseOwnerOrAdmin(courseId: string) {
+    const me = await requireUser();
+    if (me.role === "administrador") return me;
+    const course = await mongoDb.collection<CourseDoc>(COURSES_COLLECTION).findOne({ _id: courseId });
+    if (!course || courseInstructorId(mapCourse(course)) !== me.uid) {
+        throw new Error("FORBIDDEN");
+    }
+    return me;
+}
+
 // --- Course Services ---
 
-export const listCourses = async (limitCount: number = 50): Promise<Course[]> => {
-    const q = query(
-        collection(db, COURSES_COLLECTION),
-        where("status", "==", "approved"),
-        orderBy("createdAt", "desc"),
-        limit(limitCount)
+export const listCourses = async (limitCount: number = 200): Promise<Course[]> => {
+    const docs = await mongoDb.collection<CourseDoc>(COURSES_COLLECTION).find(
+        { status: "approved" },
+        { sort: { createdAt: -1 }, limit: limitCount }
     );
-    const querySnapshot = await getDocs(q);
-    const courses = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Course[];
-
-    return courses.filter((course) => (course.modules?.length || 0) > 0);
+    return docs.map(mapCourse).filter((course) => (course.modules?.length || 0) > 0);
 };
 
 export const getCourse = async (courseId: string): Promise<Course | null> => {
-    const docRef = doc(db, COURSES_COLLECTION, courseId);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-        return { ...docSnap.data(), id: docSnap.id } as Course;
-    }
-    return null;
+    const doc = await mongoDb.collection<CourseDoc>(COURSES_COLLECTION).findOne({ _id: courseId });
+    return doc ? mapCourse(doc) : null;
 };
 
 /**
  * List all courses (admin use — no status filter).
  */
 export const listAllCourses = async (limitCount: number = 100): Promise<Course[]> => {
-    const q = query(
-        collection(db, COURSES_COLLECTION),
-        orderBy("createdAt", "desc"),
-        limit(limitCount)
+    const docs = await mongoDb.collection<CourseDoc>(COURSES_COLLECTION).find(
+        {},
+        { sort: { createdAt: -1 }, limit: limitCount }
     );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-    })) as Course[];
+    return docs.map(mapCourse);
+};
+
+/**
+ * List all courses owned by a given instructor (any status), newest-first.
+ * Only the instructor themselves or an administrator may read this.
+ */
+export const getCoursesByInstructor = async (instructorId: string): Promise<Course[]> => {
+    const me = await requireUser();
+    if (instructorId !== me.uid && me.role !== "administrador") {
+        throw new Error("FORBIDDEN");
+    }
+    const docs = await mongoDb.collection<CourseDoc>(COURSES_COLLECTION).find(
+        { instructorId },
+        { sort: { createdAt: -1 } }
+    );
+    return docs.map(mapCourse);
 };
 
 /**
@@ -92,7 +121,14 @@ export const registerCourse = async (
         providerWhatsApp?: string;
     }
 ): Promise<string> => {
-    const courseData = {
+    const me = await requireUser();
+    if (userId !== me.uid && me.role !== "administrador") {
+        throw new Error("FORBIDDEN");
+    }
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const courseData = removeUndefined({
+        _id: id,
         instructorId: userId,
         owner: data.owner,
         title: data.title,
@@ -105,6 +141,7 @@ export const registerCourse = async (
         tags: [],
         enrollmentCount: 0,
         rating_avg: 0,
+        rating_count: 0,
         isFree: data.isFree,
         price: data.price,
         modality: data.modality,
@@ -112,15 +149,31 @@ export const registerCourse = async (
         ...(data.providerWhatsApp ? { providerWhatsApp: data.providerWhatsApp } : {}),
         ...(data.meetingUrl ? { meetingUrl: data.meetingUrl } : {}),
         ...(data.address ? { address: data.address } : {}),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-    };
-    const docRef = await addDoc(collection(db, COURSES_COLLECTION), courseData);
-    void analyticsTracker.courseCreated(docRef.id, data.title, {
+        createdAt: now,
+        updatedAt: now,
+    });
+    await mongoDb.collection(COURSES_COLLECTION).insertOne(courseData);
+    void analyticsTracker.courseCreated(id, data.title, {
         userId,
         userEmail: data.owner.email,
     });
-    return docRef.id;
+
+    // Same reasoning as stores: the queue is useless if nobody is told.
+    try {
+        await notifyUsersInApp(await getAdminUserIds(), {
+            type: "course_registration_requested",
+            title: "Nova solicitação de curso",
+            message: `${data.owner.displayName || "Um membro"} solicitou o cadastro do curso "${data.title}".`,
+            titleEn: "New course request",
+            messageEn: `${data.owner.displayName || "A member"} requested to register the course "${data.title}".`,
+            link: "/admin",
+            metadata: { courseId: id, courseTitle: data.title },
+            dedupeKey: `course:${id}:registration_requested`,
+        });
+    } catch (err) {
+        log.error("Failed to notify admins of a course request:", err);
+    }
+    return id;
 };
 
 /**
@@ -128,33 +181,140 @@ export const registerCourse = async (
  * Transitions status from "draft" (or "revision") to "pending_review".
  */
 export const submitCourseForReview = async (courseId: string): Promise<void> => {
-    const docRef = doc(db, COURSES_COLLECTION, courseId);
-    await updateDoc(docRef, {
-        status: "pending_review" as CourseStatus,
-        adminComment: "",
-        updatedAt: serverTimestamp(),
-    });
+    await requireCourseOwnerOrAdmin(courseId);
+    await mongoDb.collection(COURSES_COLLECTION).updateOne(
+        { _id: courseId },
+        {
+            $set: {
+                status: "pending_review" as CourseStatus,
+                adminComment: "",
+                updatedAt: new Date().toISOString(),
+            },
+        }
+    );
     void analyticsTracker.courseSubmitted(courseId);
+
+    try {
+        const course = await getCourse(courseId);
+        await notifyUsersInApp(await getAdminUserIds(), {
+            type: "course_review_requested",
+            title: "Curso enviado para revisão",
+            message: `O curso "${course?.title || "sem título"}" foi finalizado e aguarda revisão final.`,
+            titleEn: "Course submitted for review",
+            messageEn: `The course "${course?.title || "untitled"}" is finished and awaits final review.`,
+            link: "/admin",
+            metadata: { courseId, courseTitle: course?.title },
+            dedupeKey: `course:${courseId}:review_requested`,
+        });
+    } catch (err) {
+        log.error("Failed to notify admins of a course review request:", err);
+    }
 };
 
 /**
  * Admin: update course status with optional comment.
+ * Mirrors the onCourseWrite Firestore trigger: when the status transitions to
+ * "approved" or "rejected", notify the owning instructor (write-path dispatch).
  */
 export const updateCourseStatus = async (
     courseId: string,
     status: CourseStatus,
     adminComment?: string
 ): Promise<void> => {
-    const docRef = doc(db, COURSES_COLLECTION, courseId);
+    await requireAdmin();
+
+    const existing = await mongoDb.collection<CourseDoc>(COURSES_COLLECTION).findOne({ _id: courseId });
+    const statusBefore = existing?.status;
+
     const updateData: Record<string, unknown> = {
         status,
-        updatedAt: serverTimestamp(),
+        updatedAt: new Date().toISOString(),
     };
     if (adminComment !== undefined) {
         updateData.adminComment = adminComment;
     }
-    await updateDoc(docRef, updateData);
+    await mongoDb.collection(COURSES_COLLECTION).updateOne({ _id: courseId }, { $set: updateData });
     void analyticsTracker.courseStatusUpdated(courseId, status);
+
+    if (!existing || statusBefore === status) return;
+    // A course faces the admin twice: once when the registration is approved
+    // (pending_registration -> draft, which unlocks the content editor) and
+    // again when the finished course is reviewed (pending_review -> approved).
+    // Only the second one used to notify, so instructors were never told they
+    // could start building.
+    const isRegistrationApproval =
+        status === "draft" && statusBefore === "pending_registration";
+    // "revision" means the admin handed the course back for changes. Staying
+    // silent left the author waiting on a decision that was already theirs.
+    if (
+        status !== "approved" &&
+        status !== "rejected" &&
+        status !== "revision" &&
+        !isRegistrationApproval
+    ) return;
+
+    const course = mapCourse(existing);
+    const courseTitle = course.title || "Seu curso";
+    const instructorId = courseInstructorId(course);
+    if (!instructorId) return;
+
+    try {
+        if (isRegistrationApproval) {
+            await dispatchNotification({
+                userId: instructorId,
+                type: "course_registration_approved",
+                title: "Cadastro de curso aprovado!",
+                message: `O cadastro do curso "${courseTitle}" foi aprovado. Você já pode montar os módulos e aulas e, ao terminar, enviá-lo para revisão.`,
+                titleEn: "Course registration approved!",
+                messageEn: `The registration for "${courseTitle}" was approved. You can now build its modules and lessons, and submit it for review when it is ready.`,
+                link: `/my-courses/${courseId}`,
+                metadata: { courseId, courseTitle },
+                dedupeKey: `course:${courseId}:registration_approved`,
+            });
+        } else if (status === "approved") {
+            await dispatchNotification({
+                userId: instructorId,
+                type: "course_approved",
+                title: "Curso aprovado!",
+                message: `Seu curso "${courseTitle}" foi aprovado e já está disponível para matrículas.`,
+                titleEn: "Course approved!",
+                messageEn: `Your course "${courseTitle}" was approved and is now available for enrollments.`,
+                link: `/learn/${courseId}`,
+                metadata: { courseId, courseTitle },
+                dedupeKey: `course:${courseId}:approved`,
+            });
+        } else if (status === "revision") {
+            const revComment = adminComment ? `\n\nMotivo: ${adminComment}` : "";
+            const revCommentEn = adminComment ? `\n\nReason: ${adminComment}` : "";
+            await dispatchNotification({
+                userId: instructorId,
+                type: "course_revision_requested",
+                title: "Ajustes solicitados no seu curso",
+                message: `A administração pediu ajustes no curso "${courseTitle}" antes de aprová-lo.${revComment}`,
+                titleEn: "Changes requested on your course",
+                messageEn: `The administration requested changes to "${courseTitle}" before approving it.${revCommentEn}`,
+                link: `/my-courses/${courseId}`,
+                metadata: { courseId, courseTitle },
+                dedupeKey: `course:${courseId}:revision:${statusBefore || "unknown"}`,
+            });
+        } else {
+            const comment = adminComment ? `\n\nMotivo: ${adminComment}` : "";
+            const commentEn = adminComment ? `\n\nReason: ${adminComment}` : "";
+            await dispatchNotification({
+                userId: instructorId,
+                type: "course_rejected",
+                title: "Curso rejeitado pela administração",
+                message: `Seu curso "${courseTitle}" foi rejeitado após análise da administração.${comment}`,
+                titleEn: "Course rejected by administration",
+                messageEn: `Your course "${courseTitle}" was rejected after administration review.${commentEn}`,
+                link: `/my-courses`,
+                metadata: { courseId, courseTitle },
+                dedupeKey: `course:${courseId}:rejected:${statusBefore || "unknown"}`,
+            });
+        }
+    } catch (err) {
+        log.error(`Failed to dispatch course-status notification for course ${courseId}:`, err);
+    }
 };
 
 /**
@@ -164,40 +324,48 @@ export const updateCourse = async (
     courseId: string,
     data: Partial<Pick<Course, "title" | "description" | "level" | "tags" | "coverImage" | "categories" | "modules" | "isFree" | "price" | "modality" | "meetingUrl" | "address" | "salesMode" | "providerWhatsApp">>
 ): Promise<void> => {
-    const docRef = doc(db, COURSES_COLLECTION, courseId);
+    await requireCourseOwnerOrAdmin(courseId);
     const lessonCount = data.modules !== undefined ? countCourseLessons(data.modules) : undefined;
-    await updateDoc(docRef, removeUndefined({
+    const updateData: Record<string, unknown> = removeUndefined({
         ...data,
         ...(lessonCount !== undefined ? { lessonCount } : {}),
-        updatedAt: serverTimestamp(),
-    }));
+        updatedAt: new Date().toISOString(),
+    });
+    delete updateData.id;
+    delete updateData._id;
+    await mongoDb.collection(COURSES_COLLECTION).updateOne({ _id: courseId }, { $set: updateData });
 };
 
 /**
- * Delete a course and its enrollments subcollection.
- * Note: Firestore does not recursively delete subcollections from client SDK.
- * This deletes the course document only — orphaned enrollments will be ignored
- * since they are only accessed via course context.
+ * Delete a course. Mirrors the previous Firestore behavior: only the course
+ * document is removed; orphaned enrollments are ignored since they are only
+ * reachable via course context.
  */
 export const deleteCourse = async (courseId: string): Promise<void> => {
-    const docRef = doc(db, COURSES_COLLECTION, courseId);
-    await deleteDoc(docRef);
+    await requireCourseOwnerOrAdmin(courseId);
+    await mongoDb.collection(COURSES_COLLECTION).deleteOne({ _id: courseId });
 };
 
 // --- Enrollment Services ---
 
 export const getEnrollment = async (userId: string, courseId: string): Promise<Enrollment | null> => {
-    const enrollmentId = `${userId}_${courseId}`;
-    const docRef = doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Enrollment;
-    }
-    return null;
+    const doc = await mongoDb
+        .collection<EnrollmentDoc>(ENROLLMENTS_COLLECTION)
+        .findOne({ _id: enrollmentId(userId, courseId) });
+    return doc ? mapEnrollment(doc) : null;
 };
 
+/**
+ * Enroll a student in a course. Free courses are auto-approved; paid courses
+ * start as "pending_payment". Mirrors the onEnrollmentCreated Firestore trigger:
+ * when the enrollment is pending payment, notify the owning instructor.
+ */
 export const enrollCourse = async (userId: string, courseId: string): Promise<void> => {
+    const me = await requireUser();
+    if (userId !== me.uid) {
+        throw new Error("FORBIDDEN");
+    }
+
     const course = await getCourse(courseId);
     if (!course) throw new Error("Curso não encontrado");
     if ((course.modules?.length || 0) === 0) {
@@ -209,33 +377,59 @@ export const enrollCourse = async (userId: string, courseId: string): Promise<vo
 
     const enrollmentStatus = course.isFree ? "approved" : "pending_payment";
     const lessonCount = course.lessonCount ?? countCourseLessons(course.modules);
+    const now = new Date().toISOString();
+    const id = enrollmentId(userId, courseId);
 
-    const enrollmentId = `${userId}_${courseId}`;
-    const enrollmentData = {
+    const enrollmentData = removeUndefined({
+        _id: id,
         userId,
         courseId,
         progress: 0,
         lessonCount,
         status: enrollmentStatus,
         completed_lessons: [],
-        requestedAt: serverTimestamp(),
-        ...(enrollmentStatus === "approved" ? { approvedAt: serverTimestamp() } : {}),
+        requestedAt: now,
+        ...(enrollmentStatus === "approved" ? { approvedAt: now } : {}),
         ...(course.providerWhatsApp ? { paymentContactPhone: course.providerWhatsApp } : {}),
-        enrolledAt: serverTimestamp(),
-        lastAccessedAt: serverTimestamp(),
-    };
+        enrolledAt: now,
+        lastAccessedAt: now,
+    });
 
-    await setDoc(doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId), enrollmentData);
+    await mongoDb.collection(ENROLLMENTS_COLLECTION).updateOne(
+        { _id: id },
+        { $set: enrollmentData },
+        true
+    );
 
     if (enrollmentStatus === "approved") {
-        const courseRef = doc(db, COURSES_COLLECTION, courseId);
-        await updateDoc(courseRef, {
-            enrollmentCount: increment(1),
-        });
+        await mongoDb.collection(COURSES_COLLECTION).updateOne(
+            { _id: courseId },
+            { $inc: { enrollmentCount: 1 } }
+        );
     }
-    void analyticsTracker.courseEnrolled(courseId, {
-        userId,
-    });
+    void analyticsTracker.courseEnrolled(courseId, { userId });
+
+    if (enrollmentStatus !== "pending_payment") return;
+
+    const instructorId = courseInstructorId(course);
+    const courseTitle = course.title || "curso";
+    if (!instructorId) return;
+
+    try {
+        await dispatchNotification({
+            userId: instructorId,
+            type: "enrollment_created",
+            title: "Nova solicitação de matrícula",
+            message: `Um aluno solicitou matrícula no curso "${courseTitle}". Aprove ou rejeite a solicitação.`,
+            titleEn: "New enrollment request",
+            messageEn: `A student requested enrollment in the course "${courseTitle}". Approve or reject the request.`,
+            link: `/my-courses/${courseId}`,
+            metadata: { courseId, enrollmentId: id, courseTitle },
+            dedupeKey: `enrollment:${id}:created`,
+        });
+    } catch (err) {
+        log.error(`Failed to dispatch enrollment-created notification for course ${courseId}:`, err);
+    }
 };
 
 export const updateLessonProgress = async (
@@ -244,90 +438,139 @@ export const updateLessonProgress = async (
     lessonId: string,
     totalLessons: number
 ): Promise<void> => {
-    const enrollmentId = `${userId}_${courseId}`;
-    const enrollmentRef = doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId);
-    const enrollmentSnap = await getDoc(enrollmentRef);
+    const me = await requireUser();
+    if (userId !== me.uid) {
+        throw new Error("FORBIDDEN");
+    }
 
-    if (!enrollmentSnap.exists()) return;
+    const id = enrollmentId(userId, courseId);
+    const enrollment = await mongoDb
+        .collection<EnrollmentDoc>(ENROLLMENTS_COLLECTION)
+        .findOne({ _id: id });
 
-    const data = enrollmentSnap.data() as Enrollment;
-    if (data.status !== "approved") return;
-    const completedLessons = data.completed_lessons || [];
+    if (!enrollment) return;
+    if (enrollment.status !== "approved") return;
+
+    const completedLessons = enrollment.completed_lessons || [];
+    const now = new Date().toISOString();
 
     if (!completedLessons.includes(lessonId)) {
-        const newCompleted = [...completedLessons, lessonId];
-        const newProgress = Math.round((newCompleted.length / totalLessons) * 100);
-
-        await updateDoc(enrollmentRef, {
-            completed_lessons: arrayUnion(lessonId),
-            progress: newProgress,
-            lastAccessedAt: serverTimestamp(),
-        });
+        const newProgress = Math.round(((completedLessons.length + 1) / totalLessons) * 100);
+        await mongoDb.collection(ENROLLMENTS_COLLECTION).updateOne(
+            { _id: id },
+            {
+                $addToSet: { completed_lessons: lessonId },
+                $set: { progress: newProgress, lastAccessedAt: now },
+            }
+        );
         void analyticsTracker.lessonCompleted(courseId, lessonId, { userId });
     } else {
-        await updateDoc(enrollmentRef, {
-            lastAccessedAt: serverTimestamp(),
-        });
+        await mongoDb.collection(ENROLLMENTS_COLLECTION).updateOne(
+            { _id: id },
+            { $set: { lastAccessedAt: now } }
+        );
     }
 };
 
 export const getUserEnrollments = async (userId: string): Promise<Enrollment[]> => {
-    // Use collectionGroup query instead of N+1 approach (iterating all courses)
-    const q = query(
-        collectionGroup(db, "enrollments"),
-        where("userId", "==", userId),
-        limit(100)
-    );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...docSnap.data(),
-    })) as Enrollment[];
+    const docs = await mongoDb
+        .collection<EnrollmentDoc>(ENROLLMENTS_COLLECTION)
+        .find({ userId }, { limit: 100 });
+    return docs.map(mapEnrollment);
 };
 
 export const getCourseEnrollments = async (courseId: string): Promise<Enrollment[]> => {
-    const q = query(
-        collection(db, COURSES_COLLECTION, courseId, "enrollments"),
-        orderBy("enrolledAt", "desc"),
-        limit(200)
+    const docs = await mongoDb
+        .collection<EnrollmentDoc>(ENROLLMENTS_COLLECTION)
+        .find({ courseId }, { sort: { enrolledAt: -1 }, limit: 200 });
+    return docs.map(mapEnrollment);
+};
+
+/**
+ * Approve a pending enrollment. Only the course's instructor or an admin may do
+ * this. Mirrors onEnrollmentUpdated (approved branch): notify the student.
+ */
+export const approveEnrollment = async (courseId: string, id: string): Promise<void> => {
+    await requireCourseOwnerOrAdmin(courseId);
+
+    const enrollment = await mongoDb
+        .collection<EnrollmentDoc>(ENROLLMENTS_COLLECTION)
+        .findOne({ _id: id });
+
+    const now = new Date().toISOString();
+    await mongoDb.collection(ENROLLMENTS_COLLECTION).updateOne(
+        { _id: id },
+        { $set: { status: "approved", approvedAt: now, updatedAt: now } }
     );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...docSnap.data(),
-    })) as Enrollment[];
+
+    await mongoDb.collection(COURSES_COLLECTION).updateOne(
+        { _id: courseId },
+        { $inc: { enrollmentCount: 1 } }
+    );
+
+    const userId = enrollment?.userId || id.split("_")[0];
+    if (!userId) return;
+    const course = await getCourse(courseId);
+    const courseTitle = course?.title || "curso";
+
+    try {
+        await dispatchNotification({
+            userId,
+            type: "enrollment_approved",
+            title: "Matrícula aprovada!",
+            message: `Sua matrícula no curso "${courseTitle}" foi aprovada. Você já pode acessar o conteúdo.`,
+            titleEn: "Enrollment approved!",
+            messageEn: `Your enrollment in the course "${courseTitle}" was approved. You can now access the content.`,
+            link: `/learn/${courseId}`,
+            metadata: { courseId, courseTitle },
+            dedupeKey: `enrollment:${id}:approved`,
+        });
+    } catch (err) {
+        log.error(`Failed to dispatch enrollment-approved notification for course ${courseId}:`, err);
+    }
 };
 
-export const approveEnrollment = async (courseId: string, enrollmentId: string): Promise<void> => {
-    const enrollmentRef = doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId);
-    await updateDoc(enrollmentRef, {
-        status: "approved",
-        approvedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-    });
+/**
+ * Reject a pending enrollment. Only the course's instructor or an admin may do
+ * this. Mirrors onEnrollmentUpdated (rejected branch): notify the student.
+ */
+export const rejectEnrollment = async (courseId: string, id: string): Promise<void> => {
+    await requireCourseOwnerOrAdmin(courseId);
 
-    const courseRef = doc(db, COURSES_COLLECTION, courseId);
-    await updateDoc(courseRef, {
-        enrollmentCount: increment(1),
-    });
-};
+    const enrollment = await mongoDb
+        .collection<EnrollmentDoc>(ENROLLMENTS_COLLECTION)
+        .findOne({ _id: id });
 
-export const rejectEnrollment = async (courseId: string, enrollmentId: string): Promise<void> => {
-    const enrollmentRef = doc(db, COURSES_COLLECTION, courseId, "enrollments", enrollmentId);
-    await updateDoc(enrollmentRef, {
-        status: "rejected",
-        rejectedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-    });
+    const now = new Date().toISOString();
+    await mongoDb.collection(ENROLLMENTS_COLLECTION).updateOne(
+        { _id: id },
+        { $set: { status: "rejected", rejectedAt: now, updatedAt: now } }
+    );
+
+    const userId = enrollment?.userId || id.split("_")[0];
+    if (!userId) return;
+    const course = await getCourse(courseId);
+    const courseTitle = course?.title || "curso";
+
+    try {
+        await dispatchNotification({
+            userId,
+            type: "enrollment_rejected",
+            title: "Matrícula rejeitada",
+            message: `Sua solicitação de matrícula no curso "${courseTitle}" foi rejeitada.`,
+            titleEn: "Enrollment rejected",
+            messageEn: `Your enrollment request for the course "${courseTitle}" was rejected.`,
+            link: `/learn/${courseId}`,
+            metadata: { courseId, courseTitle },
+            dedupeKey: `enrollment:${id}:rejected`,
+        });
+    } catch (err) {
+        log.error(`Failed to dispatch enrollment-rejected notification for course ${courseId}:`, err);
+    }
 };
 
 // --- Count Services ---
 
 export const getApprovedCourseCount = async (): Promise<number> => {
-    const q = query(
-        collection(db, COURSES_COLLECTION),
-        where("status", "==", "approved")
-    );
-    const snapshot = await getCountFromServer(q);
-    return snapshot.data().count;
+    return mongoDb.collection(COURSES_COLLECTION).count({ status: "approved" });
 };

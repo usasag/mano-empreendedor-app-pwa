@@ -89,9 +89,9 @@ function ErrorFallback({ error, onReset }: { error: Error | null; onReset: () =>
                         variant="outline"
                         size="sm"
                         onClick={onReset}
-                        px={2}
+                        px={4}
                     >
-                        <Icon as={LuRefreshCw} mr={2} />
+                        <Icon as={LuRefreshCw} />
                         Tentar Novamente
                     </Button>
                     <Button
@@ -100,7 +100,7 @@ function ErrorFallback({ error, onReset }: { error: Error | null; onReset: () =>
                         _hover={{ bg: "brand.primary.dark" }}
                         size="sm"
                         onClick={() => { window.location.href = "/"; }}
-                        px={2}
+                        px={4}
                     >
                         Ir para Início
                     </Button>

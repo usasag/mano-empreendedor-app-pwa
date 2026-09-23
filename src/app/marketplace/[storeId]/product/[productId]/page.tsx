@@ -6,7 +6,6 @@ import {
     Text,
     Flex,
     Spinner,
-    Image,
     Button,
     Badge,
     Icon,
@@ -25,7 +24,8 @@ import { useAuthStore } from "@/features/auth/store";
 import { usePurchasesStore } from "@/features/purchases/store";
 import { ReviewsSection } from "@/features/reviews/components";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
-import { formatCurrencyBRL } from "@/lib/i18n/format";
+import { formatProductPrice, isPriceOnRequest } from "@/features/marketplace/price";
+import { FitImage } from "@/components/ui/fit-image";
 
 const log = createLogger("product-detail");
 
@@ -113,7 +113,7 @@ export default function ProductDetailsPage() {
         const cleanPhone = phone.replace(/\D/g, "");
         const message = encodeURIComponent(
             `Olá! Tenho interesse no produto: *${product.title}*\n` +
-            `Preço: R$ ${product.price.toFixed(2).replace(".", ",")}\n\n` +
+            `Preço: ${formatProductPrice(product, locale)}\n\n` +
             t("marketplace.seenInMarketplace")
         );
         window.open(`https://wa.me/${cleanPhone}?text=${message}`, "_blank");
@@ -127,9 +127,14 @@ export default function ProductDetailsPage() {
         );
     }
 
-    if (!product) {
+    // Same gate as the store page: a product is only public once its store has
+    // cleared the final review. Owner and admins keep access for review.
+    const canPreview = Boolean(
+        store && (store.ownerId === user?.uid || profile?.role === "administrador")
+    );
+    if (!product || !(store?.status === "approved" || canPreview)) {
         return (
-            <Container py={8}>
+            <Container px={4} py={8}>
                 <Text>{t("marketplace.productNotFound")}</Text>
                 <Link href="/marketplace">
                     <Button mt={4}>{t("marketplace.backToMarketplace")}</Button>
@@ -143,14 +148,21 @@ export default function ProductDetailsPage() {
     return (
         <Box pb="100px" bg="bg.canvas" minH="100vh">
             {/* Product Image */}
-            <Box h={{ base: "300px", md: "400px" }} bg="bg.panel" position="relative">
+            <Box
+                {...(product.images?.[selectedImage]
+                    ? { aspectRatio: 1, maxH: { base: "70vh", md: "480px" } }
+                    : { h: { base: "300px", md: "400px" } })}
+                bg="bg.panel"
+                position="relative"
+            >
                 {product.images?.[selectedImage] ? (
-                    <Image
+                    <FitImage
                         src={product.images[selectedImage]}
                         alt={product.title}
+                        kind="productPhoto"
                         w="100%"
                         h="100%"
-                        objectFit="cover"
+                        loading="eager"
                     />
                 ) : (
                     <Flex w="100%" h="100%" align="center" justify="center" color="fg.muted">
@@ -158,7 +170,7 @@ export default function ProductDetailsPage() {
                     </Flex>
                 )}
 
-                <Link href={`/marketplace/${storeId}`}>
+                <Link href={`/marketplace/${storeId}`} aria-label={t("marketplace.backBtn")}>
                     <Box
                         position="absolute"
                         top={4}
@@ -180,8 +192,12 @@ export default function ProductDetailsPage() {
                     {product.images!.map((img, i) => (
                         <Box
                             key={i}
+                            as="button"
+                            aria-label={t("images.imageAlt", { index: i + 1 })}
+                            aria-pressed={selectedImage === i}
                             w="60px"
                             h="60px"
+                            p={0}
                             borderRadius="md"
                             overflow="hidden"
                             border="2px solid"
@@ -190,13 +206,13 @@ export default function ProductDetailsPage() {
                             flexShrink={0}
                             onClick={() => setSelectedImage(i)}
                         >
-                            <Image src={img} alt="" w="100%" h="100%" objectFit="cover" />
+                            <FitImage src={img} alt="" kind="productPhoto" w="100%" h="100%" />
                         </Box>
                     ))}
                 </Flex>
             )}
 
-            <Container maxW="container.md" mt={hasMultipleImages ? "0" : "-30px"} position="relative" zIndex={1}>
+            <Container px={4} maxW="container.md" mt={hasMultipleImages ? 0 : 4} position="relative" zIndex={1}>
                 <Box bg="bg.surface" p={6} borderRadius="xl" boxShadow="lg">
                     {/* Store Link */}
                     <Link href={`/marketplace/${storeId}`}>
@@ -213,13 +229,25 @@ export default function ProductDetailsPage() {
                     </Text>
 
                     <Flex align="center" justify="space-between" mb={4}>
-                        <Text fontSize="3xl" fontWeight="800" color="brand.primary">
-                            {formatCurrencyBRL(product.price, locale)}
+                        <Text
+                            fontSize={isPriceOnRequest(product) ? "2xl" : "3xl"}
+                            fontWeight="800"
+                            color="brand.primary"
+                        >
+                            {formatProductPrice(product, locale)}
                         </Text>
                         <Badge colorPalette="green" fontSize="sm" px={3} py={1} borderRadius="full">
                             {t("marketplace.availableBadge")}
                         </Badge>
                     </Flex>
+
+                    {/* Said plainly, because "A combinar" alone leaves a buyer
+                        wondering whether the seller simply forgot the price. */}
+                    {isPriceOnRequest(product) && (
+                        <Text fontSize="sm" color="fg.muted" mb={4}>
+                            {t("marketplace.priceOnRequestHint")}
+                        </Text>
+                    )}
 
                     <Flex align="center" gap={2} mb={6} color="fg.muted">
                         <Icon as={MdLocationOn} />
@@ -244,7 +272,7 @@ export default function ProductDetailsPage() {
                             onClick={handleAddToCart}
                             disabled={isOwnStore}
                         >
-                            <Icon as={MdShoppingCart} mr={2} />
+                            <Icon as={MdShoppingCart} />
                             {t("marketplace.addToCartBtn")}
                         </Button>
 
@@ -255,7 +283,7 @@ export default function ProductDetailsPage() {
                             onClick={handleWhatsApp}
                             disabled={isOwnStore}
                         >
-                            <Icon as={FaWhatsapp} mr={2} />
+                            <Icon as={FaWhatsapp} />
                             {t("marketplace.whatsappContactBtn")}
                         </Button>
                     </Flex>

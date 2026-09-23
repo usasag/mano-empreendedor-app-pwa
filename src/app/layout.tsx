@@ -5,9 +5,13 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mercado Pró-Familia - UDV",
+  metadataBase: new URL("https://redeprofamilia.com.br"),
+  title: "Rede Pró-Família - UDV",
   description:
     "Plataforma de empreendedorismo e educação para comunidade. Empreendedorismo regionalizado e cursos online.",
+  alternates: {
+    canonical: "/",
+  },
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -21,7 +25,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Mercado Pró-Familia",
+    title: "Rede Pró-Família",
   },
   formatDetection: {
     telephone: false,
@@ -32,9 +36,10 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Mercado Pró-Familia",
+    url: "https://redeprofamilia.com.br",
+    title: "Rede Pró-Família",
     description: "Empreendedorismo e cursos para empreendedores",
-    siteName: "Mercado Pró-Familia",
+    siteName: "Rede Pró-Família",
     locale: "pt_BR",
   },
 };

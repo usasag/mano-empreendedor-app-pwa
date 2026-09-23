@@ -4,15 +4,16 @@ import { Box, Button, Flex, Icon, Text, Badge, Separator } from "@chakra-ui/reac
 import Link from "next/link";
 import { LuBookOpen, LuCheck, LuLayers, LuX } from "react-icons/lu";
 import { Course, CourseStatus } from "@/types/course";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { OwnerInfo } from "./shared/OwnerInfo";
 
-const courseStatusLabels: Record<CourseStatus, string> = {
-    pending_registration: "Aguardando aprovação",
-    draft: "Rascunho",
-    pending_review: "Em revisão",
-    approved: "Aprovado",
-    revision: "Revisão solicitada",
-    rejected: "Rejeitado",
+const courseStatusKeys: Record<CourseStatus, string> = {
+    pending_registration: "admin.courses.statusPendingRegistration",
+    draft: "admin.courses.statusDraft",
+    pending_review: "admin.courses.statusPendingReview",
+    approved: "admin.courses.statusApproved",
+    revision: "admin.courses.statusRevision",
+    rejected: "admin.courses.statusRejected",
 };
 
 const courseStatusColors: Record<CourseStatus, string> = {
@@ -31,14 +32,16 @@ interface AdminCoursesTabProps {
 }
 
 export function AdminCoursesTab({ courses, onCourseAction, onRequestRejection }: AdminCoursesTabProps) {
+    const { t } = useLanguage();
+
     if (courses.length === 0) {
-        return <Text p={8} textAlign="center" color="fg.muted">Nenhum curso encontrado.</Text>;
+        return <Text p={8} textAlign="center" color="fg.muted">{t("admin.courses.empty")}</Text>;
     }
 
     return (
         <Box>
             <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
-                <Text fontWeight="700">Cursos ({courses.length})</Text>
+                <Text fontWeight="700">{t("admin.courses.header", { count: courses.length })}</Text>
             </Box>
             {courses.map((course, idx) => (
                 <Box key={course.id}>
@@ -47,7 +50,7 @@ export function AdminCoursesTab({ courses, onCourseAction, onRequestRejection }:
                             <Icon as={LuBookOpen} boxSize="18px" color="purple.500" />
                             <Text fontWeight="700" fontSize="sm">{course.title}</Text>
                             <Badge colorPalette={courseStatusColors[course.status]} borderRadius="full" px={2} py={1} fontSize="xs">
-                                {courseStatusLabels[course.status]}
+                                {t(courseStatusKeys[course.status])}
                             </Badge>
                             <Badge variant="outline" borderRadius="full" px={2} py={1} fontSize="xs">
                                 {course.level}
@@ -57,25 +60,25 @@ export function AdminCoursesTab({ courses, onCourseAction, onRequestRejection }:
                         <OwnerInfo owner={course.owner} />
 
                         <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
-                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Descrição:</Text>
-                            <Text fontSize="sm" mb={2}>{course.description || "Não preenchida"}</Text>
+                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>{t("admin.courses.descriptionLabel")}</Text>
+                            <Text fontSize="sm" mb={2}>{course.description || t("admin.courses.descriptionEmpty")}</Text>
                             <Text fontSize="xs" color="fg.muted">
-                                <strong>Módulos:</strong> {course.modules?.length || 0} | <strong>Matrículas:</strong> {course.enrollmentCount || 0}
+                                <strong>{t("admin.courses.modulesLabel")}</strong> {course.modules?.length || 0} | <strong>{t("admin.courses.enrollmentsLabel")}</strong> {course.enrollmentCount || 0}
                             </Text>
                             {course.modules && course.modules.length > 0 && (
                                 <Box mt={2}>
-                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Estrutura:</Text>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>{t("admin.courses.structureLabel")}</Text>
                                     <Flex direction="column" gap={1}>
                                         {course.modules.slice(0, 4).map((module) => (
                                             <Flex key={module.id} align="center" gap={2}>
                                                 <Icon as={LuLayers} boxSize="12px" color="fg.muted" />
                                                 <Text fontSize="xs" color="fg.muted">
-                                                    {module.title} ({module.lessons?.length || 0} aulas)
+                                                    {module.title} ({t("admin.courses.lessonsCount", { count: module.lessons?.length || 0 })})
                                                 </Text>
                                             </Flex>
                                         ))}
                                         {course.modules.length > 4 && (
-                                            <Text fontSize="xs" color="fg.muted">+ {course.modules.length - 4} módulo(s)</Text>
+                                            <Text fontSize="xs" color="fg.muted">{t("admin.courses.moreModules", { count: course.modules.length - 4 })}</Text>
                                         )}
                                     </Flex>
                                 </Box>
@@ -85,7 +88,7 @@ export function AdminCoursesTab({ courses, onCourseAction, onRequestRejection }:
                         <Flex gap={2} mt={3} flexWrap="wrap">
                             <Link href={`/learn/${course.id}`}>
                                 <Button size="sm" variant="outline" px={4} borderRadius="xl">
-                                    Ver curso público
+                                    {t("admin.courses.viewPublic")}
                                 </Button>
                             </Link>
 
@@ -99,7 +102,7 @@ export function AdminCoursesTab({ courses, onCourseAction, onRequestRejection }:
                                     _hover={{ bg: "green.600" }}
                                     onClick={() => onCourseAction(course.id, "approved")}
                                 >
-                                    <Icon as={LuCheck} mr={2} /> Aprovar
+                                    <Icon as={LuCheck} /> {t("admin.courses.approve")}
                                 </Button>
                             )}
 
@@ -113,7 +116,7 @@ export function AdminCoursesTab({ courses, onCourseAction, onRequestRejection }:
                                     _hover={{ bg: "red.600" }}
                                     onClick={() => onRequestRejection(course.id, "course", course.title)}
                                 >
-                                    <Icon as={LuX} mr={2} /> Rejeitar
+                                    <Icon as={LuX} /> {t("admin.courses.reject")}
                                 </Button>
                             )}
                         </Flex>

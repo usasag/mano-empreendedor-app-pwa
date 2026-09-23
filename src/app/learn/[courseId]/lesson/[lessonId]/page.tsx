@@ -46,8 +46,18 @@ export default function LessonPage() {
         return userEnrollments.find(e => e.courseId === courseId);
     }, [userEnrollments, courseId]);
 
+    /**
+     * The person who built the course may open its lessons to see exactly what
+     * students see. They are not enrolled, so the student actions below stay
+     * closed to them — the point is inspection, not participation.
+     */
+    const isOwnCourse = Boolean(user?.uid && activeCourse && (
+        activeCourse.instructorId === user.uid || activeCourse.owner?.uid === user.uid
+    ));
+
     useEffect(() => {
         if (authLoading || !user || loadingActiveCourse || !activeCourse) return;
+        if (isOwnCourse) return;
 
         const timer = setTimeout(() => {
             if (!enrollment) {
@@ -62,7 +72,7 @@ export default function LessonPage() {
         }, 1200);
 
         return () => clearTimeout(timer);
-    }, [authLoading, user, enrollment, loadingActiveCourse, activeCourse, courseId, router]);
+    }, [authLoading, user, enrollment, loadingActiveCourse, activeCourse, courseId, router, isOwnCourse]);
 
     // Find Logic
     const allLessons = useMemo(() => {
@@ -86,6 +96,16 @@ export default function LessonPage() {
     const enrollmentApproved = enrollment?.status === "approved";
 
     const handleComplete = async () => {
+        // The owner walks through their own course without recording progress
+        // against it; only the navigation part applies to them.
+        if (isOwnCourse) {
+            if (nextLessonId) {
+                router.push(`/learn/${courseId}/lesson/${nextLessonId}`);
+            } else {
+                router.push(`/learn/${courseId}`);
+            }
+            return;
+        }
         if (user && courseId && lessonId) {
             await completeLesson(user.uid, courseId, lessonId);
             if (nextLessonId) {
@@ -99,7 +119,7 @@ export default function LessonPage() {
 
     const handleVideoEnd = async () => {
         // Auto-mark lesson as complete when video ends
-        if (user && courseId && lessonId && !isLessonCompleted && enrollmentApproved) {
+        if (user && courseId && lessonId && !isLessonCompleted && enrollmentApproved && !isOwnCourse) {
             await completeLesson(user.uid, courseId, lessonId);
             toaster.success({ title: "Aula concluída!" });
         }
@@ -164,7 +184,7 @@ export default function LessonPage() {
                     >
                         <Flex p={4} justify="space-between" align="center" borderBottom="1px solid" borderColor="border.default">
                             <Text fontWeight="bold" fontSize="sm">Conteúdo do Curso</Text>
-                            <Button size="sm" variant="ghost" onClick={() => setShowMobileSidebar(false)}>
+                            <Button size="sm" variant="ghost" minW="44px" minH="44px" aria-label="Fechar" onClick={() => setShowMobileSidebar(false)}>
                                 <Icon as={MdClose} />
                             </Button>
                         </Flex>
@@ -192,7 +212,7 @@ export default function LessonPage() {
                             variant="outline"
                             onClick={() => setShowMobileSidebar(true)}
                         >
-                            <Icon as={MdMenu} mr={2} />
+                            <Icon as={MdMenu} />
                             Conteúdo
                         </Button>
                         <Flex align="center" gap={2}>
@@ -250,14 +270,14 @@ export default function LessonPage() {
                             variant="outline"
                             disabled={!prevLessonId}
                             onClick={() => prevLessonId && router.push(`/learn/${courseId}/lesson/${prevLessonId}`)}
-                            px={2}
+                            px={4}
                         >
-                            <Icon as={MdArrowBack} mr={2} />
+                            <Icon as={MdArrowBack} />
                             Anterior
                         </Button>
 
                         <Flex gap={2}>
-                            {!isLessonCompleted && (
+                            {!isLessonCompleted && !isOwnCourse && (
                                 <Button
                                     variant="outline"
                                     colorPalette="green"
@@ -267,9 +287,9 @@ export default function LessonPage() {
                                             toaster.success({ title: "Aula marcada como concluída!" });
                                         }
                                     }}
-                                    px={2}
+                                    px={4}
                                 >
-                                    <Icon as={MdCheckCircle} mr={2} />
+                                    <Icon as={MdCheckCircle} />
                                     Concluir
                                 </Button>
                             )}
@@ -280,16 +300,16 @@ export default function LessonPage() {
                                 _hover={{ bg: "brand.primary.dark" }}
                                 onClick={handleComplete}
                             disabled={!nextLessonId && isLessonCompleted}
-                            px={2}
+                            px={4}
                         >
                                 {nextLessonId ? (
                                     <>
                                         Próxima
-                                        <Icon as={MdArrowForward} ml={2} />
+                                        <Icon as={MdArrowForward} />
                                     </>
                                 ) : (
                                     <>
-                                        <Icon as={MdCheckCircle} mr={2} />
+                                        <Icon as={MdCheckCircle} />
                                         Finalizar Curso
                                     </>
                                 )}
@@ -326,7 +346,7 @@ export default function LessonPage() {
                                                         px={4}
                                                         borderRadius="xl"
                                                     >
-                                                        <Icon as={LuExternalLink} mr={2} /> Abrir material externo
+                                                        <Icon as={LuExternalLink} /> Abrir material externo
                                                     </Button>
                                                 </a>
                                             )}
@@ -381,6 +401,7 @@ export default function LessonPage() {
                                 email: user.email || "",
                                 photoURL: user.photoURL || "",
                             } : undefined}
+                            canReview={!isOwnCourse}
                             parentDocId={courseId}
                         />
                     </Box>

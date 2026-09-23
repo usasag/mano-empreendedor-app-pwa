@@ -14,17 +14,19 @@ import {
 import { motion } from "framer-motion";
 import { LuShoppingBag, LuCalendar, LuArrowDownLeft, LuArrowUpLeft, LuReceipt, LuPackage, LuStore } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { usePurchasesStore } from "../store";
-import { PAYMENT_METHOD_LABELS } from "../services";
+import { PAYMENT_METHOD_LABELS } from "../constants";
 
 const MotionBox = motion.create(Box);
 
 type Tab = "purchases" | "sales";
 
 export function PurchaseHistory() {
+    const { t } = useLanguage();
     const user = useAuthStore((s) => s.user);
     const profile = useAuthStore((s) => s.profile);
-    const { purchases, sales, loadPurchases, loadSales, loading } = usePurchasesStore();
+    const { purchases, sales, loadPurchases, loadSales, loading, error } = usePurchasesStore();
     const [activeTab, setActiveTab] = useState<Tab>("purchases");
 
     const isSeller = profile?.role === "vendedor" || profile?.role === "administrador" || profile?.interests?.includes("vendedor");
@@ -47,6 +49,15 @@ export function PurchaseHistory() {
     }, [isSeller, profile]);
 
     const items = activeTab === "purchases" ? purchases : sales;
+
+    const retryLoad = () => {
+        if (!user) return;
+        if (activeTab === "purchases") {
+            loadPurchases(user.uid);
+        } else {
+            loadSales(user.uid);
+        }
+    };
 
     const formatDate = (date: Date | undefined) => {
         if (!date) return "-";
@@ -97,6 +108,16 @@ export function PurchaseHistory() {
                 <Flex justify="center" py="8">
                     <Spinner size="lg" color="brand.primary" />
                 </Flex>
+            ) : error ? (
+                <Box textAlign="center" py="8" px="4">
+                    <Icon as={LuReceipt} boxSize="48px" color="fg.muted" mb="3" />
+                    <Text color="fg.muted" fontSize="sm" mb="3">
+                        {t("common.loadError")}
+                    </Text>
+                    <Button size="sm" bg="brand.primary" color="white" onClick={retryLoad}>
+                        {t("common.retry")}
+                    </Button>
+                </Box>
             ) : items.length === 0 ? (
                 <Box textAlign="center" py="8" px="4">
                     <Icon as={LuReceipt} boxSize="48px" color="fg.muted" mb="3" />
@@ -106,7 +127,7 @@ export function PurchaseHistory() {
                             : "Você ainda não realizou nenhuma venda registrada."}
                     </Text>
                     <Text color="fg.muted" fontSize="xs" mt="2">
-                        Quando você compra de um vendedor pelo Mercado Pró-Familia, a transação aparece aqui!
+                        Quando você compra de um vendedor pela Rede Pró-Família, a transação aparece aqui!
                     </Text>
                 </Box>
             ) : (

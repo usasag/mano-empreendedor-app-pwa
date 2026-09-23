@@ -97,6 +97,28 @@ vi.mock('@/components/ui/toaster', () => ({
   },
 }));
 
+// The page reads `profile` to decide whether adminOnly tutorials are visible.
+vi.mock('@/features/auth/store', () => ({
+  useAuthStore: (selector: (s: { profile: null }) => unknown) =>
+    selector({ profile: null }),
+}));
+
+// Tutorials/platforms are server actions (MongoDB) — stub them out so the page
+// mounts without touching the network.
+vi.mock('@/features/tutorials/services', () => ({
+  listTutorials: vi.fn().mockResolvedValue([]),
+}));
+vi.mock('@/features/platforms/services', () => ({
+  listPlatforms: vi.fn().mockResolvedValue([]),
+}));
+vi.mock('@/features/tutorials/components', () => ({
+  TutorialList: () => <div data-testid="tutorial-list" />,
+  TutorialPlayer: () => <div data-testid="tutorial-player" />,
+}));
+vi.mock('@/features/platforms/components', () => ({
+  PlatformList: () => <div data-testid="platform-list" />,
+}));
+
 // Mock framer-motion
 vi.mock('framer-motion', () => ({
   motion: {
@@ -136,6 +158,10 @@ vi.mock('@chakra-ui/react', async () => {
       Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
       Badge: ({ children }: React.HTMLAttributes<HTMLSpanElement>) => <span data-testid="badge">{children}</span>,
       Icon: () => <span data-testid="icon" />,
+      // The page mounts with loadingTutorials/loadingPlatforms = true, so a
+      // Spinner always renders on first paint. The real one reads recipe
+      // context and throws without a <ChakraProvider>.
+      Spinner: () => <span data-testid="spinner" />,
     };
   });
 
@@ -146,15 +172,24 @@ describe('ResourcesPage', () => {
     vi.clearAllMocks();
   });
 
+  // The page opens on the "Tutoriais" tab; resource cards only render once the
+  // "Recursos" tab is selected.
+  const openResourcesTab = () => {
+    fireEvent.click(screen.getAllByText('Recursos')[0]);
+  };
+
   it('renders correctly', () => {
     render(<ResourcesPage />);
-    expect(screen.getAllByText('Recursos Gratuitos')[0]).toBeDefined();
+    expect(screen.getAllByText('Recursos e Tutoriais')[0]).toBeDefined();
+
+    openResourcesTab();
     expect(screen.getAllByText('Modelo de Plano de Negócios')[0]).toBeDefined();
   });
 
   it('filters resources', () => {
     render(<ResourcesPage />);
-    
+    openResourcesTab();
+
     // Verify all resources are displayed initially
     expect(screen.getAllByText('Modelo de Plano de Negócios')[0]).toBeDefined();
     expect(screen.getAllByText('Planilha de Fluxo de Caixa')[0]).toBeDefined();
@@ -163,8 +198,10 @@ describe('ResourcesPage', () => {
 
   it('downloads a resource', async () => {
     mockDownloadResourceById.mockResolvedValue(undefined);
-    
+
     render(<ResourcesPage />);
+    openResourcesTab();
+
     const downloadButtons = screen.getAllByText('Baixar Agora');
     fireEvent.click(downloadButtons[0]);
 

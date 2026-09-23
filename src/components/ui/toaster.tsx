@@ -26,6 +26,10 @@ export const Toaster = () => {
             border="1px solid"
             borderColor="border.default"
             bg="bg.surface"
+            // The recipe ships a dark toast with light text. Overriding only the
+            // background left white text on a white card in light mode — legible
+            // in dark, invisible in light.
+            color="fg.default"
             boxShadow="lg"
             gap="3"
           >
@@ -37,7 +41,9 @@ export const Toaster = () => {
             <Stack gap="1" flex="1" maxWidth="100%" pr="1">
               {toast.title && <Toast.Title>{toast.title}</Toast.Title>}
               {toast.description && (
-                <Toast.Description>{toast.description}</Toast.Description>
+                <Toast.Description color="fg.muted">
+                  {toast.description}
+                </Toast.Description>
               )}
             </Stack>
             {toast.action && (

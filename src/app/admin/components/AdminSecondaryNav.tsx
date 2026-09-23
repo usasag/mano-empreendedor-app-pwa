@@ -2,6 +2,7 @@
 
 import { Badge, Box, Flex, Icon, Text } from "@chakra-ui/react";
 import type { IconType } from "react-icons/lib";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 export interface AdminNavItem {
     key: string;
@@ -20,12 +21,14 @@ interface AdminSecondaryNavProps {
 }
 
 export function AdminSecondaryNav({
-    title = "Controle do admin",
+    title,
     items,
     activeKey,
     notificationCount,
     onSelect,
 }: AdminSecondaryNavProps) {
+    const { t } = useLanguage();
+    const displayTitle = title ?? t("admin.nav.title");
     return (
         <Box
             bg="bg.surface"
@@ -36,9 +39,9 @@ export function AdminSecondaryNav({
             p={3}
         >
             <Flex align="center" justify="space-between" mb={3} px={2}>
-                <Text fontSize="sm" fontWeight="700">{title}</Text>
+                <Text fontSize="sm" fontWeight="700">{displayTitle}</Text>
                 <Badge colorPalette={notificationCount > 0 ? "red" : "gray"} borderRadius="full" px={2} py={1} fontSize="xs">
-                    {notificationCount > 0 ? `${notificationCount} novas` : "Sem novas"}
+                    {notificationCount > 0 ? t("admin.nav.newCount", { count: notificationCount }) : t("admin.nav.noNew")}
                 </Badge>
             </Flex>
 

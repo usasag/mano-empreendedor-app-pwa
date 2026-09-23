@@ -2,7 +2,7 @@ import { LocaleNamespaceMessages } from "../types";
 
 export const learnMessages: LocaleNamespaceMessages = {
     "pt-BR": {
-        title: "Aprender",
+        title: "Cursos",
         subtitle: "Evolua seu negócio com nossos cursos gratuitos",
         searchPlaceholder: "Buscar cursos, instrutores...",
         allCategories: "Todas as Categorias",
@@ -11,7 +11,7 @@ export const learnMessages: LocaleNamespaceMessages = {
         coursesFound: "{count} curso encontrado",
         coursesFoundPlural: "{count} cursos encontrados",
         allCoursesTab: "Todos os Cursos",
-        myCoursesTab: "Meus Cursos",
+        myCoursesTab: "Matriculados",
         noCoursesTitle: "Nenhum curso encontrado",
         noCoursesDesc: "Tente outros filtros ou termos de busca",
         loading: "Carregando cursos...",
@@ -24,9 +24,14 @@ export const learnMessages: LocaleNamespaceMessages = {
         advanced: "Avançado",
         trackEntrepreneurship: "Empreendedorismo e Inovação",
         trackEmployability: "Empregabilidade e Profissionalização",
+        trackCommunity: "Comunidade",
+        searchScopeAll: "Buscando em todos os cursos",
+        trackCommunityDesc: "Cursos criados por membros da Rede Pró-Família — de artesanato e culinária a tecnologia e bem-estar.",
+        noCommunityCoursesTitle: "Ainda não há cursos da comunidade",
+        noCommunityCoursesDesc: "Assim que um curso de um membro for aprovado, ele aparece aqui. Se você é instrutor, publique o seu em “Meus Cursos”.",
     },
     "en-US": {
-        title: "Learn",
+        title: "Courses",
         subtitle: "Evolve your business with our free courses",
         searchPlaceholder: "Search courses, instructors...",
         allCategories: "All Categories",
@@ -35,7 +40,7 @@ export const learnMessages: LocaleNamespaceMessages = {
         coursesFound: "{count} course found",
         coursesFoundPlural: "{count} courses found",
         allCoursesTab: "All Courses",
-        myCoursesTab: "My Courses",
+        myCoursesTab: "Enrolled",
         noCoursesTitle: "No courses found",
         noCoursesDesc: "Try other filters or search terms",
         loading: "Loading courses...",
@@ -48,5 +53,10 @@ export const learnMessages: LocaleNamespaceMessages = {
         advanced: "Advanced",
         trackEntrepreneurship: "Entrepreneurship and Innovation",
         trackEmployability: "Employability and Professionalization",
+        trackCommunity: "Community",
+        searchScopeAll: "Searching all courses",
+        trackCommunityDesc: "Courses created by Rede Pró-Família members — from crafts and cooking to technology and wellbeing.",
+        noCommunityCoursesTitle: "No community courses yet",
+        noCommunityCoursesDesc: "As soon as a member’s course is approved it shows up here. If you teach, publish yours under “My Courses”.",
     },
 };

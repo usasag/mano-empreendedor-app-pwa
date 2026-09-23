@@ -22,12 +22,12 @@ export function PlatformCard({ platform }: PlatformCardProps) {
             <Flex gap="12px">
                 {/* Logo / Fallback */}
                 {platform.logoUrl ? (
-                    <Box w="40px" h="40px" borderRadius="lg" overflow="hidden" flexShrink={0}>
+                    <Box w="40px" h="40px" borderRadius="lg" overflow="hidden" flexShrink={0} bg="bg.panel">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src={platform.logoUrl}
                             alt={platform.name}
-                            style={{ width: "40px", height: "40px", objectFit: "cover", borderRadius: "8px" }}
+                            style={{ width: "40px", height: "40px", objectFit: "contain" }}
                         />
                     </Box>
                 ) : (
@@ -49,10 +49,10 @@ export function PlatformCard({ platform }: PlatformCardProps) {
 
                 {/* Content */}
                 <Box flex="1" minW="0">
-                    <Text fontWeight="700" fontSize="md" lineClamp={1} mb="4px">
+                    <Text fontWeight="700" fontSize="md" mb="4px" wordBreak="break-word">
                         {platform.name}
                     </Text>
-                    <Text fontSize="sm" color="fg.muted" lineClamp={2} mb="10px">
+                    <Text fontSize="sm" color="fg.muted" mb="10px" wordBreak="break-word">
                         {platform.description}
                     </Text>
                     <Flex align="center" justify="space-between" gap="8px">

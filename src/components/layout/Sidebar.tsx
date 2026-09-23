@@ -13,6 +13,7 @@ import {
     LuShieldCheck,
     LuGraduationCap,
     LuCalendar,
+    LuCalendarDays,
     LuFileText,
     LuMessageCircle,
     LuLifeBuoy,
@@ -30,7 +31,7 @@ const mainNavItems = [
     { label: "Início", href: "/", icon: LuHouse },
     { label: "Mercado", href: "/marketplace", icon: LuStore },
     { label: "Bazar do Desapego", href: "/desapega", icon: LuMessageCircle },
-    { label: "Aprender", href: "/learn", icon: LuBookOpen },
+    { label: "Cursos", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Recursos e Tutoriais", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
@@ -66,6 +67,9 @@ export function Sidebar() {
     const showSeller = role === "vendedor" || role === "administrador" || profile?.interests?.includes("vendedor");
     const showInstructor = role === "instrutor" || role === "administrador" || profile?.interests?.includes("instrutor");
     const showAdmin = role === "administrador";
+    // Organisers get the events area; admins already reach it from the panel,
+    // but the shortcut costs nothing and keeps the two paths identical.
+    const showEventManager = role === "organizador" || role === "administrador";
 
     return (
         <Box
@@ -89,28 +93,25 @@ export function Sidebar() {
             {/* Logo / Brand */}
             <Flex direction="column" align="center" px="12px" mb="32px">
                 <Image
-                    src="/pro-familia-logo-light.png"
+                    src="/pro-familia-wordmark-light.png"
                     alt={t("common.appName")}
-                    w="120px"
+                    w="180px"
                     h="auto"
                     objectFit="contain"
-                    mb="8px"
+                    mb="10px"
                     _dark={{ display: "none" }}
                 />
                 <Image
-                    src="/pro-familia-logo-dark.png"
+                    src="/pro-familia-wordmark-dark.png"
                     alt={t("common.appName")}
-                    w="120px"
+                    w="180px"
                     h="auto"
                     objectFit="contain"
-                    mb="8px"
+                    mb="10px"
                     display="none"
                     _dark={{ display: "block" }}
                 />
-                <Text fontSize="lg" fontWeight="800" color="brand.primary">
-                    {t("common.appName")}
-                </Text>
-                <Text fontSize="xs" color="fg.muted" mt="2px">
+                <Text fontSize="xs" color="fg.muted" textAlign="center">
                     {t("login.subtitle")}
                 </Text>
             </Flex>
@@ -285,6 +286,34 @@ export function Sidebar() {
                                 </Link>
                             );
                         })}
+                    </>
+                )}
+
+                {/* Event organiser section */}
+                {showEventManager && (
+                    <>
+                        <Box h="1px" bg="border.default" my="8px" mx="12px" />
+                        <Text fontSize="10px" fontWeight="600" color="fg.muted" textTransform="uppercase" px="12px" mb="4px">
+                            {t("navigation.events")}
+                        </Text>
+                        <Link href="/manage-events" aria-current={pathname.startsWith("/manage-events") ? "page" : undefined}>
+                            <Flex
+                                align="center"
+                                gap="12px"
+                                px="12px"
+                                py="10px"
+                                borderRadius="12px"
+                                bg={pathname.startsWith("/manage-events") ? "blue.50" : "transparent"}
+                                color={pathname.startsWith("/manage-events") ? "blue.600" : "fg.default"}
+                                fontWeight={pathname.startsWith("/manage-events") ? "600" : "500"}
+                                fontSize="sm"
+                                transition="all 0.15s"
+                                _hover={{ bg: pathname.startsWith("/manage-events") ? "blue.100" : "bg.panel" }}
+                            >
+                                <Icon as={LuCalendarDays} boxSize="20px" aria-hidden="true" />
+                                <Text>{t("navigation.manageEvents")}</Text>
+                            </Flex>
+                        </Link>
                     </>
                 )}
 

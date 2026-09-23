@@ -1,6 +1,7 @@
 "use client";
 
-import { Box, Container, Text, Flex, Spinner } from "@chakra-ui/react";
+import { Box, Button, Container, Text, Flex, Spinner, Icon } from "@chakra-ui/react";
+import { LuStore } from "react-icons/lu";
 import { ProductForm } from "@/features/marketplace/components/ProductForm";
 import { useMarketplaceStore } from "@/features/marketplace/store";
 import { useAuthStore } from "@/features/auth/store";
@@ -18,7 +19,8 @@ export default function EditProductPage() {
     const params = useParams();
     const id = params?.id as string;
     const { user, loading: authLoading } = useAuthStore();
-    const { userStores, selectedStoreId, loadingUserStores, fetchUserStores } = useMarketplaceStore();
+    const { userStores, selectedStoreId, loadingUserStores, storesOwnerId, fetchUserStores } =
+        useMarketplaceStore();
     const router = useRouter();
     const [product, setProduct] = useState<Product | null>(null);
     const [loadingProduct, setLoadingProduct] = useState(true);
@@ -28,10 +30,12 @@ export default function EditProductPage() {
     useEffect(() => {
         if (!authLoading && !user) {
             router.push("/login");
-        } else if (user && userStores.length === 0) {
+        } else if (user && storesOwnerId !== user.uid) {
+            // Keyed on the account: an empty-array check would happily reuse
+            // the previous member’s stores on a shared phone.
             fetchUserStores(user.uid);
         }
-    }, [user, authLoading, userStores.length, fetchUserStores, router]);
+    }, [user, authLoading, storesOwnerId, fetchUserStores, router]);
 
     useEffect(() => {
         const loadProduct = async () => {
@@ -46,11 +50,15 @@ export default function EditProductPage() {
             }
         };
         if (id && selectedStore) {
+            setLoadingProduct(true);
             loadProduct();
+        } else if (!authLoading && !loadingUserStores) {
+            // Nothing to look up: stop waiting instead of spinning forever.
+            setLoadingProduct(false);
         }
-    }, [id, selectedStore]);
+    }, [id, selectedStore, authLoading, loadingUserStores]);
 
-    if (authLoading || loadingUserStores || loadingProduct) {
+    if (authLoading || loadingUserStores || (user && storesOwnerId !== user.uid) || loadingProduct) {
         return (
             <Flex h="100vh" align="center" justify="center">
                 <Spinner size="xl" color="brand.primary" />
@@ -58,10 +66,45 @@ export default function EditProductPage() {
         );
     }
 
-    if (!selectedStore || !product) {
+    // With more than one store, "a loja" is a choice the app cannot make on the
+    // seller's behalf — guessing would file the product under the wrong shop.
+    if (!selectedStore) {
         return (
-            <Container py={8}>
-                <Text>Produto não encontrado ou você não tem permissão para editá-lo.</Text>
+            <Container px={4} maxW="container.md" py={12}>
+                <Box textAlign="center" bg="bg.surface" p={{ base: 6, md: 8 }} borderRadius="xl" boxShadow="sm">
+                    <Icon as={LuStore} boxSize="48px" color="fg.muted" mb={4} />
+                    <Text fontSize="lg" fontWeight="600" color="fg.default" mb={2}>
+                        Escolha a loja primeiro
+                    </Text>
+                    <Text color="fg.muted" mb={6}>
+                        Abra a loja a que este produto ou serviço pertence e edite-o por lá.
+                    </Text>
+                    <Link href="/my-store">
+                        <Button bg="brand.primary" color="white" _hover={{ bg: "brand.primary.dark" }} minH="44px" px={4}>
+                            Ir para Minhas Lojas
+                        </Button>
+                    </Link>
+                </Box>
+            </Container>
+        );
+    }
+
+    if (!product) {
+        return (
+            <Container px={4} maxW="container.md" py={12}>
+                <Box textAlign="center" bg="bg.surface" p={{ base: 6, md: 8 }} borderRadius="xl" boxShadow="sm">
+                    <Text fontSize="lg" fontWeight="600" color="fg.default" mb={2}>
+                        Produto não encontrado
+                    </Text>
+                    <Text color="fg.muted" mb={6}>
+                        Ele pode ter sido removido, ou pertence a outra das suas lojas. Abra a loja certa e tente de novo.
+                    </Text>
+                    <Link href="/my-store">
+                        <Button variant="outline" minH="44px" px={4}>
+                            Ir para Minhas Lojas
+                        </Button>
+                    </Link>
+                </Box>
             </Container>
         );
     }
@@ -69,14 +112,26 @@ export default function EditProductPage() {
     // Verify ownership (simplified check)
     if (product.storeId !== selectedStore.id) {
         return (
-            <Container py={8}>
-                <Text>Você não tem permissão para editar este produto.</Text>
+            <Container px={4} maxW="container.md" py={12}>
+                <Box textAlign="center" bg="bg.surface" p={{ base: 6, md: 8 }} borderRadius="xl" boxShadow="sm">
+                    <Text fontSize="lg" fontWeight="600" color="fg.default" mb={2}>
+                        Este produto é de outra loja
+                    </Text>
+                    <Text color="fg.muted" mb={6}>
+                        Abra a loja a que ele pertence em Minhas Lojas para editá-lo.
+                    </Text>
+                    <Link href="/my-store">
+                        <Button variant="outline" minH="44px" px={4}>
+                            Ir para Minhas Lojas
+                        </Button>
+                    </Link>
+                </Box>
             </Container>
         );
     }
 
     return (
-        <Container maxW="container.md" py={8} pb={24}>
+        <Container px={4} maxW="container.md" py={8} pb={24}>
             <Flex align="center" mb={6} gap={2}>
                 <Link href="/my-store">
                     <Box p={2} borderRadius="md" _hover={{ bg: "bg.panel" }} cursor="pointer">

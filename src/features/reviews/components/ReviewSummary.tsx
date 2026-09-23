@@ -30,7 +30,7 @@ export function ReviewSummary({ stats, compact = false }: ReviewSummaryProps) {
 
     if (compact) {
         return (
-            <Flex align="center" gap="4px" bg="orange.50" px="8px" py="3px" borderRadius="lg">
+            <Flex align="center" gap="4px" colorPalette="orange" bg="colorPalette.subtle" px="8px" py="3px" borderRadius="lg">
                 <Icon as={LuStar} boxSize="14px" color="orange.400" />
                 <Text fontSize="sm" fontWeight="700" color="orange.600">
                     {stats.rating_avg.toFixed(1)}
@@ -82,7 +82,7 @@ export function ReviewSummary({ stats, compact = false }: ReviewSummaryProps) {
                                     {rating}
                                 </Text>
                                 <Icon as={LuStar} boxSize="12px" color="fg.muted" />
-                                <Box flex="1" h="8px" bg="gray.100" borderRadius="full" overflow="hidden">
+                                <Box flex="1" h="8px" colorPalette="gray" bg="colorPalette.subtle" borderRadius="full" overflow="hidden">
                                     <Box
                                         h="100%"
                                         w={`${percentage}%`}

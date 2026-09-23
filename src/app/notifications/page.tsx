@@ -26,10 +26,18 @@ import { useLanguage } from "@/lib/i18n/LanguageProvider";
 const MotionBox = motion.create(Box);
 
 const TYPE_ICONS: Record<string, typeof LuStore> = {
+    store_registration_requested: LuStore,
+    store_review_requested: LuStore,
+    store_registration_approved: LuStore,
     store_approved: LuStore,
+    store_revision_requested: LuStore,
     store_rejected: LuStore,
     product_approved: LuStore,
     product_rejected: LuStore,
+    course_registration_requested: LuBookOpen,
+    course_review_requested: LuBookOpen,
+    course_registration_approved: LuBookOpen,
+    course_revision_requested: LuBookOpen,
     course_approved: LuBookOpen,
     course_rejected: LuBookOpen,
     enrollment_created: LuBookOpen,
@@ -181,6 +189,9 @@ export default function NotificationsPage() {
                             color="whiteAlpha.800"
                             _hover={{ bg: "whiteAlpha.200" }}
                             p={2}
+                            minW="44px"
+                            minH="44px"
+                            aria-label="Voltar"
                         >
                             <Icon as={LuArrowLeft} boxSize="20px" />
                         </Button>

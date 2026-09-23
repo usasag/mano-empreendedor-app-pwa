@@ -2,7 +2,7 @@ import { LocaleNamespaceMessages } from "../types";
 
 export const ticketsMessages: LocaleNamespaceMessages = {
     "pt-BR": {
-        title: "Central de Tickets",
+        title: "Central de Suporte",
         subtitle: "Canal oficial de mediação entre vendedores/mentores e a administração da plataforma.",
         myTicketsBtn: "Meus tickets",
         adminPanelBtn: "Painel de administração",
@@ -55,7 +55,7 @@ export const ticketsMessages: LocaleNamespaceMessages = {
         stFechado: "Fechado",
     },
     "en-US": {
-        title: "Tickets Center",
+        title: "Support Center",
         subtitle: "Official mediation channel between sellers/mentors and platform administration.",
         myTicketsBtn: "My tickets",
         adminPanelBtn: "Admin Panel",

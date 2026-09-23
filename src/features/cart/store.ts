@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { Product, CartItem, CartByStore } from "@/types/store";
 import { Course } from "@/types/course";
+import { lineTotal } from "@/features/marketplace/price";
 
 export interface CartCourseItem {
     courseId: string;
@@ -116,7 +117,7 @@ export const useCartStore = create<CartState>()(
 
             getTotalPrice: () => {
                 const productsTotal = get().items.reduce(
-                    (total, item) => total + item.product.price * item.quantity,
+                    (total, item) => total + lineTotal(item.product, item.quantity),
                     0
                 );
                 const coursesTotal = get().courseItems.reduce((total, item) => total + item.price, 0);
@@ -146,7 +147,7 @@ export const useCartStore = create<CartState>()(
             getStoreTotal: (storeId: string) => {
                 return get()
                     .items.filter((item) => item.product.storeId === storeId)
-                    .reduce((total, item) => total + item.product.price * item.quantity, 0);
+                    .reduce((total, item) => total + lineTotal(item.product, item.quantity), 0);
             },
         }),
         {

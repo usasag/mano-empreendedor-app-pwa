@@ -278,7 +278,7 @@ export const BecomeMentorModal = ({
 
                 <DialogFooter px="6" pb="6" pt="2" gap="3">
                     <DialogActionTrigger asChild>
-                        <Button variant="ghost" borderRadius="xl" px="5">
+                        <Button variant="outline" borderRadius="xl" px="5">
                             Cancelar
                         </Button>
                     </DialogActionTrigger>

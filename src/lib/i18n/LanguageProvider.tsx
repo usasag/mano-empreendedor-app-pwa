@@ -1,9 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useAuthStore } from "@/features/auth/store";
+import { updateUserProfile } from "@/features/users/services";
 import { AppLocale, DEFAULT_LOCALE, getMessage, interpolateMessage, normalizeLocale } from "./messages";
 
 const STORAGE_KEY = "app.locale";
@@ -102,9 +101,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
                 if (!user) return;
 
                 try {
-                    await updateDoc(doc(db, "users", user.uid), {
+                    await updateUserProfile(user.uid, {
                         languagePreference: nextLocale,
-                        updatedAt: serverTimestamp(),
                     });
 
                     useAuthStore.setState((state) => ({

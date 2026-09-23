@@ -16,8 +16,10 @@ import type { MetricsFilters } from "@/features/metrics/types";
 import { FunnelView } from "@/features/metrics/components/FunnelView";
 import { MarketingSourcesList } from "@/features/metrics/components/MarketingSourcesList";
 import { useAuthStore } from "@/features/auth/store";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 export default function MyStoreMetricsPage() {
+    const { t } = useLanguage();
     const { user } = useAuthStore();
     const { loading, initialized } = useRequireRole(["vendedor", "administrador"]);
     const [filters, setFilters] = useState<MetricsFilters>({ periodDays: 30 });
@@ -32,7 +34,9 @@ export default function MyStoreMetricsPage() {
     }, [user, fetchUserStores]);
 
     // Find approved store
-    const approvedStore = userStores.find((s) => s.status === "approved");
+    const approvedStores = userStores.filter((s) => s.status === "approved");
+    const approvedStore = approvedStores[0];
+    const hasSeveralStores = approvedStores.length > 1;
 
     if (loading || !initialized) {
         return (
@@ -57,32 +61,32 @@ export default function MyStoreMetricsPage() {
                     <Container maxW="container.xl">
                         <Flex align="center" gap={3}>
                             <Link href="/my-store">
-                                <Button variant="ghost" size="sm" color="white" _hover={{ bg: "whiteAlpha.200" }}>
-                                    <Icon as={LuArrowLeft} mr={2} />
+                                <Button variant="ghost" size="sm" color="white" aria-label="Voltar" _hover={{ bg: "whiteAlpha.200" }}>
+                                    <Icon as={LuArrowLeft} />
                                 </Button>
                             </Link>
                             <Icon as={LuChartNoAxesCombined} boxSize="28px" />
                             <Box>
-                                <Text fontSize="2xl" fontWeight="800">Métricas</Text>
+                                <Text fontSize="2xl" fontWeight="800">{t("metrics.storeDashboard.headerTitle")}</Text>
                                 <Text fontSize="sm" opacity={0.9}>
-                                    Acompanhe desempenho de vendas e visualizações.
+                                    {t("metrics.storeDashboard.headerSubtitle")}
                                 </Text>
                             </Box>
                         </Flex>
                     </Container>
                 </Box>
-                <Container maxW="container.md" py={12}>
+                <Container px={4} maxW="container.md" py={12}>
                     <Box textAlign="center" bg="bg.surface" p={8} borderRadius="xl">
                         <Icon as={LuStore} boxSize="48px" color="fg.muted" mb={4} />
                         <Text fontSize="lg" fontWeight="600" mb={2}>
-                            Loja não encontrada
+                            {t("metrics.storeDashboard.storeNotFound")}
                         </Text>
                         <Text color="fg.muted" mb={6}>
-                            Você precisa ter uma loja aprovada para acessar as métricas.
+                            {t("metrics.storeDashboard.storeNotFoundDesc")}
                         </Text>
                         <Link href="/my-store">
                             <Button colorPalette="green" bg="brand.secondary">
-                                Voltar para Minha Loja
+                                {t("metrics.storeDashboard.backToStore")}
                             </Button>
                         </Link>
                     </Box>
@@ -106,28 +110,28 @@ export default function MyStoreMetricsPage() {
                     <Container maxW="container.xl">
                         <Flex align="center" gap={3}>
                             <Link href="/my-store">
-                                <Button variant="ghost" size="sm" color="white" _hover={{ bg: "whiteAlpha.200" }}>
-                                    <Icon as={LuArrowLeft} mr={2} />
+                                <Button variant="ghost" size="sm" color="white" aria-label="Voltar" _hover={{ bg: "whiteAlpha.200" }}>
+                                    <Icon as={LuArrowLeft} />
                                 </Button>
                             </Link>
                             <Icon as={LuChartNoAxesCombined} boxSize="28px" />
                             <Box>
-                                <Text fontSize="2xl" fontWeight="800">Métricas</Text>
+                                <Text fontSize="2xl" fontWeight="800">{t("metrics.storeDashboard.headerTitle")}</Text>
                             </Box>
                         </Flex>
                     </Container>
                 </Box>
-                <Container maxW="container.md" py={12}>
+                <Container px={4} maxW="container.md" py={12}>
                     <Box textAlign="center" bg="bg.surface" p={8} borderRadius="xl">
                         <Text fontSize="lg" fontWeight="600" mb={2}>
-                            Erro ao carregar métricas
+                            {t("metrics.storeDashboard.errorTitle")}
                         </Text>
                         <Text color="fg.muted" mb={6}>
-                            Tente novamente mais tarde.
+                            {t("metrics.storeDashboard.errorDesc")}
                         </Text>
                         <Link href="/my-store">
                             <Button variant="outline">
-                                Voltar para Minha Loja
+                                {t("metrics.storeDashboard.backToStore")}
                             </Button>
                         </Link>
                     </Box>
@@ -148,18 +152,31 @@ export default function MyStoreMetricsPage() {
             >
                 <Container maxW="container.xl">
                     <Flex align="center" gap={3}>
-                        <Icon as={LuStore} boxSize="28px" />
+                        <Icon as={LuStore} boxSize="28px" flexShrink={0} />
                         <Box>
-                            <Text fontSize="2xl" fontWeight="800">Métricas da Minha Loja</Text>
-                            <Text fontSize="sm" opacity={0.9}>
-                                Acompanhe desempenho de vendas, visualizações e relevância.
+                            <Text fontSize="2xl" fontWeight="800">
+                                {hasSeveralStores
+                                    ? t("metrics.storeDashboard.titleAllStores")
+                                    : t("metrics.storeDashboard.title")}
                             </Text>
+                            <Text fontSize="sm" opacity={0.9}>
+                                {t("metrics.storeDashboard.subtitle")}
+                            </Text>
+                            {/* These numbers add up every store the seller owns,
+                                so the screen has to say which ones. */}
+                            {hasSeveralStores && (
+                                <Text fontSize="xs" opacity={0.85} mt={1}>
+                                    {t("metrics.storeDashboard.coveringStores", {
+                                        stores: approvedStores.map((s) => s.name).join(", "),
+                                    })}
+                                </Text>
+                            )}
                         </Box>
                     </Flex>
                 </Container>
             </Box>
 
-            <Container maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
+            <Container px={4} maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
                 {isLoading || !data ? (
                     <Flex justify="center" py={20}>
                         <Spinner size="xl" color="brand.primary" />
@@ -173,28 +190,28 @@ export default function MyStoreMetricsPage() {
                             ))}
                         </SimpleGrid>
                         <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
-                            <TimelineBars title="Movimentação da loja (30 dias)" points={data.salesTimeline} />
-                            <SegmentBars title="Vendas por segmento da loja" items={data.salesBySegment} valueLabel="currency" />
+                            <TimelineBars title={t("metrics.storeDashboard.salesTimelineTitle")} points={data.salesTimeline} />
+                            <SegmentBars title={t("metrics.storeDashboard.salesBySegmentTitle")} items={data.salesBySegment} valueLabel="currency" />
                         </SimpleGrid>
                         <TopItemsList
-                            title="Itens com maior intenção de compra"
+                            title={t("metrics.storeDashboard.topPurchasedItemsTitle")}
                             items={data.topPurchasedItems}
                             mode="purchases"
                         />
                         <TopItemsList
-                            title="Itens mais visualizados"
+                            title={t("metrics.storeDashboard.trendingItemsTitle")}
                             items={data.trendingItems}
                             mode="views"
                         />
                         <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
-                            <FunnelView title="Funil da loja" steps={data.funnel} />
-                            <MarketingSourcesList title="Origem do tráfego" sources={data.acquisitionSources} />
+                            <FunnelView title={t("metrics.storeDashboard.funnelTitle")} steps={data.funnel} />
+                            <MarketingSourcesList title={t("metrics.storeDashboard.acquisitionSourcesTitle")} sources={data.acquisitionSources} />
                         </SimpleGrid>
                     </Flex>
                 )}
                 <Flex align="center" gap={2} mt={5} color="fg.muted">
                     <Icon as={LuChartNoAxesCombined} />
-                    <Text fontSize="xs">Dados filtrados para a sua loja principal e suas intenções de compra.</Text>
+                    <Text fontSize="xs">{t("metrics.storeDashboard.footnote")}</Text>
                 </Flex>
             </Container>
         </Box>

@@ -13,6 +13,7 @@ import { useCartStore, openWhatsApp } from "@/features/cart/store";
 import { toaster } from "@/components/ui/toaster";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { formatCurrencyBRL } from "@/lib/i18n/format";
+import { FitImage } from "@/components/ui/fit-image";
 
 export default function CourseDetailsPage() {
     const params = useParams();
@@ -39,6 +40,12 @@ export default function CourseDetailsPage() {
     const isOwnCourse = Boolean(user?.uid && activeCourse && (
         activeCourse.instructorId === user.uid || activeCourse.owner?.uid === user.uid
     ));
+    /**
+     * Seeing the content and acting as a student are different rights. The
+     * owner needs to open their own lessons to check how the course looks to
+     * students — they just must not mark progress or rate their own work.
+     */
+    const canViewContent = isEnrolled || isOwnCourse;
     const hasModules = (activeCourse?.modules?.length || 0) > 0;
 
     useEffect(() => {
@@ -161,7 +168,7 @@ export default function CourseDetailsPage() {
                             minH="44px"
                             aria-label="Voltar para cursos"
                         >
-                            <Icon as={MdArrowBack} mr={2} />
+                            <Icon as={MdArrowBack} />
                             Voltar para Cursos
                         </Button>
                     </Link>
@@ -194,7 +201,7 @@ export default function CourseDetailsPage() {
                             </Flex>
 
                             <Flex gap={3} wrap="wrap">
-                                {isEnrolled ? (
+                                {canViewContent ? (
                                     <Button
                                         size="lg"
                                         bg="brand.primary"
@@ -204,7 +211,7 @@ export default function CourseDetailsPage() {
                                         py={3}
                                         minH="44px"
                                     >
-                                        Continuar Curso
+                                        {isOwnCourse && !isEnrolled ? "Ver como aluno" : "Continuar Curso"}
                                     </Button>
                                 ) : activeCourse.isFree ? (
                                     <Button
@@ -237,7 +244,7 @@ export default function CourseDetailsPage() {
                                             minH="44px"
                                             disabled={isOwnCourse || !hasModules}
                                         >
-                                            <Icon as={LuShoppingCart} mr={2} /> Adicionar ao carrinho
+                                            <Icon as={LuShoppingCart} /> Adicionar ao carrinho
                                         </Button>
                                         <Button
                                             size="lg"
@@ -251,7 +258,7 @@ export default function CourseDetailsPage() {
                                             minH="44px"
                                             disabled={isOwnCourse || !hasModules}
                                         >
-                                            <Icon as={LuMessageCircle} mr={2} /> Contatar via WhatsApp
+                                            <Icon as={LuMessageCircle} /> Contatar via WhatsApp
                                         </Button>
                                     </>
                                 )}
@@ -259,7 +266,8 @@ export default function CourseDetailsPage() {
 
                             {isOwnCourse && (
                                 <Text fontSize="sm" color="yellow.200" mt={3}>
-                                    Você é o responsável por este curso.
+                                    Você é o responsável por este curso — está vendo a versão que os alunos veem.
+                                    Marcar aulas como concluídas e avaliar ficam disponíveis apenas para eles.
                                 </Text>
                             )}
                             {!hasModules && (
@@ -289,15 +297,12 @@ export default function CourseDetailsPage() {
                             border="4px solid rgba(255,255,255,0.1)"
                         >
                             {hasValidCoverImage ? (
-                                <Image
-                                    src={activeCourse.coverImage}
+                                <FitImage
+                                    src={activeCourse.coverImage!}
                                     alt={activeCourse.title}
+                                    kind="courseCover"
                                     w="100%"
-                                    h="auto"
-                                    onError={(e) => {
-                                        const target = e.currentTarget;
-                                        target.style.display = "none";
-                                    }}
+                                    loading="eager"
                                 />
                             ) : (
                                 <Flex
@@ -358,17 +363,17 @@ export default function CourseDetailsPage() {
                                                         borderColor="border.default"
                                                         align="center"
                                                         gap={3}
-                                                        cursor={isEnrolled ? "pointer" : "default"}
-                                                        _hover={isEnrolled ? { bg: "bg.panel" } : {}}
+                                                        cursor={canViewContent ? "pointer" : "default"}
+                                                        _hover={canViewContent ? { bg: "bg.panel" } : {}}
                                                         onClick={() => {
-                                                            if (isEnrolled) {
+                                                            if (canViewContent) {
                                                                 router.push(`/learn/${courseId}/lesson/${lesson.id}`);
                                                             }
                                                         }}
                                                     >
                                                         <Icon
                                                             as={isCompleted ? MdCheckCircle : MdPlayCircle}
-                                                            color={isCompleted ? "green.500" : isEnrolled ? "brand.primary" : "fg.muted"}
+                                                            color={isCompleted ? "green.500" : canViewContent ? "brand.primary" : "fg.muted"}
                                                         />
                                                         <Box flex="1">
                                                             <Text fontSize="md">{lesson.title}</Text>
@@ -384,7 +389,7 @@ export default function CourseDetailsPage() {
                                                             </Flex>
                                                         </Box>
                                                         <Text fontSize="sm" color="fg.muted">{lesson.duration} min</Text>
-                                                        {!isEnrolled && (
+                                                        {!canViewContent && (
                                                             <Icon as={MdLock} color="fg.muted" opacity={0.5} />
                                                         )}
                                                     </Flex>
@@ -396,8 +401,8 @@ export default function CourseDetailsPage() {
                                                                     const mat = typeof material === "string" ? { id: idx.toString(), title: material, type: "external_link" as const, url: material } : material;
                                                                     return mat.type === "external_link" ? (
                                                                         <Link key={mat.id} href={mat.url || "#"} target="_blank" rel="noopener noreferrer">
-                                                                            <Badge colorPalette="cyan" px={2} py={1} borderRadius="full">
-                                                                                <Icon as={LuExternalLink} mr={1} /> {mat.title}
+                                                                            <Badge colorPalette="cyan" px={2} py={1} borderRadius="full" gap="4px">
+                                                                                <Icon as={LuExternalLink} /> {mat.title}
                                                                             </Badge>
                                                                         </Link>
                                                                     ) : (
@@ -454,6 +459,7 @@ export default function CourseDetailsPage() {
                                     email: user.email || "",
                                     photoURL: user.photoURL || "",
                                 } : undefined}
+                                canReview={!isOwnCourse}
                             />
                         </Box>
                     </Box>

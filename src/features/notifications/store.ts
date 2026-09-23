@@ -10,8 +10,7 @@ import {
     markAllAsRead,
     requestNotificationPermission,
 } from "@/lib/notifications";
-import { doc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { updateNotificationPreferences } from "@/features/users/services";
 
 interface NotificationState {
     unreadCount: number;
@@ -84,9 +83,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     },
 
     updatePreferences: async (userId: string, preferences: NotificationPreferences) => {
-        const userRef = doc(db, "users", userId);
-        await updateDoc(userRef, {
-            notificationPreferences: preferences,
-        });
+        await updateNotificationPreferences(userId, preferences);
     },
 }));

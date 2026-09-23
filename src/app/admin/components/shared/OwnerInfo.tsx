@@ -2,6 +2,7 @@
 
 import { Box, Flex, Icon, Image, Text } from "@chakra-ui/react";
 import { LuMail, LuPhone, LuUser } from "react-icons/lu";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 interface OwnerInfoProps {
     owner?: {
@@ -13,6 +14,7 @@ interface OwnerInfoProps {
 }
 
 export function OwnerInfo({ owner }: OwnerInfoProps) {
+    const { t } = useLanguage();
     return (
         <Flex
             bg="bg.panel"
@@ -37,7 +39,7 @@ export function OwnerInfo({ owner }: OwnerInfoProps) {
                 </Flex>
             )}
             <Box flex="1">
-                <Text fontSize="sm" fontWeight="600">{owner?.displayName || "Sem nome"}</Text>
+                <Text fontSize="sm" fontWeight="600">{owner?.displayName || t("admin.owner.noName")}</Text>
                 <Flex gap={3} flexWrap="wrap">
                     {owner?.email && (
                         <Flex align="center" gap={1}>

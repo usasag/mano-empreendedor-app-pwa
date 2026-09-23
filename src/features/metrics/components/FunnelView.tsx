@@ -2,6 +2,7 @@
 
 import { Box, Flex, Text, Badge } from "@chakra-ui/react";
 import type { FunnelStepMetric } from "@/features/metrics/types";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 interface FunnelViewProps {
     title: string;
@@ -9,13 +10,14 @@ interface FunnelViewProps {
 }
 
 export function FunnelView({ title, steps }: FunnelViewProps) {
+    const { t } = useLanguage();
     const max = steps.reduce((acc, step) => Math.max(acc, step.count), 1);
 
     return (
         <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={4}>
             <Text fontWeight="700" mb={3}>{title}</Text>
             {steps.length === 0 ? (
-                <Text fontSize="sm" color="fg.muted">Sem dados para o período.</Text>
+                <Text fontSize="sm" color="fg.muted">{t("metrics.funnel.empty")}</Text>
             ) : (
                 <Flex direction="column" gap={2}>
                     {steps.map((step) => {

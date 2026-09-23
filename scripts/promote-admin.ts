@@ -22,10 +22,10 @@ loadEnv({ path: envPath });
 function initAdmin() {
     if (getApps().length > 0) return getApps()[0];
 
-    const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    const serviceAccount = process.env.SERVICE_ACCOUNT_KEY;
 
     if (!serviceAccount) {
-        console.error('❌ FIREBASE_SERVICE_ACCOUNT_KEY is not set in .env.local');
+        console.error('❌ SERVICE_ACCOUNT_KEY is not set in .env.local');
         process.exit(1);
     }
 
@@ -40,7 +40,7 @@ function initAdmin() {
             credential: cert(parsed),
         });
     } catch (err) {
-        console.error('❌ Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', err);
+        console.error('❌ Failed to parse SERVICE_ACCOUNT_KEY:', err);
         process.exit(1);
     }
 }

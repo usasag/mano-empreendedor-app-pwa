@@ -71,6 +71,7 @@ export default function TicketsPage() {
         selectedMessages,
         loadingTickets,
         loadingMessages,
+        error,
         fetchRequesterTickets,
         fetchAdminTickets,
         fetchTicketDetails,
@@ -551,6 +552,27 @@ export default function TicketsPage() {
                             <Flex justify="center" py="28px">
                                 <Spinner color="brand.primary" />
                             </Flex>
+                        ) : error ? (
+                            <Flex direction="column" align="center" py="24px" color="fg.muted">
+                                <Icon as={LuInbox} boxSize="36px" mb="8px" />
+                                <Text fontSize="sm" mb="12px">{t("common.loadError")}</Text>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    borderRadius="lg"
+                                    paddingX={3}
+                                    paddingY={1}
+                                    onClick={() => {
+                                        if (activeTab === "admin" && isAdmin) {
+                                            fetchAdminTickets({ status: adminStatusFilter, category: adminCategoryFilter });
+                                        } else {
+                                            fetchRequesterTickets(user.uid);
+                                        }
+                                    }}
+                                >
+                                    {t("common.retry")}
+                                </Button>
+                            </Flex>
                         ) : visibleTickets.length === 0 ? (
                             <Flex direction="column" align="center" py="24px" color="fg.muted">
                                 <Icon as={LuInbox} boxSize="36px" mb="8px" />
@@ -670,7 +692,7 @@ export default function TicketsPage() {
                                 </Button>
                             </Flex>
 
-                            <Button mt="8px" size="sm" variant="ghost" paddingX={3} borderRadius="lg" onClick={clearSelectedTicket}>
+                            <Button mt="8px" size="sm" variant="outline" paddingX={3} borderRadius="lg" onClick={clearSelectedTicket}>
                                 {t("tickets.closeViewBtn")}
                             </Button>
                         </>

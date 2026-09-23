@@ -2,9 +2,9 @@ import { LocaleNamespaceMessages } from "../types";
 
 export const productMessages: LocaleNamespaceMessages = {
     "pt-BR": {
-        seenInMarketplace: "Vi no Mercado Pró-Família.",
+        seenInMarketplace: "Vi na Rede Pró-Família.",
     },
     "en-US": {
-        seenInMarketplace: "I found it on Mercado Pro-Familia.",
+        seenInMarketplace: "I found it on Rede Pró-Família.",
     },
 };

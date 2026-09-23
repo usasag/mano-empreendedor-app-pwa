@@ -10,7 +10,8 @@ export interface DesapegaItem {
     id: string;
     title: string;
     description: string;
-    price: number;
+    price: number; // 0 quando priceNegotiable
+    priceNegotiable?: boolean; // "A negociar": valor combinado com o comprador
     originalPrice?: number; // Valor quando novo — preço sugerido = 50% deste valor
     condition: DesapegaItemCondition;
     images: string[];

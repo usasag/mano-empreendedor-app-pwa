@@ -3,6 +3,7 @@
 import { Box, Flex, Text, Icon, Badge } from "@chakra-ui/react";
 import { LuPlay } from "react-icons/lu";
 import { Tutorial } from "@/types/tutorial";
+import { FitImage } from "@/components/ui/fit-image";
 
 function extractYouTubeId(url: string): string | null {
     // Handle youtu.be/VIDEO_ID
@@ -40,16 +41,9 @@ export function TutorialCard({ tutorial, onClick }: TutorialCardProps) {
             _hover={{ transform: "translateY(-2px)", boxShadow: "lg" }}
         >
             {/* Thumbnail area - 16:9 aspect ratio */}
-            <Box position="relative" paddingTop="56.25%" bg="gray.200" overflow="hidden">
+            <Box position="relative" paddingTop="56.25%" bg="bg.muted" overflow="hidden">
                 {thumbnail && (
-                    <Box position="absolute" top="0" left="0" w="100%" h="100%">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={thumbnail}
-                            alt={tutorial.title}
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                    </Box>
+                    <FitImage src={thumbnail} alt={tutorial.title} position="absolute" inset="0" w="100%" h="100%" />
                 )}
                 {/* Play icon overlay */}
                 <Flex
@@ -110,7 +104,7 @@ export function TutorialCard({ tutorial, onClick }: TutorialCardProps) {
                 <Text fontWeight="700" fontSize="sm" lineClamp={1} mb="4px">
                     {tutorial.title}
                 </Text>
-                <Text fontSize="xs" color="fg.muted" lineClamp={1}>
+                <Text fontSize="xs" color="fg.muted" wordBreak="break-word">
                     {tutorial.description}
                 </Text>
             </Box>

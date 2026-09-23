@@ -20,8 +20,8 @@ export const faqContent: Record<AppLocale, FAQCategory[]> = {
             category: "Geral",
             questions: [
                 {
-                    q: "O que é o Mercado Pró-Família?",
-                    a: "O Mercado Pró-Família é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as Regiões da UDV.",
+                    q: "O que é a Rede Pró-Família?",
+                    a: "A Rede Pró-Família é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). Conectamos vendedores, compradores, instrutores e mentores de todas as Regiões da UDV.",
                 },
                 {
                     q: "Quem pode usar a plataforma?",
@@ -71,7 +71,7 @@ export const faqContent: Record<AppLocale, FAQCategory[]> = {
                 },
                 {
                     q: "Como funcionam as inscrições?",
-                    a: "Acesse a aba 'Aprender', escolha um curso e clique em 'Inscrever-se'. Após a inscrição, você terá acesso a todos os módulos e aulas do curso.",
+                    a: "Acesse a aba 'Cursos', escolha um curso e clique em 'Inscrever-se'. Após a inscrição, você terá acesso a todos os módulos e aulas do curso.",
                 },
             ],
         },
@@ -144,8 +144,8 @@ export const faqContent: Record<AppLocale, FAQCategory[]> = {
             category: "General",
             questions: [
                 {
-                    q: "What is Mercado Pro-Familia?",
-                    a: "Mercado Pro-Familia is an entrepreneurship and education platform built for the Uniao do Vegetal (UDV) community. We connect sellers, buyers, instructors, and mentors across UDV regions.",
+                    q: "What is Rede Pró-Família?",
+                    a: "Rede Pró-Família is an entrepreneurship and education platform built for the Uniao do Vegetal (UDV) community. We connect sellers, buyers, instructors, and mentors across UDV regions.",
                 },
                 {
                     q: "Who can use the platform?",

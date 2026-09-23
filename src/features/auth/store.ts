@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import {
-    onAuthStateChanged,
+    onIdTokenChanged,
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     signOut as firebaseSignOut,
@@ -12,14 +12,141 @@ import {
     updateProfile,
     type User,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, query, where, getCountFromServer } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
-import type { UserProfile, UserRole, UDVRegion, UserInterest } from "@/types";
+import { auth } from "@/lib/firebase";
+import type { UserProfile, UDVRegion, UserInterest } from "@/types";
 import { createLogger } from "@/lib/logger";
 import { analyticsTracker } from "@/lib/analytics/tracker";
-import { CDU_ADMIN_EMAIL, CDU_ADMIN_UID } from "@/lib/constants";
+import {
+    getUserProfile,
+    createUserProfile,
+    updateUserProfile,
+} from "@/features/users/services";
 
 const log = createLogger("auth");
+
+/**
+ * Exchange the current Firebase ID token for an HttpOnly session cookie so
+ * server actions / route handlers can verify identity + role server-side
+ * (see src/lib/auth/server.ts). Errors are swallowed so auth flow never breaks.
+ */
+/**
+ * When we last exchanged an ID token for a session cookie, per user.
+ *
+ * Minting is expensive — the Worker signs a service-account JWT, trades it for
+ * a Google OAuth token and calls the Identity Toolkit, with no cache in
+ * between; measured at 1s to 23s in production. The cookie it produces lasts 14
+ * days, so doing this on every page load was paying a large, highly variable
+ * cost for nothing. The cookie itself is HttpOnly and unreadable from here, so
+ * we remember the mint time instead.
+ */
+const MINT_KEY = "pf.session.mintedAt";
+const REMINT_AFTER_MS = 6 * 60 * 60 * 1000; // cookie lives 14 days; refresh well inside that
+
+function sessionMintedRecently(uid: string): boolean {
+    if (typeof window === "undefined") return false;
+    try {
+        const raw = window.localStorage.getItem(`${MINT_KEY}.${uid}`);
+        return Boolean(raw) && Date.now() - Number(raw) < REMINT_AFTER_MS;
+    } catch {
+        return false;
+    }
+}
+
+function rememberSessionMint(uid: string): void {
+    if (typeof window === "undefined") return;
+    try {
+        window.localStorage.setItem(`${MINT_KEY}.${uid}`, String(Date.now()));
+    } catch {
+        /* private mode — we simply mint again next time */
+    }
+}
+
+function forgetSessionMint(): void {
+    if (typeof window === "undefined") return;
+    try {
+        Object.keys(window.localStorage)
+            .filter((k) => k.startsWith(MINT_KEY))
+            .forEach((k) => window.localStorage.removeItem(k));
+    } catch {
+        /* nothing to clean */
+    }
+}
+
+async function establishSession(idToken: string): Promise<boolean> {
+    if (!idToken) return false;
+    try {
+        // Token via Authorization header (not a JSON body) so transport/proxy
+        // layers that may strip request bodies can't break session creation.
+        const res = await fetch("/api/auth/session", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (!res.ok) {
+            // Previously the response was ignored, so a failure here left the
+            // user signed in on the client with no server session — every
+            // authenticated server action then failed with an opaque error.
+            log.error(
+                `Session cookie was not created (HTTP ${res.status}). Server-side actions will be unauthenticated.`
+            );
+            return false;
+        }
+        return true;
+    } catch (err) {
+        log.error("Failed to establish session cookie:", err);
+        return false;
+    }
+}
+
+/**
+ * Mint the session cookie and fail loudly. Sign-up must call this before its
+ * first authenticated server action: those actions verify the caller against
+ * the cookie, and the auth listener that normally mints it races
+ * with the rest of the sign-up flow.
+ */
+async function establishSessionOrThrow(idToken: string): Promise<void> {
+    if (!(await establishSession(idToken))) {
+        throw new Error(
+            "Não foi possível iniciar sua sessão. Verifique sua conexão e tente novamente."
+        );
+    }
+}
+
+async function clearSession(): Promise<void> {
+    try {
+        await fetch("/api/auth/session", { method: "DELETE" });
+        forgetSessionMint();
+    } catch (err) {
+        log.error("Failed to clear session cookie:", err);
+    }
+}
+
+/**
+ * Guarantee a profile exists for a signed-in account.
+ *
+ * Creating the Firebase account and writing the MongoDB profile are two steps,
+ * and anything failing between them used to leave a person unable to register
+ * again (the e-mail is taken) and unable to use the app (no profile). Rather
+ * than patch each entry point, every path that lands on a signed-in user comes
+ * through here, so a half-finished sign-up repairs itself on the next load.
+ */
+async function ensureProfile(
+    user: User,
+    authProvider: "email" | "google"
+): Promise<UserProfile | null> {
+    const existing = await getUserProfile(user.uid);
+    if (existing) return existing;
+
+    log.warn("Signed-in account has no profile — creating it:", user.uid);
+    return createUserProfile(user.uid, {
+        email: user.email || "",
+        displayName: user.displayName || "",
+        photoURL: user.photoURL || "",
+        // Deliberately incomplete: the app then walks them through the missing
+        // fields instead of inventing a region and phone.
+        profileComplete: false,
+        authProvider,
+    });
+}
 
 interface AuthState {
     user: User | null;
@@ -72,78 +199,6 @@ export interface CompleteProfileData {
 
 const googleProvider = new GoogleAuthProvider();
 
-async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
-    const docRef = doc(db, "users", uid);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-        const profileData = docSnap.data();
-        
-        // Count user's stores
-        let storesCount = 0;
-        try {
-            const storesQuery = query(
-                collection(db, "stores"),
-                where("ownerId", "==", uid)
-            );
-            const countSnap = await getCountFromServer(storesQuery);
-            storesCount = countSnap.data().count;
-        } catch (error) {
-            console.warn("Failed to count stores:", error);
-        }
-
-        const normalizedEmail = ((profileData?.email as string | undefined) || "").toLowerCase();
-        const isCduAdmin = uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
-
-        return {
-            uid, 
-            ...profileData,
-            ...(isCduAdmin ? { role: "administrador" as UserRole } : {}),
-            storesCount,
-        } as UserProfile;
-    }
-    return null;
-}
-
-async function createUserProfile(
-    uid: string,
-    data: Partial<UserProfile>
-): Promise<UserProfile> {
-    log.info("Creating user profile for:", uid);
-    const normalizedEmail = (data.email || "").toLowerCase();
-    const isCduAdmin = uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
-    const profile: Omit<UserProfile, "uid"> = {
-        email: data.email || "",
-        displayName: data.displayName || "",
-        photoURL: data.photoURL || "",
-        phone: data.phone || "",
-        role: isCduAdmin ? ("administrador" as UserRole) : ("membro" as UserRole),
-        region: data.region || "1ª Região",
-        nucleo_local: data.nucleo_local || "",
-        state: data.state || "",
-        stateName: data.stateName || "",
-        city: data.city || "",
-        outsideBrazil: data.outsideBrazil || false,
-        outsideBrazilLocation: data.outsideBrazilLocation || "",
-        languagePreference: data.languagePreference || "pt-BR",
-        interests: data.interests || [],
-        badges: [],
-        profileComplete: data.profileComplete ?? false,
-        authProvider: data.authProvider || "email",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-    };
-
-    const docRef = doc(db, "users", uid);
-    await setDoc(docRef, {
-        ...profile,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-    });
-    log.info("User profile created successfully");
-
-    return { uid, ...profile };
-}
-
 export const useAuthStore = create<AuthState>((set, get) => ({
     user: null,
     profile: null,
@@ -153,32 +208,56 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     isLoggingOut: false,
 
     initialize: () => {
-        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        // onIdTokenChanged, not onAuthStateChanged: it fires on sign-in and
+        // sign-out like the latter, but ALSO every time Firebase silently
+        // refreshes the ID token (roughly hourly). The server session cookie
+        // lasts 14 days, so with the auth-state listener alone a PWA left
+        // installed and never reloaded would keep looking signed in on the
+        // client while every server action started failing. Re-minting on each
+        // token refresh keeps the cookie continuously fresh.
+        let lastUid: string | null = null;
+        const unsubscribe = onIdTokenChanged(auth, async (user) => {
             if (user) {
+                const isSameUser = lastUid === user.uid;
+                lastUid = user.uid;
                 try {
-                    const profile = await fetchUserProfile(user.uid);
-                    const normalizedEmail = (user.email || "").toLowerCase();
-                    const isCduAdmin = user.uid === CDU_ADMIN_UID || normalizedEmail === CDU_ADMIN_EMAIL;
-                    const effectiveProfile = isCduAdmin && profile
-                        ? { ...profile, role: "administrador" as UserRole }
-                        : profile;
-
-                    if (isCduAdmin && profile?.role !== "administrador") {
+                    const idToken = await user.getIdToken();
+                    if (isSameUser) {
+                        // Token refresh for a user we already have. The cookie
+                        // outlives many refreshes, so only renew it when ours
+                        // is getting old.
+                        if (!sessionMintedRecently(user.uid)) {
+                            if (await establishSession(idToken)) rememberSessionMint(user.uid);
+                        }
+                        set({ user });
+                        return;
+                    }
+                    // A returning visitor already holds a valid cookie, so the
+                    // profile can be fetched straight away and the slow mint
+                    // skipped entirely. Only when that fails — cookie missing,
+                    // expired or revoked — do we pay for a new one and retry.
+                    let profile = null;
+                    if (sessionMintedRecently(user.uid)) {
                         try {
-                            await updateDoc(doc(db, "users", user.uid), {
-                                role: "administrador",
-                                updatedAt: serverTimestamp(),
-                            });
-                        } catch (err) {
-                            log.warn("Could not persist CDU admin role in profile document:", err);
+                            profile = await getUserProfile(user.uid);
+                        } catch {
+                            profile = null;
                         }
                     }
-
-                    set({ user, profile: effectiveProfile, loading: false, initialized: true });
+                    if (!profile) {
+                        if (await establishSession(idToken)) rememberSessionMint(user.uid);
+                        profile = await ensureProfile(
+                            user,
+                            user.providerData?.[0]?.providerId === "google.com" ? "google" : "email"
+                        );
+                    }
+                    set({ user, profile, loading: false, initialized: true });
                 } catch {
                     set({ user, profile: null, loading: false, initialized: true });
                 }
             } else {
+                lastUid = null;
+                await clearSession();
                 set({ user: null, profile: null, loading: false, initialized: true });
             }
         });
@@ -190,7 +269,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         try {
             log.info("Signing in with email...");
             const cred = await signInWithEmailAndPassword(auth, email, password);
-            const profile = await fetchUserProfile(cred.user.uid);
+            // Mint the session cookie first — getUserProfile authorizes against
+            // it, and the auth listener races with this flow.
+            await establishSessionOrThrow(await cred.user.getIdToken(true));
+            rememberSessionMint(cred.user.uid);
+            const profile = await ensureProfile(cred.user, "email");
             set({ user: cred.user, profile, loading: false });
             void analyticsTracker.userLogin(
                 {
@@ -220,6 +303,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 data.password
             );
             await updateProfile(cred.user, { displayName: data.displayName });
+            // createUserProfile verifies the caller owns this uid, so the
+            // session cookie has to exist before we call it.
+            await establishSessionOrThrow(await cred.user.getIdToken());
+            rememberSessionMint(cred.user.uid);
             const profile = await createUserProfile(cred.user.uid, {
                 email: data.email,
                 displayName: data.displayName,
@@ -236,6 +323,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 profileComplete: true,
                 authProvider: "email",
             });
+            // Refresh so the role custom claim set during creation is in the
+            // token, then re-mint the cookie from that refreshed token.
+            await establishSession(await cred.user.getIdToken(true));
             set({ user: cred.user, profile, loading: false });
             void analyticsTracker.userSignup({
                 userId: cred.user.uid,
@@ -245,10 +335,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             });
         } catch (err: unknown) {
             log.error("Sign up failed:", err);
-            const message =
-                err instanceof Error ? err.message : "Erro ao criar conta";
+            // Two different situations, and each needs its own instruction.
+            // Signing in resolves both, because it now finishes any profile
+            // that was left half-written.
+            const code = (err as { code?: string })?.code;
+            let message: string;
+            if (code === "auth/email-already-in-use") {
+                message = "Este e-mail já tem uma conta. Vá para a tela de entrar e faça login — se o cadastro tiver ficado incompleto, terminamos ele para você.";
+            } else if (Boolean(auth.currentUser)) {
+                // The Firebase account exists but a later step failed, so the
+                // person can no longer register with this e-mail.
+                message = "Sua conta foi criada, mas não conseguimos finalizar o cadastro. Volte para a tela de entrar e faça login com este e-mail e senha — vamos concluir o resto automaticamente.";
+            } else {
+                message = err instanceof Error ? err.message : "Erro ao criar conta";
+            }
             set({ loading: false, error: message });
-            throw err;
+            throw new Error(message);
         }
     },
 
@@ -258,17 +360,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             log.info("Starting Google sign-in...");
             const cred = await signInWithPopup(auth, googleProvider);
             log.info("Google sign-in successful, fetching profile...");
-            let profile = await fetchUserProfile(cred.user.uid);
-            if (!profile) {
-                log.info("Creating new profile for Google user...");
-                profile = await createUserProfile(cred.user.uid, {
-                    email: cred.user.email || "",
-                    displayName: cred.user.displayName || "",
-                    photoURL: cred.user.photoURL || "",
-                    profileComplete: false,
-                    authProvider: "google",
-                });
-            }
+            // Same ordering requirement as sign-up: the profile services below
+            // authorize against the session cookie.
+            await establishSessionOrThrow(await cred.user.getIdToken());
+            rememberSessionMint(cred.user.uid);
+            const profile = await ensureProfile(cred.user, "google");
+            // Ensure the role custom claim is in the token, and in the cookie.
+            await establishSession(await cred.user.getIdToken(true));
             set({ user: cred.user, profile, loading: false });
             void analyticsTracker.userLogin(
                 {
@@ -279,7 +377,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 },
                 "google"
             );
-            return { needsProfileCompletion: !profile.profileComplete };
+            // No profile means the creation itself failed; sending them to
+            // complete it is the recoverable path.
+            return { needsProfileCompletion: !profile?.profileComplete };
         } catch (err: unknown) {
             log.error("Google sign-in failed:", err);
             const message =
@@ -297,8 +397,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         try {
             await updateProfile(user, { displayName: data.displayName });
 
-            const docRef = doc(db, "users", user.uid);
-            const updates = {
+            await updateUserProfile(user.uid, {
                 displayName: data.displayName,
                 phone: data.phone,
                 region: data.region,
@@ -310,12 +409,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 outsideBrazilLocation: data.outsideBrazilLocation,
                 interests: data.interests,
                 profileComplete: true,
-                updatedAt: serverTimestamp(),
                 ...(data.languagePreference ? { languagePreference: data.languagePreference } : {}),
-            };
-            await updateDoc(docRef, updates);
+            });
 
-            const profile = await fetchUserProfile(user.uid);
+            const profile = await getUserProfile(user.uid);
             set({ profile, loading: false });
             void analyticsTracker.profileCompleted({
                 userId: user.uid,

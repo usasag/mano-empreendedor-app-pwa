@@ -1,17 +1,8 @@
-import {
-    collection,
-    collectionGroup,
-    getCountFromServer,
-    getDocs,
-    query,
-    where,
-    orderBy,
-    limit,
-    Timestamp,
-    QueryConstraint,
-    startAfter,
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
+"use server";
+
+import { mongoDb } from "@/lib/mongodb";
+import { requireAdmin, requireUser } from "@/lib/auth/server";
+import { countUsers } from "@/features/users/services";
 import type { UserProfile } from "@/types";
 import type {
     AdminDashboardMetrics,
@@ -40,8 +31,9 @@ interface PurchaseItem {
     subtotal: number;
 }
 
+// Timestamps are ISO strings in MongoDB (they were Firestore Timestamps).
 interface PurchaseIntentLog {
-    timestamp?: { toDate?: () => Date };
+    timestamp?: string;
     entityId: string;
     entityName?: string;
     metadata?: {
@@ -56,11 +48,12 @@ interface PurchaseIntentLog {
 }
 
 interface AuditLogRaw {
+    _id?: string;
     action?: string;
     entityType?: string;
     entityId?: string;
     entityName?: string;
-    timestamp?: { toDate?: () => Date };
+    timestamp?: string;
     metadata?: Record<string, unknown>;
     context?: {
         userId?: string;
@@ -69,20 +62,12 @@ interface AuditLogRaw {
     };
 }
 
-function isFirebaseMissingIndexError(error: unknown): boolean {
-    const message = error instanceof Error ? error.message.toLowerCase() : "";
-    return message.includes("failed-precondition") || message.includes("requires an index") || message.includes("index");
-}
-
-function isFirebasePermissionError(error: unknown): boolean {
-    const message = error instanceof Error ? error.message.toLowerCase() : "";
-    return message.includes("permission") || message.includes("insufficient") || message.includes("permission-denied");
-}
-
-function shouldDegrade(error: unknown): boolean {
-    return isFirebaseMissingIndexError(error) || isFirebasePermissionError(error);
-}
-
+/**
+ * A failing section degrades to its fallback rather than taking the whole
+ * dashboard down. (Previously only Firestore index/permission errors degraded
+ * and everything else rethrew; with MongoDB there is no equivalent class of
+ * expected error, and a metrics panel should never 500 the page.)
+ */
 async function fallbackOnError<T>(
     loader: () => Promise<T>,
     fallback: T,
@@ -93,9 +78,6 @@ async function fallbackOnError<T>(
         return await loader();
     } catch (error) {
         console.warn(`[metrics] Degraded section '${label}'`, error);
-        if (!shouldDegrade(error)) {
-            throw error;
-        }
         degradedSections.push(label);
         return fallback;
     }
@@ -138,11 +120,39 @@ function getPreviousDateRange(days: number): DateRange {
     return { start, end };
 }
 
-function toTimestamp(date: Date) {
-    return Timestamp.fromDate(date);
+const AUDIT_COLLECTION = "audit_logs";
+
+/**
+ * These dashboards are reachable as server actions, so the caller's identity
+ * must be checked here — a user may only read their own seller/instructor
+ * metrics.
+ */
+async function requireSelfOrAdmin(uid: string): Promise<void> {
+    const caller = await requireUser();
+    if (caller.uid !== uid && caller.role !== "administrador") {
+        throw new Error("FORBIDDEN");
+    }
 }
 
-async function getActiveUsersNow(filter?: { userId?: string; role?: string }): Promise<number> {
+/** Mongo filter matching a timestamp (ISO string) inside a range. */
+function timestampRange(range: DateRange) {
+    return { $gte: range.start.toISOString(), $lte: range.end.toISOString() };
+}
+
+/** Audit logs for one action within a date range, newest first. */
+async function getAuditLogsByAction(
+    action: string,
+    range: DateRange,
+    extra?: Record<string, unknown>,
+    limitCount = 500
+): Promise<AuditLogRaw[]> {
+    return mongoDb.collection<AuditLogRaw>(AUDIT_COLLECTION).find(
+        { action, timestamp: timestampRange(range), ...(extra || {}) },
+        { sort: { timestamp: -1 }, limit: limitCount }
+    );
+}
+
+async function getActiveUsersNow(_filter?: { userId?: string; role?: string }): Promise<number> {
     // Presence tracking removed — active_sessions collection is no longer written to.
     // Return 0; the admin dashboard card will show "—" or be hidden.
     return 0;
@@ -248,9 +258,8 @@ function aggregateTimeline(logs: PurchaseIntentLog[]) {
     const byDate = new Map<string, number>();
 
     logs.forEach((log) => {
-        const date = log.timestamp?.toDate?.();
-        if (!date) return;
-        const key = date.toISOString().slice(0, 10);
+        if (!log.timestamp) return;
+        const key = log.timestamp.slice(0, 10);
         const total = Number(log.metadata?.totalValue || 0);
         byDate.set(key, (byDate.get(key) || 0) + total);
     });
@@ -308,25 +317,16 @@ function aggregateCategoryCount(values: string[] = []) {
         .sort((a, b) => b.count - a.count);
 }
 
-async function getPurchaseLogs(range: DateRange, filter?: { userId?: string; storeId?: string }) {
-    const logsRef = collection(db, "audit_logs");
-    const constraints: QueryConstraint[] = [
-        where("action", "==", "PURCHASE_INTENT"),
-        where("timestamp", ">=", toTimestamp(range.start)),
-        where("timestamp", "<=", toTimestamp(range.end)),
-        orderBy("timestamp", "desc"),
-        limit(500),
-    ];
+async function getPurchaseLogs(
+    range: DateRange,
+    filter?: { userId?: string; storeIds?: string[] }
+): Promise<PurchaseIntentLog[]> {
+    const extra: Record<string, unknown> = {};
+    if (filter?.userId) extra["context.userId"] = filter.userId;
+    if (filter?.storeIds?.length) extra.entityId = { $in: filter.storeIds };
 
-    if (filter?.userId) {
-        constraints.unshift(where("context.userId", "==", filter.userId));
-    }
-    if (filter?.storeId) {
-        constraints.unshift(where("entityId", "==", filter.storeId));
-    }
-
-    const snap = await getDocs(query(logsRef, ...constraints));
-    return snap.docs.map((docSnap) => docSnap.data() as PurchaseIntentLog);
+    const logs = await getAuditLogsByAction("PURCHASE_INTENT", range, extra);
+    return logs as unknown as PurchaseIntentLog[];
 }
 
 function filterPurchaseLogs(logs: PurchaseIntentLog[], filters?: MetricsFilters) {
@@ -348,64 +348,72 @@ function filterPurchaseLogs(logs: PurchaseIntentLog[], filters?: MetricsFilters)
     });
 }
 
-async function getTrendingProducts(limitSize = 10, storeId?: string): Promise<TopItemMetric[]> {
-    const productsRef = collectionGroup(db, "products");
-    const constraints: QueryConstraint[] = [
-        where("status", "==", "approved"),
-        orderBy("viewCount", "desc"),
-        limit(limitSize),
-    ];
+interface ProductDoc {
+    _id: string;
+    title?: string;
+    tags?: string[];
+    region?: string;
+    viewCount?: number;
+    price?: number;
+}
 
-    if (storeId) {
-        constraints.unshift(where("storeId", "==", storeId));
-    }
+async function getTrendingProducts(limitSize = 10, storeIds?: string[]): Promise<TopItemMetric[]> {
+    const docs = await mongoDb.collection<ProductDoc>("products").find(
+        { status: "approved", ...(storeIds?.length ? { storeId: { $in: storeIds } } : {}) },
+        { sort: { viewCount: -1 }, limit: limitSize }
+    );
 
-    const snap = await getDocs(query(productsRef, ...constraints));
-
-    return snap.docs.map((docSnap) => {
-        const data = docSnap.data();
-        const viewCount = Number(data.viewCount || 0);
-        return {
-            id: docSnap.id,
+    return docs
+        .map((data) => ({
+            id: data._id,
             name: data.title || "Produto",
             category: Array.isArray(data.tags) ? data.tags[0] : undefined,
             region: data.region,
             purchases: 0,
-            views: viewCount,
+            views: Number(data.viewCount || 0),
             value: Number(data.price || 0),
-        };
-    }).filter((item) => item.views > 0);
+        }))
+        .filter((item) => item.views > 0);
 }
 
 async function getCourseSegmentMetrics(instructorId?: string) {
-    const constraints: QueryConstraint[] = [where("status", "==", "approved")];
-    if (instructorId) {
-        constraints.push(where("instructorId", "==", instructorId));
-    }
-
-    const snap = await getDocs(query(collection(db, "courses"), ...constraints));
-    const categories = snap.docs.flatMap((docSnap) => {
-        const data = docSnap.data();
-        const values = (data.categories || []) as string[];
+    const docs = await mongoDb
+        .collection<{ categories?: string[] }>("courses")
+        .find(
+            { status: "approved", ...(instructorId ? { instructorId } : {}) },
+            { limit: 10000 }
+        );
+    const categories = docs.flatMap((data) => {
+        const values = data.categories || [];
         return values.length > 0 ? values : ["Sem categoria"];
     });
     return aggregateCategoryCount(categories);
 }
 
 async function getResourceSegmentMetrics() {
-    const snap = await getDocs(collection(db, "resources"));
-    const categories = snap.docs.map((docSnap) => {
-        const data = docSnap.data();
-        return (data.category as string) || "Sem categoria";
-    });
-    return aggregateCategoryCount(categories);
+    const docs = await mongoDb
+        .collection<{ category?: string }>("resources")
+        .find({}, { limit: 10000 });
+    return aggregateCategoryCount(docs.map((d) => d.category || "Sem categoria"));
 }
 
-async function getCountForCollection(name: string, field?: string, value?: string) {
-    if (field && value !== undefined) {
-        return getCountFromServer(query(collection(db, name), where(field, "==", value)));
-    }
-    return getCountFromServer(collection(db, name));
+// Kept in the `{ data: () => ({ count }) }` shape the dashboard aggregation
+// already consumes, so the call sites did not have to change.
+type CountResult = { data: () => { count: number } };
+
+async function getCountForCollection(
+    name: string,
+    field?: string,
+    value?: string
+): Promise<CountResult> {
+    const filter = field && value !== undefined ? { [field]: value } : {};
+    const count = await mongoDb.collection(name).count(filter);
+    return { data: () => ({ count }) };
+}
+
+async function getUserCount(): Promise<CountResult> {
+    const count = await countUsers();
+    return { data: () => ({ count }) };
 }
 
 function buildCards(input: {
@@ -465,6 +473,7 @@ function buildCards(input: {
 }
 
 export async function getAdminDashboardMetrics(filters?: MetricsFilters): Promise<AdminDashboardMetrics> {
+    await requireAdmin();
     const range = buildDateRangeFromFilters(filters);
     const previousRange = getPreviousDateRange(filters?.periodDays ?? 30);
 
@@ -486,76 +495,20 @@ export async function getAdminDashboardMetrics(filters?: MetricsFilters): Promis
         enrollmentLogs,
         attributionLogs,
     ] = await Promise.all([
-        fallbackOnError(() => getCountForCollection("stores", "status", "approved"), { data: () => ({ count: 0 }) } as Awaited<ReturnType<typeof getCountForCollection>>, "stores_count", degradedSections),
-        fallbackOnError(() => getCountForCollection("courses", "status", "approved"), { data: () => ({ count: 0 }) } as Awaited<ReturnType<typeof getCountForCollection>>, "courses_count", degradedSections),
-        fallbackOnError(() => getCountForCollection("users"), { data: () => ({ count: 0 }) } as Awaited<ReturnType<typeof getCountForCollection>>, "users_count", degradedSections),
-        fallbackOnError(() => getCountForCollection("resources"), { data: () => ({ count: 0 }) } as Awaited<ReturnType<typeof getCountForCollection>>, "resources_count", degradedSections),
+        fallbackOnError(() => getCountForCollection("stores", "status", "approved"), { data: () => ({ count: 0 }) } as CountResult, "stores_count", degradedSections),
+        fallbackOnError(() => getCountForCollection("courses", "status", "approved"), { data: () => ({ count: 0 }) } as CountResult, "courses_count", degradedSections),
+        fallbackOnError(() => getUserCount(), { data: () => ({ count: 0 }) } as CountResult, "users_count", degradedSections),
+        fallbackOnError(() => getCountForCollection("resources"), { data: () => ({ count: 0 }) } as CountResult, "resources_count", degradedSections),
         fallbackOnError(() => getActiveUsersNow(), 0, "active_users_now", degradedSections),
         fallbackOnError(() => getPurchaseLogs(range), [], "purchase_logs_current", degradedSections),
         fallbackOnError(() => getPurchaseLogs(previousRange), [], "purchase_logs_previous", degradedSections),
         fallbackOnError(() => getTrendingProducts(10), [], "trending_products", degradedSections),
         fallbackOnError(() => getCourseSegmentMetrics(), [], "courses_by_segment", degradedSections),
         fallbackOnError(() => getResourceSegmentMetrics(), [], "resources_by_segment", degradedSections),
-        fallbackOnError(
-            () => getDocs(
-                query(
-                    collection(db, "audit_logs"),
-                    where("action", "==", "PRODUCT_VIEWED"),
-                    where("timestamp", ">=", toTimestamp(range.start)),
-                    where("timestamp", "<=", toTimestamp(range.end)),
-                    orderBy("timestamp", "desc"),
-                    limit(500)
-                )
-            ),
-            { size: 0, docs: [] } as unknown as Awaited<ReturnType<typeof getDocs>>,
-            "product_views",
-            degradedSections
-        ),
-        fallbackOnError(
-            () => getDocs(
-                query(
-                    collection(db, "audit_logs"),
-                    where("action", "==", "PURCHASE_INTENT"),
-                    where("timestamp", ">=", toTimestamp(range.start)),
-                    where("timestamp", "<=", toTimestamp(range.end)),
-                    orderBy("timestamp", "desc"),
-                    limit(500)
-                )
-            ),
-            { size: 0, docs: [] } as unknown as Awaited<ReturnType<typeof getDocs>>,
-            "purchase_intents",
-            degradedSections
-        ),
-        fallbackOnError(
-            () => getDocs(
-                query(
-                    collection(db, "audit_logs"),
-                    where("action", "==", "COURSE_ENROLLED"),
-                    where("timestamp", ">=", toTimestamp(range.start)),
-                    where("timestamp", "<=", toTimestamp(range.end)),
-                    orderBy("timestamp", "desc"),
-                    limit(500)
-                )
-            ),
-            { size: 0, docs: [] } as unknown as Awaited<ReturnType<typeof getDocs>>,
-            "course_enrollments",
-            degradedSections
-        ),
-        fallbackOnError(
-            () => getDocs(
-                query(
-                    collection(db, "audit_logs"),
-                    where("action", "==", "MARKETING_ATTRIBUTION_CAPTURED"),
-                    where("timestamp", ">=", toTimestamp(range.start)),
-                    where("timestamp", "<=", toTimestamp(range.end)),
-                    orderBy("timestamp", "desc"),
-                    limit(500)
-                )
-            ),
-            { size: 0, docs: [] } as unknown as Awaited<ReturnType<typeof getDocs>>,
-            "marketing_attribution",
-            degradedSections
-        ),
+        fallbackOnError(() => getAuditLogsByAction("PRODUCT_VIEWED", range), [] as AuditLogRaw[], "product_views", degradedSections),
+        fallbackOnError(() => getAuditLogsByAction("PURCHASE_INTENT", range), [] as AuditLogRaw[], "purchase_intents", degradedSections),
+        fallbackOnError(() => getAuditLogsByAction("COURSE_ENROLLED", range), [] as AuditLogRaw[], "course_enrollments", degradedSections),
+        fallbackOnError(() => getAuditLogsByAction("MARKETING_ATTRIBUTION_CAPTURED", range), [] as AuditLogRaw[], "marketing_attribution", degradedSections),
     ]);
 
     const filteredPurchaseLogs = filterPurchaseLogs(purchaseLogs, filters);
@@ -586,25 +539,35 @@ export async function getAdminDashboardMetrics(filters?: MetricsFilters): Promis
         trendingItems,
         activeUsersNow,
         funnel: buildFunnel({
-            landingViews: pageViewLogs.size,
-            productViews: pageViewLogs.size,
+            landingViews: pageViewLogs.length,
+            productViews: pageViewLogs.length,
             courseViews: coursesBySegment.reduce((acc, item) => acc + item.count, 0),
-            purchaseIntents: purchaseIntentLogs.size,
-            enrollments: enrollmentLogs.size,
+            purchaseIntents: purchaseIntentLogs.length,
+            enrollments: enrollmentLogs.length,
         }),
-        acquisitionSources: aggregateAcquisitionSources(
-            attributionLogs.docs.map((docSnap) => docSnap.data() as AuditLogRaw)
-        ),
+        acquisitionSources: aggregateAcquisitionSources(attributionLogs),
         degradedSections,
     };
 }
 
 export async function getSellerDashboardMetrics(seller: UserProfile, filters?: MetricsFilters): Promise<AdminDashboardMetrics> {
+    await requireSelfOrAdmin(seller.uid);
     const range = buildDateRangeFromFilters(filters);
     const previousRange = getPreviousDateRange(filters?.periodDays ?? 30);
 
-    const storeSnap = await getDocs(query(collection(db, "stores"), where("ownerId", "==", seller.uid), limit(1)));
-    const storeId = storeSnap.docs[0]?.id;
+    // A seller may own several stores, so their panel covers all of them. The
+    // earlier `findOne` silently reported on whichever store Mongo returned
+    // first and hid the rest.
+    const ownedStores = await mongoDb
+        .collection<{ _id: string; status?: string }>("stores")
+        .find({ ownerId: seller.uid }, { limit: 100 });
+    const storeIds = ownedStores.map((s) => String(s._id));
+    const hasStores = storeIds.length > 0;
+    // The card says "Lojas aprovadas", so it counts approved ones — a shop
+    // still waiting on the admin is not open for business. Sales and views
+    // below still span every store, since a store can be approved and later
+    // sent back for revision without its past sales disappearing.
+    const approvedStoreCount = ownedStores.filter((s) => s.status === "approved").length;
 
     const [
         coursesCount,
@@ -619,24 +582,15 @@ export async function getSellerDashboardMetrics(seller: UserProfile, filters?: M
         attributionLogs,
     ] = await Promise.all([
         getCountForCollection("courses", "status", "approved"),
-        getCountForCollection("users"),
+        getUserCount(),
         getCountForCollection("resources"),
         getActiveUsersNow({ userId: seller.uid }),
-        storeId ? getPurchaseLogs(range, { storeId }) : Promise.resolve([]),
-        storeId ? getPurchaseLogs(previousRange, { storeId }) : Promise.resolve([]),
-        getTrendingProducts(10, storeId),
+        hasStores ? getPurchaseLogs(range, { storeIds }) : Promise.resolve([]),
+        hasStores ? getPurchaseLogs(previousRange, { storeIds }) : Promise.resolve([]),
+        hasStores ? getTrendingProducts(10, storeIds) : Promise.resolve([]),
         getCourseSegmentMetrics(),
         getResourceSegmentMetrics(),
-        getDocs(
-            query(
-                collection(db, "audit_logs"),
-                where("action", "==", "MARKETING_ATTRIBUTION_CAPTURED"),
-                where("timestamp", ">=", toTimestamp(range.start)),
-                where("timestamp", "<=", toTimestamp(range.end)),
-                orderBy("timestamp", "desc"),
-                limit(500)
-            )
-        ),
+        getAuditLogsByAction("MARKETING_ATTRIBUTION_CAPTURED", range),
     ]);
 
     const filteredPurchaseLogs = filterPurchaseLogs(purchaseLogs, filters);
@@ -649,7 +603,7 @@ export async function getSellerDashboardMetrics(seller: UserProfile, filters?: M
 
     return {
         cards: buildCards({
-            storesOpen: storeId ? 1 : 0,
+            storesOpen: approvedStoreCount,
             coursesCreated: coursesCount.data().count,
             usersTotal: usersCount.data().count,
             resourcesTotal: resourcesCount.data().count,
@@ -673,13 +627,12 @@ export async function getSellerDashboardMetrics(seller: UserProfile, filters?: M
             purchaseIntents: purchaseLogs.length,
             enrollments: 0,
         }),
-        acquisitionSources: aggregateAcquisitionSources(
-            attributionLogs.docs.map((docSnap) => docSnap.data() as AuditLogRaw)
-        ),
+        acquisitionSources: aggregateAcquisitionSources(attributionLogs),
     };
 }
 
 export async function getInstructorDashboardMetrics(instructor: UserProfile, filters?: MetricsFilters): Promise<AdminDashboardMetrics> {
+    await requireSelfOrAdmin(instructor.uid);
     const range = buildDateRangeFromFilters(filters);
     const previousRange = getPreviousDateRange(filters?.periodDays ?? 30);
 
@@ -697,8 +650,8 @@ export async function getInstructorDashboardMetrics(instructor: UserProfile, fil
         attributionLogs,
     ] = await Promise.all([
         getCountForCollection("stores", "status", "approved"),
-        getCountFromServer(query(collection(db, "courses"), where("instructorId", "==", instructor.uid))),
-        getCountForCollection("users"),
+        getCountForCollection("courses", "instructorId", instructor.uid),
+        getUserCount(),
         getCountForCollection("resources"),
         getActiveUsersNow({ userId: instructor.uid }),
         getPurchaseLogs(range, { userId: instructor.uid }),
@@ -706,16 +659,7 @@ export async function getInstructorDashboardMetrics(instructor: UserProfile, fil
         getTrendingProducts(10),
         getCourseSegmentMetrics(instructor.uid),
         getResourceSegmentMetrics(),
-        getDocs(
-            query(
-                collection(db, "audit_logs"),
-                where("action", "==", "MARKETING_ATTRIBUTION_CAPTURED"),
-                where("timestamp", ">=", toTimestamp(range.start)),
-                where("timestamp", "<=", toTimestamp(range.end)),
-                orderBy("timestamp", "desc"),
-                limit(500)
-            )
-        ),
+        getAuditLogsByAction("MARKETING_ATTRIBUTION_CAPTURED", range),
     ]);
 
     const filteredPurchaseLogs = filterPurchaseLogs(purchaseLogs, filters);
@@ -752,45 +696,37 @@ export async function getInstructorDashboardMetrics(instructor: UserProfile, fil
             purchaseIntents: purchaseLogs.length,
             enrollments: coursesBySegment.reduce((acc, item) => acc + item.count, 0),
         }),
-        acquisitionSources: aggregateAcquisitionSources(
-            attributionLogs.docs.map((docSnap) => docSnap.data() as AuditLogRaw)
-        ),
+        acquisitionSources: aggregateAcquisitionSources(attributionLogs),
     };
 }
 
 export async function getAuditLogs(filters?: AuditLogFilters, cursor?: AuditLogsCursor): Promise<AuditLogsResult> {
+    await requireAdmin();
     const range = buildDateRangeFromFilters(filters);
     const pageSize = 60;
 
-    const constraints: QueryConstraint[] = [
-        where("timestamp", ">=", toTimestamp(range.start)),
-        where("timestamp", "<=", toTimestamp(range.end)),
-        orderBy("timestamp", "desc"),
-        limit(pageSize),
-    ];
+    // Sorted newest-first, so paginating means "older than the cursor".
+    const timestampFilter: Record<string, string> = {
+        $gte: range.start.toISOString(),
+        $lte: cursor
+            ? new Date(cursor.timestampMs).toISOString()
+            : range.end.toISOString(),
+    };
 
-    if (filters?.action) {
-        constraints.unshift(where("action", "==", filters.action));
-    }
-    if (filters?.entityType) {
-        constraints.unshift(where("entityType", "==", filters.entityType));
-    }
-    if (filters?.region) {
-        constraints.unshift(where("context.region", "==", filters.region));
-    }
+    const mongoFilter: Record<string, unknown> = { timestamp: timestampFilter };
+    if (filters?.action) mongoFilter.action = filters.action;
+    if (filters?.entityType) mongoFilter.entityType = filters.entityType;
+    if (filters?.region) mongoFilter["context.region"] = filters.region;
 
-    if (cursor) {
-        constraints.push(startAfter(Timestamp.fromMillis(cursor.timestampMs)));
-    }
+    const docs = await mongoDb
+        .collection<AuditLogRaw>(AUDIT_COLLECTION)
+        .find(mongoFilter, { sort: { timestamp: -1 }, limit: pageSize });
 
-    const snap = await getDocs(query(collection(db, "audit_logs"), ...constraints));
-
-    const rows: AuditLogRow[] = snap.docs
-        .map((docSnap) => {
-            const data = docSnap.data() as AuditLogRaw;
-            const timestamp = data.timestamp?.toDate?.() ?? null;
+    const rows: AuditLogRow[] = docs
+        .map((data) => {
+            const timestamp = data.timestamp ? new Date(data.timestamp) : null;
             return {
-                id: docSnap.id,
+                id: data._id || "",
                 timestamp,
                 action: data.action || "UNKNOWN",
                 entityType: data.entityType || "unknown",
@@ -814,12 +750,11 @@ export async function getAuditLogs(filters?: AuditLogFilters, cursor?: AuditLogs
             );
         });
 
-    const lastDoc = snap.docs[snap.docs.length - 1];
     const last = rows[rows.length - 1];
-    const lastTs = lastDoc?.data()?.timestamp?.toDate?.();
     const nextCursor = last
         ? {
-              timestampMs: lastTs?.getTime() || last.timestamp?.getTime() || 0,
+              // Step 1ms past the last row so it is not returned again.
+              timestampMs: (last.timestamp?.getTime() || 0) - 1,
               id: last.id,
           }
         : undefined;

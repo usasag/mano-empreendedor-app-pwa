@@ -9,7 +9,7 @@ export const vendorTourSteps: TourStep[] = [
         target: '[data-tour="sidebar-my-store"]',
         mobileTarget: '[data-tour="mobile-profile"]',
         title: "Sua loja começa aqui!",
-        body: "Clique em \"Minhas Lojas\" para começar a montar sua loja no Mercado Pró-Familia. É aqui que você vai gerenciar tudo.",
+        body: "Clique em \"Minhas Lojas\" para começar a montar sua loja na Rede Pró-Família. É aqui que você vai gerenciar tudo.",
         position: "right",
         route: "/my-store",
     },
@@ -71,7 +71,7 @@ export const buyerTourSteps: TourStep[] = [
         target: '[data-tour="sidebar-learn"]',
         mobileTarget: '[data-tour="marketplace-search"]',
         title: "Aprenda e cresça",
-        body: "Também temos cursos gratuitos e pagos sobre empreendedorismo, gestão e muito mais. Acesse pelo menu \"Aprender\"!",
+        body: "Também temos cursos gratuitos e pagos sobre empreendedorismo, gestão e muito mais. Acesse pelo menu \"Cursos\"!",
         position: "right",
     },
 ];

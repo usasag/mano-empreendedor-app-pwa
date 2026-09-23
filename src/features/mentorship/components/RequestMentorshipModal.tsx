@@ -174,16 +174,16 @@ export const RequestMentorshipModal = ({
 
                 <DialogBody px="6" py="5">
                     <Box
-                        bg="blue.50"
+                        colorPalette="blue" bg="colorPalette.subtle"
                         borderRadius="xl"
                         p="4"
                         mb="5"
                         border="1px solid"
-                        borderColor="blue.100"
+                        borderColor="colorPalette.muted"
                     >
                         <Flex align="center" gap="2" mb="1">
                             <Icon as={LuMessageCircle} boxSize="14px" color="blue.500" />
-                            <Text fontSize="sm" fontWeight="600" color="blue.700">
+                            <Text fontSize="sm" fontWeight="600" color="fg.default">
                                 Dica
                             </Text>
                         </Flex>
@@ -248,7 +248,7 @@ export const RequestMentorshipModal = ({
 
                 <DialogFooter px="6" pb="6" pt="2" gap="3">
                     <DialogActionTrigger asChild>
-                        <Button variant="ghost" borderRadius="xl" px="5" onClick={onClose}>
+                        <Button variant="outline" borderRadius="xl" px="5" onClick={onClose}>
                             Cancelar
                         </Button>
                     </DialogActionTrigger>

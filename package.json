@@ -6,18 +6,32 @@
     "node": "20"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "test": "vitest",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed-data.ts",
     "create:cdu-admin": "tsx scripts/create-cdu-global-admin.ts",
     "backfill:mentorship-timestamps": "tsx scripts/backfill-mentorship-timestamps.ts",
+    "backfill:role-claims": "tsx scripts/backfill-role-claims.ts",
     "test-firebase": "tsx scripts/test-firebase.ts",
     "test:mail": "tsx scripts/test-email.ts",
-    "seed:content": "tsx scripts/seed-tutorials-platforms.ts"
+    "seed:content": "tsx scripts/seed-tutorials-platforms.ts",
+    "migrate:platforms": "tsx scripts/migrate-platforms-to-mongo.ts",
+    "migrate:tutorials": "tsx scripts/migrate-tutorials-to-mongo.ts",
+    "migrate:resources": "tsx scripts/migrate-resources-to-mongo.ts",
+    "migrate:collection": "tsx scripts/migrate-collection.ts",
+    "migrate:products": "tsx scripts/migrate-products.ts",
+    "migrate:event-registrations": "tsx scripts/migrate-event-registrations.ts",
+    "migrate:enrollments": "tsx scripts/migrate-enrollments.ts",
+    "ensure:indexes": "tsx scripts/ensure-indexes.ts",
+    "backfill:store-locations": "tsx scripts/backfill-store-locations.ts"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.33.0",
@@ -39,8 +53,10 @@
     "@tiptap/starter-kit": "^3.19.0",
     "browser-image-compression": "^2.0.2",
     "firebase": "^12.9.0",
+    "firebase-auth-cloudflare-workers": "^2.0.6",
     "framer-motion": "^12.34.0",
-    "next": "16.1.6",
+    "mongodb": "^7.2.0",
+    "next": "^16.2.12",
     "next-themes": "^0.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -53,6 +69,7 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",
+    "@opennextjs/cloudflare": "^1.20.2",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
     "@types/node": "^20",
@@ -63,13 +80,14 @@
     "babel-plugin-react-compiler": "1.0.0",
     "dotenv": "^17.3.1",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "^16.2.12",
     "firebase-admin": "^13.6.1",
     "firebase-functions": "^7.2.2",
     "firebase-tools": "^15.7.0",
     "jsdom": "^28.0.0",
     "tsx": "^4.21.0",
     "typescript": "^5",
-    "vitest": "^4.0.18"
+    "vitest": "^4.0.18",
+    "wrangler": "^4.115.0"
   }
 }

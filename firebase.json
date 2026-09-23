@@ -93,7 +93,7 @@
       "anonymous": false,
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "Mercado Pró-Familia",
+        "oAuthBrandDisplayName": "Rede Pró-Família",
         "supportEmail": "[EMAIL_ADDRESS]"
       }
     }

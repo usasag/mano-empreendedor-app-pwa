@@ -33,7 +33,7 @@ import {
 const mainNavItems = [
     { label: "Início", href: "/", icon: LuHouse },
     { label: "Mercado", href: "/marketplace", icon: LuStore },
-    { label: "Aprender", href: "/learn", icon: LuBookOpen },
+    { label: "Cursos", href: "/learn", icon: LuBookOpen },
     { label: "Eventos", href: "/events", icon: LuCalendar },
     { label: "Recursos e Tutoriais", href: "/resources", icon: LuFileText },
     { label: "Mentorias", href: "/mentorship", icon: LuUsers },
@@ -94,28 +94,25 @@ export function MobileMenu() {
                     <Flex direction="column" h="100%">
                         <Flex direction="column" align="center" px="16px" py="24px" borderBottom="1px solid" borderColor="border.default">
                             <Image
-                                src="/pro-familia-logo-light.png"
-                                alt="Mercado Pró-Familia"
-                                w="80px"
+                                src="/pro-familia-wordmark-light.png"
+                                alt="Rede Pró-Família"
+                                w="168px"
                                 h="auto"
                                 objectFit="contain"
-                                mb="8px"
+                                mb="10px"
                                 _dark={{ display: "none" }}
                             />
                             <Image
-                                src="/pro-familia-logo-dark.png"
-                                alt="Mercado Pró-Familia"
-                                w="80px"
+                                src="/pro-familia-wordmark-dark.png"
+                                alt="Rede Pró-Família"
+                                w="168px"
                                 h="auto"
                                 objectFit="contain"
-                                mb="8px"
+                                mb="10px"
                                 display="none"
                                 _dark={{ display: "block" }}
                             />
-                            <Text fontSize="md" fontWeight="800" color="brand.primary">
-                                Mercado Pró-Familia
-                            </Text>
-                            <Text fontSize="xs" color="fg.muted" mt="2px">
+                            <Text fontSize="xs" color="fg.muted" textAlign="center">
                                 Impulsionando o Empreendedorismo
                             </Text>
                         </Flex>

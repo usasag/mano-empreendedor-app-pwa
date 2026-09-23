@@ -4,6 +4,7 @@ import { Badge, Box, Button, Flex, Icon, Separator, Text } from "@chakra-ui/reac
 import { LuBookOpen, LuCheck, LuClock, LuStore, LuX } from "react-icons/lu";
 import type { Course, CourseStatus } from "@/types/course";
 import type { Store, StoreStatus } from "@/types/store";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { OwnerInfo } from "./shared/OwnerInfo";
 
 type RegistrationItem = (Store & { _type: "store" }) | (Course & { _type: "course" });
@@ -16,20 +17,22 @@ interface AdminRegistrationsTabProps {
 }
 
 export function AdminRegistrationsTab({ registrations, onStoreAction, onCourseAction, onRequestRejection }: AdminRegistrationsTabProps) {
+    const { t } = useLanguage();
+
     return (
         <Box>
-            <Box px={5} py={4} bg="blue.50" borderBottom="1px solid" borderColor="blue.100">
+            <Box px={5} py={4} colorPalette="blue" bg="colorPalette.subtle" borderBottom="1px solid" borderColor="colorPalette.muted">
                 <Flex align="center" gap={2}>
                     <Icon as={LuClock} color="blue.600" />
-                    <Text fontWeight="700" color="blue.800">Solicitações de registro ({registrations.length})</Text>
+                    <Text fontWeight="700" color="colorPalette.fg">{t("admin.registrations.heading", { count: registrations.length })}</Text>
                 </Flex>
                 <Text fontSize="xs" color="blue.600" mt={1}>
-                    Novas solicitações de lojas e cursos aguardando aprovação inicial.
+                    {t("admin.registrations.subtitle")}
                 </Text>
             </Box>
 
             {registrations.length === 0 ? (
-                <Text p={8} textAlign="center" color="fg.muted">Nenhuma solicitação pendente.</Text>
+                <Text p={8} textAlign="center" color="fg.muted">{t("admin.registrations.empty")}</Text>
             ) : (
                 registrations.map((item, idx) => {
                     const isStore = item._type === "store";
@@ -46,16 +49,16 @@ export function AdminRegistrationsTab({ registrations, onStoreAction, onCourseAc
                                     <Icon as={isStore ? LuStore : LuBookOpen} boxSize="18px" color={isStore ? "brand.primary" : "purple.500"} />
                                     <Text fontWeight="700" fontSize="sm">{name}</Text>
                                     <Badge p={1} borderRadius="xl" colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
-                                        {isStore ? "Loja" : "Curso"}
+                                        {isStore ? t("admin.registrations.typeStore") : t("admin.registrations.typeCourse")}
                                     </Badge>
                                 </Flex>
 
                                 <OwnerInfo owner={owner} />
 
                                 <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
-                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Objetivo:</Text>
-                                    <Text fontSize="sm" mb={2}>{goal || "Não informado"}</Text>
-                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Categorias:</Text>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>{t("admin.registrations.goalLabel")}</Text>
+                                    <Text fontSize="sm" mb={2}>{goal || t("admin.registrations.goalEmpty")}</Text>
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>{t("admin.registrations.categoriesLabel")}</Text>
                                     <Flex gap={1} flexWrap="wrap">
                                         {categories?.map((cat) => (
                                             <Badge key={cat} fontSize="xs" p={1} borderRadius="xl" colorPalette="gray">{cat}</Badge>
@@ -73,7 +76,7 @@ export function AdminRegistrationsTab({ registrations, onStoreAction, onCourseAc
                                         _hover={{ bg: "green.600" }}
                                         onClick={() => (isStore ? onStoreAction(id, "draft") : onCourseAction(id, "draft"))}
                                     >
-                                        <Icon as={LuCheck} mr={2} /> Aprovar para rascunho
+                                        <Icon as={LuCheck} /> {t("admin.registrations.approveDraft")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -84,7 +87,7 @@ export function AdminRegistrationsTab({ registrations, onStoreAction, onCourseAc
                                         _hover={{ bg: "red.600" }}
                                         onClick={() => onRequestRejection(id, isStore ? "store" : "course", name)}
                                     >
-                                        <Icon as={LuX} mr={2} /> Rejeitar
+                                        <Icon as={LuX} /> {t("admin.registrations.reject")}
                                     </Button>
                                 </Flex>
                             </Box>

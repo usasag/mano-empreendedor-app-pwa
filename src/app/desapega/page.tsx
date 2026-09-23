@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Box, Flex, Text, Icon, Button, Image } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, Button, SimpleGrid } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import { LuPlus, LuMapPin, LuTag, LuFilter, LuX } from "react-icons/lu";
 import Link from "next/link";
@@ -15,7 +15,8 @@ import { useRouter } from "next/navigation";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
-import { formatCurrencyBRL } from "@/lib/i18n/format";
+import { FitImage } from "@/components/ui/fit-image";
+import { formatDesapegaPrice } from "@/features/desapega/price";
 
 const MotionBox = motion.create(Box);
 
@@ -158,6 +159,7 @@ export default function DesapegaPage() {
                         variant="ghost"
                         flex="1"
                         py="14px"
+                        minH="44px"
                         borderRadius="0"
                         borderBottom={activeTab === "items" ? "3px solid" : "none"}
                         borderColor="brand.secondary"
@@ -177,6 +179,7 @@ export default function DesapegaPage() {
                     <Button
                         size="sm"
                         p={4}
+                        minH="44px"
                         variant={showFilters ? "solid" : "outline"}
                         colorScheme="teal"
                         onClick={() => setShowFilters(!showFilters)}
@@ -189,6 +192,7 @@ export default function DesapegaPage() {
                             size="sm"
                             variant="ghost"
                             color="fg.muted"
+                            minH="44px"
                             onClick={clearFilters}
                         >
                             <Icon as={LuX} mr="6px" />
@@ -380,9 +384,9 @@ export default function DesapegaPage() {
                                 </Text>
                             </Flex>
                         ) : (
-                            <Flex wrap="wrap" gap="12px">
+                            <SimpleGrid columns={{ base: 2, md: 3, lg: 4 }} gap="12px">
                                 {items.map((item) => (
-                                    <Link key={item.id} href={`/desapega/item/${item.id}`} style={{ width: "calc(50% - 6px)" }}>
+                                    <Link key={item.id} href={`/desapega/item/${item.id}`}>
                                         <MotionBox
                                             bg="bg.surface"
                                             borderRadius="16px"
@@ -392,15 +396,15 @@ export default function DesapegaPage() {
                                             whileHover={{ y: -2 }}
                                             transition={{ duration: 0.2 }}
                                         >
-                                            <Box position="relative" h="140px" bg="bg.panel">
+                                            <Box position="relative" aspectRatio={1} bg="bg.panel">
                                                 {item.images[0] ? (
                                                     <>
-                                                        <Image
+                                                        <FitImage
                                                             src={item.images[0]}
                                                             alt={item.title}
+                                                            kind="desapegaPhoto"
                                                             w="100%"
                                                             h="100%"
-                                                            objectFit="cover"
                                                         />
                                                         {/* Gradient overlay for better tag contrast */}
                                                         <Box
@@ -446,7 +450,7 @@ export default function DesapegaPage() {
                                                 </Box>
                                             </Box>
                                             <Box p="12px">
-                                                <Text fontWeight="600" fontSize="sm" lineClamp={1} color="fg.default">
+                                                <Text fontWeight="600" fontSize="sm" lineClamp={2} lineHeight="1.3" color="fg.default">
                                                     {item.title}
                                                 </Text>
                                                 <Text fontSize="xs" color="fg.muted" lineClamp={1}>
@@ -462,14 +466,14 @@ export default function DesapegaPage() {
                                                         fontSize="xs"
                                                         fontWeight="700"
                                                     >
-                                                        {formatCurrencyBRL(item.price, locale)}
+                                                        {formatDesapegaPrice(item, locale)}
                                                     </Box>
                                                 </Flex>
                                             </Box>
                                         </MotionBox>
                                     </Link>
                                 ))}
-                            </Flex>
+                            </SimpleGrid>
                         )}
                     </>
                 ) : (
@@ -549,7 +553,7 @@ export default function DesapegaPage() {
                 <Link href="/desapega/new">
                     <MotionBox
                         position="fixed"
-                        bottom={{ base: "80px", md: "24px" }}
+                        bottom={{ base: "calc(80px + env(safe-area-inset-bottom))", md: "24px" }}
                         right="24px"
                         bg="linear-gradient(135deg, #0F766E 0%, #115E59 100%)"
                         color="white"

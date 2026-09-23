@@ -81,7 +81,7 @@ export function InstallPrompt() {
                     exit={{ y: 100, opacity: 0 }}
                     transition={{ type: "spring", damping: 25, stiffness: 300 }}
                     position="fixed"
-                    bottom={{ base: "72px", md: "24px" }}
+                    bottom={{ base: "calc(76px + env(safe-area-inset-bottom))", md: "24px" }}
                     left="16px"
                     right="16px"
                     maxW="400px"
@@ -97,7 +97,7 @@ export function InstallPrompt() {
                         <Icon as={LuDownload} boxSize="28px" />
                         <Box flex="1">
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Mercado Pró-Família
+                                Instalar Rede Pró-Família
                             </Text>
                             <Text fontSize="xs" opacity={0.85}>
                                 Acesse mais rápido direto da sua tela inicial
@@ -145,7 +145,7 @@ export function InstallPrompt() {
                     exit={{ y: 100, opacity: 0 }}
                     transition={{ type: "spring", damping: 25, stiffness: 300 }}
                     position="fixed"
-                    bottom={{ base: "72px", md: "24px" }}
+                    bottom={{ base: "calc(76px + env(safe-area-inset-bottom))", md: "24px" }}
                     left="16px"
                     right="16px"
                     maxW="400px"
@@ -161,7 +161,7 @@ export function InstallPrompt() {
                         <Flex align="center" gap="8px">
                             <Icon as={LuDownload} boxSize="24px" />
                             <Text fontWeight="700" fontSize="sm">
-                                Instalar Mercado Pró-Família
+                                Instalar Rede Pró-Família
                             </Text>
                         </Flex>
                         <Box

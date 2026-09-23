@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Box, Flex, Text, Icon, Input, Button } from "@chakra-ui/react";
 import { useForm } from "react-hook-form";
@@ -10,18 +10,21 @@ import { motion } from "framer-motion";
 import { LuMail, LuArrowLeft, LuCheck } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { toaster } from "@/components/ui/toaster";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
-const recoverySchema = z.object({
-    email: z.string().email("Email inválido"),
-});
-
-type RecoveryForm = z.infer<typeof recoverySchema>;
+type RecoveryForm = { email: string };
 
 export default function RecoveryPage() {
     const { resetPassword, loading } = useAuthStore();
+    const { t } = useLanguage();
     const [sent, setSent] = useState(false);
+
+    const recoverySchema = useMemo(
+        () => z.object({ email: z.string().email(t("login.invalidEmail")) }),
+        [t]
+    );
 
     const {
         register,
@@ -37,8 +40,8 @@ export default function RecoveryPage() {
             setSent(true);
         } catch {
             toaster.error({
-                title: "Erro ao enviar email",
-                description: "Verifique o email e tente novamente.",
+                title: t("login.recoveryErrorTitle"),
+                description: t("login.recoveryErrorDesc"),
             });
         }
     };
@@ -63,15 +66,15 @@ export default function RecoveryPage() {
                     <Flex align="center" gap="6px" mb="16px" opacity={0.85}>
                         <Icon as={LuArrowLeft} boxSize="20px" />
                         <Text fontSize="sm" fontWeight="500">
-                            Voltar para login
+                            {t("login.recoveryBack")}
                         </Text>
                     </Flex>
                 </Link>
                 <Text fontSize="2xl" fontWeight="900">
-                    Recuperar Senha
+                    {t("login.recoveryTitle")}
                 </Text>
                 <Text fontSize="sm" opacity={0.8} mt="4px">
-                    Enviaremos um link para redefinir sua senha
+                    {t("login.recoverySubtitle")}
                 </Text>
             </MotionBox>
 
@@ -92,11 +95,10 @@ export default function RecoveryPage() {
                     <Flex direction="column" align="center" py="20px" textAlign="center">
                         <Icon as={LuCheck} boxSize="56px" color="success" mb="16px" />
                         <Text fontSize="xl" fontWeight="700" color="fg.default" mb="8px">
-                            Email enviado!
+                            {t("login.recoverySentTitle")}
                         </Text>
                         <Text fontSize="sm" color="fg.muted" lineHeight="1.6" mb="24px">
-                            Verifique sua caixa de entrada e siga as instruções para redefinir
-                            sua senha.
+                            {t("login.recoverySentDesc")}
                         </Text>
                         <Link href="/login">
                             <Box
@@ -110,7 +112,7 @@ export default function RecoveryPage() {
                                 cursor="pointer"
                                 _hover={{ opacity: 0.9 }}
                             >
-                                Voltar para login
+                                {t("login.recoveryBack")}
                             </Box>
                         </Link>
                     </Flex>
@@ -131,7 +133,7 @@ export default function RecoveryPage() {
                                     <Input
                                         {...register("email")}
                                         type="email"
-                                        placeholder="Seu email cadastrado"
+                                        placeholder={t("login.recoveryEmailPlaceholder")}
                                         border="none"
                                         bg="transparent"
                                         py="14px"
@@ -160,7 +162,7 @@ export default function RecoveryPage() {
                                 _hover={{ opacity: 0.9 }}
                                 loading={loading}
                             >
-                                {!loading && "Enviar link de recuperação"}
+                                {!loading && t("login.recoverySubmit")}
                             </Button>
                         </Flex>
                     </form>

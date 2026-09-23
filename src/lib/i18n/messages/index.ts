@@ -19,6 +19,9 @@ import { cartMessages } from "./cart";
 import { notificationsMessages } from "./notifications";
 import { marketplaceMessages } from "./marketplace";
 import { desapegaMessages } from "./desapega";
+import { adminMessages } from "./admin";
+import { metricsMessages } from "./metrics";
+import { imagesMessages } from "./images";
 
 export type { AppLocale } from "../types";
 
@@ -48,6 +51,9 @@ export const messages: Record<AppLocale, MessageCatalog> = {
         notifications: notificationsMessages["pt-BR"],
         marketplace: marketplaceMessages["pt-BR"],
         desapega: desapegaMessages["pt-BR"],
+        admin: adminMessages["pt-BR"],
+        metrics: metricsMessages["pt-BR"],
+        images: imagesMessages["pt-BR"],
     },
     "en-US": {
         common: commonMessages["en-US"],
@@ -70,6 +76,9 @@ export const messages: Record<AppLocale, MessageCatalog> = {
         notifications: notificationsMessages["en-US"],
         marketplace: marketplaceMessages["en-US"],
         desapega: desapegaMessages["en-US"],
+        admin: adminMessages["en-US"],
+        metrics: metricsMessages["en-US"],
+        images: imagesMessages["en-US"],
     },
 };
 
@@ -78,16 +87,25 @@ export function normalizeLocale(value?: string | null): AppLocale {
     return DEFAULT_LOCALE;
 }
 
+function reportMissingKey(locale: AppLocale, key: string): string {
+    if (process.env.NODE_ENV !== "production") {
+        // Surface missing translations in dev instead of silently rendering the
+        // raw key path in the UI.
+        console.warn(`[i18n] Missing message for "${key}" (${locale})`);
+    }
+    return key;
+}
+
 export function getMessage(locale: AppLocale, key: string): string {
     const keys = key.split(".");
     let current: string | MessageCatalog | undefined = messages[locale];
 
     for (const part of keys) {
-        if (!current || typeof current === "string") return key;
+        if (!current || typeof current === "string") return reportMissingKey(locale, key);
         current = current[part];
     }
 
-    return typeof current === "string" ? current : key;
+    return typeof current === "string" ? current : reportMissingKey(locale, key);
 }
 
 export function interpolateMessage(template: string, values?: Record<string, string | number>): string {

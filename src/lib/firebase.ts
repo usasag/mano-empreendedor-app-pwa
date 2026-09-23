@@ -1,7 +1,5 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
 
 // Validate required environment variables
 const requiredEnvVars = {
@@ -35,7 +33,9 @@ const firebaseConfig = {
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
+// Only Auth (and Messaging, initialized separately) remain on Firebase — all
+// data lives in MongoDB. Firestore must NOT be initialized here: its SDK pulls
+// gRPC/protobufjs, which calls eval() at module init, and Cloudflare Workers
+// forbids eval — that took down every server-rendered request.
 export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const storage = getStorage(app);
 export default app;

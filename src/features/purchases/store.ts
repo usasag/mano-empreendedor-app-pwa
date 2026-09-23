@@ -1,11 +1,15 @@
 import { create } from "zustand";
 import type { Purchase } from "@/types/purchase";
+import { createLogger } from "@/lib/logger";
 import { getUserPurchases, getUserSales } from "./services";
+
+const log = createLogger("purchases");
 
 interface PurchasesState {
     purchases: Purchase[];
     sales: Purchase[];
     loading: boolean;
+    error: boolean;
     hasPromptedForCurrentProduct: boolean;
 
     loadPurchases: (userId: string) => Promise<void>;
@@ -16,31 +20,32 @@ interface PurchasesState {
     resetPrompt: () => void;
 }
 
-export const usePurchasesStore = create<PurchasesState>((set, get) => ({
+export const usePurchasesStore = create<PurchasesState>((set) => ({
     purchases: [],
     sales: [],
     loading: false,
+    error: false,
     hasPromptedForCurrentProduct: false,
 
     loadPurchases: async (userId: string) => {
-        set({ loading: true });
+        set({ loading: true, error: false });
         try {
             const purchases = await getUserPurchases(userId);
             set({ purchases, loading: false });
         } catch (error) {
-            console.error("Failed to load purchases:", error);
-            set({ loading: false });
+            log.error("Failed to load purchases:", error);
+            set({ loading: false, error: true });
         }
     },
 
     loadSales: async (userId: string) => {
-        set({ loading: true });
+        set({ loading: true, error: false });
         try {
             const sales = await getUserSales(userId);
             set({ sales, loading: false });
         } catch (error) {
-            console.error("Failed to load sales:", error);
-            set({ loading: false });
+            log.error("Failed to load sales:", error);
+            set({ loading: false, error: true });
         }
     },
 

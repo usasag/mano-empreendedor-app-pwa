@@ -16,9 +16,9 @@ loadEnv({ path: resolve(process.cwd(), ".env.local") });
 function initAdmin() {
     if (getApps().length > 0) return getApps()[0];
 
-    const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    const serviceAccount = process.env.SERVICE_ACCOUNT_KEY;
     if (!serviceAccount) {
-        throw new Error("FIREBASE_SERVICE_ACCOUNT_KEY is not set in .env.local");
+        throw new Error("SERVICE_ACCOUNT_KEY is not set in .env.local");
     }
 
     const parsed = JSON.parse(serviceAccount) as ServiceAccount & { private_key?: string };

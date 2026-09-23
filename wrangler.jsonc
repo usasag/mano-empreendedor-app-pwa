@@ -1,0 +1,63 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "rede-profamilia",
+	"main": ".open-next/worker.js",
+	// Pinned so a wrangler session authenticated against a different Cloudflare
+	// account cannot deploy this app or create its resources by mistake.
+	// Account: Webmaster@casadauniao.org.br
+	"account_id": "2eb5e399f10d0eb866a114f3e31b6e8a",
+	// >= 2025-03-20 is required for the `mongodb` driver to work on Workers
+	// (adds node:net + node:tls TLSSocket). `nodejs_compat` implies
+	// `nodejs_compat_v2` for any date >= 2024-09-23.
+	"compatibility_date": "2026-07-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	// Cloudflare owns the DNS record for this hostname and routes it here.
+	// A custom domain can only be attached when no A/CNAME already exists for
+	// the hostname (otherwise the API returns 409 code 100117).
+	// `www` is intentionally not listed: it has no record yet, and a trigger
+	// that fails makes the whole deploy exit non-zero. Add it in the dashboard
+	// (Worker > Domains > Add Domain) and then list it here.
+	"routes": [
+		{ "pattern": "redeprofamilia.com.br", "custom_domain": true }
+	],
+	// Declaring `routes` turns the workers.dev URL off by default; keep it so
+	// the staging URL stays available for testing alongside the real domain.
+	"workers_dev": true,
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		// Self-reference used by OpenNext's cache revalidation. Must match `name`.
+		{
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "rede-profamilia"
+		}
+	],
+	"r2_buckets": [
+		// User uploads (avatars, product/desapega images, course material).
+		// Using the native binding means no S3 credentials and no account id —
+		// the previous @aws-sdk presign path was misconfigured and never worked.
+		{
+			"binding": "R2_BUCKET",
+			"bucket_name": "profamilia-assets"
+		}
+	],
+	"kv_namespaces": [
+		// Next incremental cache. KV (not R2) because the deploy token carries
+		// workers_kv:write but no r2 scope.
+		{
+			"binding": "NEXT_INC_CACHE_KV",
+			"id": "3c459fc39dfa4b21b24a2566c43a6c41"
+		},
+		// Caches Firebase's public JWKs for session-cookie verification
+		// (firebase-auth-cloudflare-workers).
+		{
+			"binding": "PUBLIC_JWK_CACHE_KV",
+			"id": "4221798207a04216a4085ec74f1e22f1"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
+}

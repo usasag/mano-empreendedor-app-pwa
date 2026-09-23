@@ -2,6 +2,7 @@
 
 import { Box, Flex, Text, Badge } from "@chakra-ui/react";
 import type { TopItemMetric } from "@/features/metrics/types";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 interface TopItemsListProps {
     title: string;
@@ -18,14 +19,15 @@ function formatCurrency(value: number) {
 }
 
 export function TopItemsList({ title, items, mode }: TopItemsListProps) {
-    const metricLabel = mode === "views" ? "visualizações" : "intenções";
+    const { t } = useLanguage();
+    const metricLabel = mode === "views" ? t("metrics.topItems.views") : t("metrics.topItems.purchases");
 
     return (
         <Box bg="bg.surface" border="1px solid" borderColor="border.default" borderRadius="xl" p={5} alignSelf="start">
             <Text fontWeight="700" mb={1}>{title}</Text>
-            <Text fontSize="xs" color="fg.muted" mb={3}>Ranking do período selecionado.</Text>
+            <Text fontSize="xs" color="fg.muted" mb={3}>{t("metrics.topItems.rankingSubtitle")}</Text>
             {items.length === 0 ? (
-                <Text fontSize="sm" color="fg.muted">Sem dados no período.</Text>
+                <Text fontSize="sm" color="fg.muted">{t("metrics.topItems.empty")}</Text>
             ) : (
                 <Flex direction="column" gap={3}>
                     {items.map((item, index) => (

@@ -108,7 +108,19 @@ export function NotificationBell() {
     return (
         <PopoverRoot positioning={{ placement: "bottom-end" }}>
             <PopoverTrigger asChild>
-                <Box position="relative" p="8px" cursor="pointer">
+                <Box
+                    position="relative"
+                    p="8px"
+                    minW="44px"
+                    minH="44px"
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    cursor="pointer"
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Notificações"
+                >
                     <Icon as={LuBell} boxSize="22px" color="fg.default" />
                     {showUnread && (
                         <Flex

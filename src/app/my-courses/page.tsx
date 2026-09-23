@@ -28,20 +28,15 @@ import {
 } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
-import {
-    collection,
-    query,
-    where,
-    getDocs,
-    updateDoc,
-    deleteDoc,
-    doc,
-    orderBy,
-    serverTimestamp,
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { toaster } from "@/components/ui/toaster";
-import { registerCourse, submitCourseForReview } from "@/features/learn/services";
+import {
+    registerCourse,
+    submitCourseForReview,
+    getCoursesByInstructor,
+    getCourseEnrollments,
+    updateCourse,
+    deleteCourse,
+} from "@/features/learn/services";
 import { CDU_COURSE_CATEGORIES, COURSE_CATEGORIES, isCasaDaUniaoUser } from "@/lib/constants";
 import type { Course, CourseLevel, CourseStatus } from "@/types/course";
 import Link from "next/link";
@@ -52,6 +47,9 @@ import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-sele
 const log = createLogger("my-courses");
 
 const MotionBox = motion.create(Box);
+
+/** Long enough for a real course pitch, short enough to stay readable in lists. */
+const MAX_DESCRIPTION = 750;
 
 const statusLabels: Record<CourseStatus, string> = {
     pending_registration: "Aguardando Aprovação",
@@ -138,24 +136,16 @@ export default function MyCoursesPage() {
         if (!user) return;
         setLoadingCourses(true);
         try {
-            const q = query(
-                collection(db, "courses"),
-                where("instructorId", "==", user.uid),
-                orderBy("createdAt", "desc")
-            );
-            const snap = await getDocs(q);
-            const loadedCourses = snap.docs.map((d) => ({ ...d.data(), id: d.id })) as Course[];
+            const loadedCourses = await getCoursesByInstructor(user.uid);
             setCourses(loadedCourses);
 
             const pendingEntries = await Promise.all(
                 loadedCourses.map(async (course) => {
-                    const enrollmentsRef = collection(db, "courses", course.id, "enrollments");
-                    const pendingQuery = query(
-                        enrollmentsRef,
-                        where("status", "==", "pending_payment")
-                    );
-                    const pendingSnap = await getDocs(pendingQuery);
-                    return [course.id, pendingSnap.size] as const;
+                    const enrollments = await getCourseEnrollments(course.id);
+                    const pendingCount = enrollments.filter(
+                        (e) => e.status === "pending_payment"
+                    ).length;
+                    return [course.id, pendingCount] as const;
                 })
             );
 
@@ -267,8 +257,7 @@ export default function MyCoursesPage() {
                 .map((t) => t.trim())
                 .filter(Boolean);
 
-            const docRef = doc(db, "courses", editingCourse.id);
-            await updateDoc(docRef, {
+            await updateCourse(editingCourse.id, {
                 title: editTitle,
                 description: editDescription,
                 level: editLevel,
@@ -279,7 +268,6 @@ export default function MyCoursesPage() {
                 modality: editModality,
                 meetingUrl: editModality === "online" ? editMeetingUrl : "",
                 address: editModality === "presencial" ? editAddress : "",
-                updatedAt: serverTimestamp(),
             });
             toaster.success({ title: "Curso atualizado!" });
             setEditingCourse(null);
@@ -311,7 +299,7 @@ export default function MyCoursesPage() {
     const handleDelete = async (courseId: string) => {
         if (!confirm("Tem certeza que deseja excluir este curso?")) return;
         try {
-            await deleteDoc(doc(db, "courses", courseId));
+            await deleteCourse(courseId);
             setCourses((prev) => prev.filter((c) => c.id !== courseId));
             toaster.success({ title: "Curso excluído." });
         } catch {
@@ -358,7 +346,7 @@ export default function MyCoursesPage() {
                                         _hover={{ bg: "whiteAlpha.300" }}
                                         size="sm"
                                     >
-                                        <Icon as={LuChartNoAxesCombined} mr={2} />
+                                        <Icon as={LuChartNoAxesCombined} />
                                         Métricas
                                     </Button>
                                 </Link>
@@ -373,7 +361,7 @@ export default function MyCoursesPage() {
                                 size="sm"
                                 onClick={() => setShowRegForm(true)}
                             >
-                                <Icon as={LuPlus} mr={2} />
+                                <Icon as={LuPlus} />
                                 Novo Curso
                             </Button>
                         </Flex>
@@ -389,7 +377,7 @@ export default function MyCoursesPage() {
                 </Container>
             </Box>
 
-            <Container maxW="container.lg" mt="-30px" position="relative" zIndex={1}>
+            <Container px={4} maxW="container.lg" mt="-30px" position="relative" zIndex={1}>
                 {/* Registration Form */}
                 {showRegForm && (
                     <MotionBox
@@ -430,14 +418,18 @@ export default function MyCoursesPage() {
                                 </Text>
                                 <Textarea
                                     value={regGoal}
-                                    onChange={(e) => setRegGoal(e.target.value)}
-                                    placeholder="Descreva o que os alunos vao aprender e como isso pode beneficiar a comunidade..."
+                                    onChange={(e) => setRegGoal(e.target.value.slice(0, MAX_DESCRIPTION))}
+                                    placeholder="Descreva o que os alunos vão aprender e como isso pode beneficiar a comunidade..."
                                     borderRadius="lg"
                                     rows={4}
                                     size="sm"
                                     px={3}
                                     py={2}
+                                    maxLength={MAX_DESCRIPTION}
                                 />
+                                <Text fontSize="xs" color="fg.muted" textAlign="right" mt={1} fontVariantNumeric="tabular-nums">
+                                    {regGoal.length}/{MAX_DESCRIPTION}
+                                </Text>
                             </Box>
 
                             <Box>
@@ -583,7 +575,7 @@ export default function MyCoursesPage() {
                                     borderRadius="lg"
                                     data-tour="course-submit"
                                 >
-                                    <Icon as={LuSend} mr={2} />
+                                    <Icon as={LuSend} />
                                     Enviar Solicitação
                                 </Button>
                             </Flex>
@@ -628,14 +620,18 @@ export default function MyCoursesPage() {
                                 </Text>
                                 <Textarea
                                     value={editDescription}
-                                    onChange={(e) => setEditDescription(e.target.value)}
+                                    onChange={(e) => setEditDescription(e.target.value.slice(0, MAX_DESCRIPTION))}
                                     placeholder="Descreva o que os alunos vão aprender..."
                                     borderRadius="lg"
                                     rows={4}
                                     size="sm"
                                     px={3}
                                     py={2}
+                                    maxLength={MAX_DESCRIPTION}
                                 />
+                                <Text fontSize="xs" color="fg.muted" textAlign="right" mt={1} fontVariantNumeric="tabular-nums">
+                                    {editDescription.length}/{MAX_DESCRIPTION}
+                                </Text>
                             </Box>
 
                             <Box>
@@ -766,10 +762,10 @@ export default function MyCoursesPage() {
                             <Box>
                                 <ImageUpload
                                     label="Imagem de Capa"
+                                    kind="courseCover"
                                     description="Arraste ou clique para enviar a capa do curso"
                                     path={`courses/${user?.uid}/cover`}
                                     currentImage={editCoverImage || undefined}
-                                    enableEditor
                                     onImageUploaded={(url) => setEditCoverImage(url)}
                                 />
                             </Box>
@@ -831,7 +827,7 @@ export default function MyCoursesPage() {
                             onClick={() => setShowRegForm(true)}
                             borderRadius="lg"
                         >
-                            <Icon as={LuPlus} mr={2} />
+                            <Icon as={LuPlus} />
                             Solicitar Primeiro Curso
                         </Button>
                     </MotionBox>
@@ -844,10 +840,10 @@ export default function MyCoursesPage() {
                             <Box key={course.id}>
                                 {/* Revision banner for this course */}
                                 {course.status === "revision" && course.adminComment && (
-                                    <Box bg="orange.50" px={5} py={3} borderBottom="1px solid" borderColor="orange.100">
+                                    <Box colorPalette="orange" bg="colorPalette.subtle" px={5} py={3} borderBottom="1px solid" borderColor="colorPalette.muted">
                                         <Flex align="center" gap={2}>
                                             <Icon as={LuCircleAlert} color="orange.600" boxSize="16px" />
-                                            <Text fontSize="xs" color="orange.800">
+                                            <Text fontSize="xs" color="colorPalette.fg">
                                                 <strong>Comentário do admin:</strong> &quot;{course.adminComment}&quot;
                                             </Text>
                                         </Flex>
@@ -866,7 +862,10 @@ export default function MyCoursesPage() {
                                                 </Badge>
                                             )}
                                         </Flex>
-                                        <Text fontSize="xs" color="fg.muted" lineClamp={1}>
+                                        {/* Shown in full: the text is capped at
+                                            MAX_DESCRIPTION on input, so it cannot run away,
+                                            and cutting it here hid what the author wrote. */}
+                                        <Text fontSize="xs" color="fg.muted" whiteSpace="pre-wrap">
                                             {course.description || course.goal || "Sem descrição"}
                                         </Text>
                                         <Flex gap={4} mt={1}>
@@ -887,17 +886,20 @@ export default function MyCoursesPage() {
                                         {/* View — only if approved */}
                                         {course.status === "approved" && (
                                             <Link href={`/learn/${course.id}`}>
-                                                <Button size="xs" variant="outline" px={2} py={1}>
-                                                    <Icon as={LuEye} mr={2} /> Ver
+                                                <Button size="xs" variant="outline" px={4} py={2}>
+                                                    <Icon as={LuEye} /> Ver
                                                 </Button>
                                             </Link>
                                         )}
 
-                                        {/* Edit Content — only if draft, revision, or approved */}
-                                        {(course.status === "draft" || course.status === "revision" || course.status === "approved") && (
+                                        {/* Edit Content — also while under review: waiting on an
+                                            admin should not freeze the author out of their own course.
+                                            Not offered at pending_registration, where no content stage
+                                            exists yet. */}
+                                        {(course.status === "draft" || course.status === "revision" || course.status === "approved" || course.status === "pending_review") && (
                                             <Link href={`/my-courses/${course.id}`}>
-                                                <Button size="xs" variant="outline" colorPalette="orange" px={2} py={1}>
-                                                    <Icon as={LuPencil} mr={2} /> Editar Conteúdo
+                                                <Button size="xs" variant="outline" colorPalette="orange" px={4} py={2}>
+                                                    <Icon as={LuPencil} /> Editar Conteúdo
                                                 </Button>
                                             </Link>
                                         )}
@@ -910,16 +912,17 @@ export default function MyCoursesPage() {
                                             </Link>
                                         )}
 
-                                        {/* Edit Info — only if draft, revision, or approved */}
-                                        {(course.status === "draft" || course.status === "revision" || course.status === "approved") && (
+                                        {/* Edit Info — available in every state, including while
+                                            the registration or the review is pending. */}
+                                        {course.status !== "rejected" && (
                                             <Button
                                                 size="xs"
                                                 variant="outline"
                                                 onClick={() => handleEdit(course)}
-                                                px={2}
-                                                py={1}
+                                                px={4}
+                                                py={2}
                                             >
-                                                <Icon as={LuPencil} mr={2} /> Editar Informações
+                                                <Icon as={LuPencil} /> Editar Informações
                                             </Button>
                                         )}
 
@@ -931,10 +934,10 @@ export default function MyCoursesPage() {
                                                 color="white"
                                                 _hover={{ bg: "blue.600" }}
                                                 onClick={() => handleSubmitForReview(course.id)}
-                                                px={2}
-                                                py={1}
+                                                px={4}
+                                                py={2}
                                             >
-                                                <Icon as={LuSend} mr={2} />
+                                                <Icon as={LuSend} />
                                                 Enviar para Revisão
                                             </Button>
                                         )}

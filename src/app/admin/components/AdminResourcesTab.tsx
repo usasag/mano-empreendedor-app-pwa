@@ -6,6 +6,7 @@ import { LuFileText, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
 import { DialogBody, DialogCloseTrigger, DialogContent, DialogFooter, DialogHeader, DialogRoot, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
 import { RESOURCE_CATEGORIES } from "@/lib/constants";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { Resource } from "@/types/resource";
 
 interface AdminResourcesTabProps {
@@ -35,6 +36,7 @@ function isGoogleDrivePublicUrl(url: string): boolean {
 }
 
 export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: AdminResourcesTabProps) {
+    const { t } = useLanguage();
     const [open, setOpen] = useState(false);
     const [editingResource, setEditingResource] = useState<Resource | null>(null);
     const [form, setForm] = useState(emptyForm);
@@ -56,6 +58,14 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
         });
         setOpen(true);
     };
+
+    const missingFields = [
+        !form.title.trim() && t("admin.resources.titlePlaceholder"),
+        !form.description.trim() && t("admin.resources.descriptionPlaceholder"),
+        !form.category && t("admin.resources.categoryField"),
+        !form.type && t("admin.resources.typeField"),
+        !isGoogleDrivePublicUrl(form.url) && t("admin.resources.urlField"),
+    ].filter((field): field is string => Boolean(field));
 
     const handleSave = async () => {
         const payload = {
@@ -97,15 +107,15 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
         <Box>
             <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
                 <Flex align="center" justify="space-between" gap={3} wrap="wrap">
-                    <Text fontWeight="700">Recursos ({resources.length})</Text>
+                    <Text fontWeight="700">{t("admin.resources.header", { count: resources.length })}</Text>
                     <Button size="sm" bg="brand.primary" color="white" _hover={{ bg: "brand.primary.dark" }} px={4} borderRadius="xl" onClick={openCreate}>
-                        <Icon as={LuPlus} mr={2} /> Novo recurso
+                        <Icon as={LuPlus} /> {t("admin.resources.create")}
                     </Button>
                 </Flex>
             </Box>
 
             {resources.length === 0 ? (
-                <Text p={8} textAlign="center" color="fg.muted">Nenhum recurso cadastrado.</Text>
+                <Text p={8} textAlign="center" color="fg.muted">{t("admin.resources.empty")}</Text>
             ) : (
                 resources.map((resource, idx) => (
                     <Box key={resource.id}>
@@ -122,15 +132,15 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
                             </Flex>
                             <Text fontSize="sm" mb={2}>{resource.description}</Text>
                             {resource.url && (
-                                <Text fontSize="xs" color="fg.muted" lineClamp={1}>URL: {resource.url}</Text>
+                                <Text fontSize="xs" color="fg.muted" wordBreak="break-all">{t("admin.resources.urlLabel", { url: resource.url })}</Text>
                             )}
 
                             <Flex mt={3} gap={2} wrap="wrap">
                                 <Button size="sm" variant="outline" px={4} borderRadius="xl" onClick={() => openEdit(resource)}>
-                                    <Icon as={LuPencil} mr={2} /> Editar
+                                    <Icon as={LuPencil} /> {t("admin.resources.edit")}
                                 </Button>
                                 <Button size="sm" variant="outline" colorPalette="red" px={4} borderRadius="xl" onClick={() => onDelete(resource.id)}>
-                                    <Icon as={LuTrash2} mr={2} /> Excluir
+                                    <Icon as={LuTrash2} /> {t("admin.resources.delete")}
                                 </Button>
                             </Flex>
                         </Box>
@@ -143,13 +153,13 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
                 <DialogContent maxW="lg" borderRadius="xl" boxShadow="xl">
                     <DialogHeader p={6} pb={2}>
                         <DialogTitle fontSize="lg" fontWeight="700">
-                            {editingResource ? "Editar recurso" : "Novo recurso"}
+                            {editingResource ? t("admin.resources.dialogTitleEdit") : t("admin.resources.dialogTitleCreate")}
                         </DialogTitle>
                     </DialogHeader>
                     <DialogBody px={6} py={4}>
                         <Flex direction="column" gap={3}>
-                            <Input placeholder="Título" p={3} border="1px solid" borderColor="border.default" value={form.title} onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))} borderRadius="lg" />
-                            <Textarea placeholder="Descrição" p={3} border="1px solid" borderColor="border.default" value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} borderRadius="lg" rows={4} />
+                            <Input placeholder={t("admin.resources.titlePlaceholder")} p={3} border="1px solid" borderColor="border.default" value={form.title} onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))} borderRadius="lg" />
+                            <Textarea placeholder={t("admin.resources.descriptionPlaceholder")} p={3} border="1px solid" borderColor="border.default" value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} borderRadius="lg" rows={4} />
                             <Flex gap={2} direction={{ base: "column", md: "row" }}>
                                 <NativeSelectRoot>
                                     <NativeSelectField
@@ -159,7 +169,7 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
                                             handleCategoryChange(value);
                                         }}
                                     >
-                                        <option value="">Selecione a categoria</option>
+                                        <option value="">{t("admin.resources.selectCategory")}</option>
                                         {RESOURCE_CATEGORIES.map((category) => (
                                             <option key={category} value={category}>{category}</option>
                                         ))}
@@ -179,15 +189,20 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
                                     </NativeSelectField>
                                 </NativeSelectRoot>
                             </Flex>
-                            <Input placeholder="URL pública do Google Drive (obrigatória)" p={3} border="1px solid" borderColor="border.default" value={form.url} onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))} borderRadius="lg" />
+                            <Input placeholder={t("admin.resources.urlPlaceholder")} p={3} border="1px solid" borderColor="border.default" value={form.url} onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))} borderRadius="lg" />
                             <Text fontSize="xs" color="fg.muted">
-                                Use um link público do Google Drive (file/d/... ou open?id=...).
+                                {t("admin.resources.urlHelp")}
                             </Text>
+                            {missingFields.length > 0 && (
+                                <Text fontSize="xs" color="fg.muted">
+                                    {t("admin.resources.missingHint", { fields: missingFields.join(", ") })}
+                                </Text>
+                            )}
                         </Flex>
                     </DialogBody>
                     <DialogFooter p={6} pt={4} gap={3}>
                         <Button variant="outline" px={4} borderRadius="xl" onClick={() => setOpen(false)}>
-                            Cancelar
+                            {t("admin.resources.cancel")}
                         </Button>
                         <Button
                             bg="brand.primary"
@@ -196,9 +211,9 @@ export function AdminResourcesTab({ resources, onCreate, onUpdate, onDelete }: A
                             px={4}
                             borderRadius="xl"
                             onClick={handleSave}
-                            disabled={!form.title.trim() || !form.description.trim() || !form.category || !form.type || !isGoogleDrivePublicUrl(form.url)}
+                            disabled={missingFields.length > 0}
                         >
-                            Salvar
+                            {t("admin.resources.save")}
                         </Button>
                     </DialogFooter>
                     <DialogCloseTrigger />

@@ -110,7 +110,7 @@ export const MentorCard = ({ mentor, currentUserId, onRequestClick }: MentorCard
                 <Text>{mentor.region}</Text>
             </HStack>
 
-            <Text mt="16px" color="fg.muted" fontSize="sm" lineClamp={3} lineHeight="1.5">
+            <Text mt="16px" color="fg.muted" fontSize="sm" lineHeight="1.5" wordBreak="break-word" whiteSpace="pre-line">
                 {mentor.bio}
             </Text>
 

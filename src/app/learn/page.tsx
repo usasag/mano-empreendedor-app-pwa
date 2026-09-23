@@ -2,7 +2,12 @@
 
 import { Box, Flex, Text, Icon, SimpleGrid, Spinner, Button, Input } from "@chakra-ui/react";
 import { motion } from "framer-motion";
-import { LuBookOpen, LuGraduationCap, LuSearch } from "react-icons/lu";
+import { LuBookOpen, LuGraduationCap, LuSearch, LuUsers } from "react-icons/lu";
+import {
+    LEARN_TABS,
+    courseBelongsToTab,
+    type LearnTab,
+} from "@/features/learn/course-tracks";
 import { useLearnStore } from "@/features/learn/store";
 import { useAuthStore } from "@/features/auth/store";
 import { useEffect, useState, useMemo } from "react";
@@ -19,62 +24,42 @@ const fadeInUp = {
     animate: { opacity: 1, y: 0 },
 };
 
-type LearnTrack = "empregabilidade" | "empreendedorismo";
-
-const TRACK_KEYWORDS: Record<LearnTrack, string[]> = {
-    empregabilidade: [
-        "empregabilidade",
-        "profissionalizacao",
-        "profissionalização",
-        "carreira",
-        "curriculo",
-        "curriculo",
-        "entrevista",
-        "trabalho",
-        "profissional",
-        "habilidades",
-        "formacao",
-        "formacao",
-        "capacitacao",
-        "capacitacao",
-    ],
-    empreendedorismo: [
-        "empreendedorismo",
-        "inovacao",
-        "inovação",
-        "marketing",
-        "vendas",
-        "gestao",
-        "gestão",
-        "financas",
-        "finanças",
-        "negocios",
-        "negócios",
-        "startup",
-        "negocio",
-    ],
-};
-
-function normalizeText(input: string): string {
-    return input
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
-}
-
-function courseMatchesTrack(course: Course, track: LearnTrack): boolean {
-    const source = [
-        course.title,
-        course.description || "",
-        ...(course.categories || []),
-        ...(course.tags || []),
-    ]
-        .join(" ")
-        .trim();
-
-    const text = normalizeText(source);
-    const keywords = TRACK_KEYWORDS[track];
-    return keywords.some((keyword) => text.includes(normalizeText(keyword)));
+/**
+ * One catalogue tab. Extracted when the third tab arrived — three copies of the
+ * same twenty lines is how they end up subtly different from each other.
+ */
+function TabButton({
+    label,
+    active,
+    onClick,
+    fullWidthOnMobile = true,
+}: {
+    label: string;
+    active: boolean;
+    onClick: () => void;
+    /** The track labels are long enough to need their own line on a phone. */
+    fullWidthOnMobile?: boolean;
+}) {
+    return (
+        <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClick}
+            aria-pressed={active}
+            bg={active ? "brand.secondary/10" : "transparent"}
+            color={active ? "brand.secondary" : "fg.muted"}
+            fontWeight={active ? "bold" : "medium"}
+            minH="44px"
+            px={4}
+            borderRadius="lg"
+            whiteSpace="nowrap"
+            minW={fullWidthOnMobile ? { base: "100%", md: "fit-content" } : "fit-content"}
+            w={fullWidthOnMobile ? { base: "100%", md: "auto" } : "auto"}
+            _hover={{ bg: "brand.secondary/3", color: "brand.secondary" }}
+        >
+            {label}
+        </Button>
+    );
 }
 
 export default function LearnPage() {
@@ -92,7 +77,7 @@ export default function LearnPage() {
     const [searchInput, setSearchInput] = useState("");
     const [categoryFilter, setCategoryFilter] = useState("");
     const [levelFilter, setLevelFilter] = useState("");
-    const [trackTab, setTrackTab] = useState<LearnTrack>("empreendedorismo");
+    const [trackTab, setTrackTab] = useState<LearnTab>("empreendedorismo");
 
     const LEVEL_OPTIONS = useMemo(() => [
         { value: "Iniciante", label: t("learn.beginner") },
@@ -100,10 +85,13 @@ export default function LearnPage() {
         { value: "Avançado", label: t("learn.advanced") },
     ], [t]);
 
-    const TRACK_LABELS: Record<LearnTrack, string> = useMemo(() => ({
+    const TRACK_LABELS: Record<LearnTab, string> = useMemo(() => ({
         empregabilidade: t("learn.trackEmployability"),
         empreendedorismo: t("learn.trackEntrepreneurship"),
+        comunidade: t("learn.trackCommunity"),
     }), [t]);
+
+    const isCommunityTab = trackTab === "comunidade";
 
     useEffect(() => {
         fetchCourses();
@@ -119,6 +107,8 @@ export default function LearnPage() {
         const course = courses.find(c => c.id === enrollment.courseId);
         return course ? { course, enrollment } : null;
     }).filter(Boolean) as { course: Course; enrollment: Enrollment }[], [courses, userEnrollments]);
+
+    const hasActiveFilters = Boolean(searchInput.trim() || categoryFilter || levelFilter);
 
     // Filter logic applied to courses
     const filteredCourses = useMemo(() => {
@@ -147,11 +137,17 @@ export default function LearnPage() {
             result = result.filter(c => c.level === levelFilter as CourseLevel);
         }
 
-        // Track tab filter
-        result = result.filter((course) => courseMatchesTrack(course, trackTab));
+        // The tab scopes browsing, not searching. Someone typing the name of
+        // the course they just published must find it wherever it lives —
+        // otherwise the empty result reads as "your course is not here", which
+        // is the very complaint this screen exists to answer. "Limpar filtros"
+        // does not reset the tab, so a scoped search would be a dead end.
+        if (!hasActiveFilters) {
+            result = result.filter((course) => courseBelongsToTab(course, trackTab));
+        }
 
         return result;
-    }, [courses, searchInput, categoryFilter, levelFilter, trackTab]);
+    }, [courses, searchInput, categoryFilter, levelFilter, trackTab, hasActiveFilters]);
 
     // Same filters applied to "my courses"
     const filteredMyCourses = useMemo(() => {
@@ -177,12 +173,11 @@ export default function LearnPage() {
             result = result.filter(({ course }) => course.level === levelFilter as CourseLevel);
         }
 
-        result = result.filter(({ course }) => courseMatchesTrack(course, trackTab));
-
+        // Deliberately NOT filtered by tab: this is the short list of what you
+        // are enrolled in. Scoping it by track made the page tell a member
+        // enrolled in a crafts course that they had enrolled in nothing.
         return result;
-    }, [myCourses, searchInput, categoryFilter, levelFilter, trackTab]);
-
-    const hasActiveFilters = searchInput.trim() || categoryFilter || levelFilter;
+    }, [myCourses, searchInput, categoryFilter, levelFilter]);
 
     return (
         <Box pb="100px">
@@ -279,6 +274,8 @@ export default function LearnPage() {
                             <Button
                                 variant="ghost"
                                 size="xs"
+                                minH="44px"
+                                px={3}
                                 color="brand.secondary"
                                 onClick={() => { setSearchInput(""); setCategoryFilter(""); setLevelFilter(""); }}
                             >
@@ -286,9 +283,17 @@ export default function LearnPage() {
                             </Button>
                         </Flex>
                     )}
+                    {/* The tabs disappear while filtering, so say what is being
+                        searched rather than leaving people to guess. */}
+                    {hasActiveFilters && (
+                        <Text fontSize="xs" color="fg.muted" mt="6px">
+                            {t("learn.searchScopeAll")}
+                        </Text>
+                    )}
                 </Box>
 
                 {/* Tabs (only if logged in) */}
+                {activeTab === "all" && !hasActiveFilters && (
                 <Flex
                     bg="bg.surface"
                     p={1}
@@ -298,83 +303,36 @@ export default function LearnPage() {
                     w={{ base: "100%", md: "fit-content" }}
                     maxW="100%"
                     overflowX={{ base: "visible", md: "auto" }}
-                    gap={1}
+                    gap={2}
                     justifyContent={{ base: "stretch", md: "center" }}
                     direction={{ base: "column", md: "row" }}
                     mx="auto"
                 >
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setTrackTab("empreendedorismo")}
-                        bg={trackTab === "empreendedorismo" ? "brand.secondary/10" : "transparent"}
-                        color={trackTab === "empreendedorismo" ? "brand.secondary" : "fg.muted"}
-                        fontWeight={trackTab === "empreendedorismo" ? "bold" : "medium"}
-                        px={4}
-                        borderRadius="lg"
-                        whiteSpace="nowrap"
-                        minW={{ base: "100%", md: "fit-content" }}
-                        w={{ base: "100%", md: "auto" }}
-                        _hover={{ bg: "brand.secondary/3", color: "brand.secondary" }}
-                        mx={{ base: 0, md: 2 }}
-                    >
-                        {t("learn.trackEntrepreneurship")}
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setTrackTab("empregabilidade")}
-                        bg={trackTab === "empregabilidade" ? "brand.secondary/10" : "transparent"}
-                        color={trackTab === "empregabilidade" ? "brand.secondary" : "fg.muted"}
-                        fontWeight={trackTab === "empregabilidade" ? "bold" : "medium"}
-                        px={4}
-                        borderRadius="lg"
-                        whiteSpace="nowrap"
-                        minW={{ base: "100%", md: "fit-content" }}
-                        w={{ base: "100%", md: "auto" }}
-                        _hover={{ bg: "brand.secondary/3", color: "brand.secondary" }}
-                    >
-                        {t("learn.trackEmployability")}
-                    </Button>
+                    {LEARN_TABS.map((tab) => (
+                        <TabButton
+                            key={tab}
+                            label={TRACK_LABELS[tab]}
+                            active={trackTab === tab}
+                            onClick={() => setTrackTab(tab)}
+                        />
+                    ))}
                 </Flex>
+                )}
 
                 {user && (
-                    <Flex bg="bg.surface" p={1} borderRadius="xl" boxShadow="sm" mb={6} width="fit-content" mx="auto">
-                        <Button
-                            variant="ghost"
-                            size="sm"
+                    <Flex bg="bg.surface" p={1} borderRadius="xl" boxShadow="sm" mb={6} gap={2} width="fit-content" mx="auto">
+                        <TabButton
+                            label={t("learn.allCoursesTab")}
+                            active={activeTab === "all"}
                             onClick={() => setActiveTab("all")}
-                            bg={activeTab === "all" ? "brand.secondary/10" : "transparent"}
-                            color={activeTab === "all" ? "brand.secondary" : "fg.muted"}
-                            fontWeight={activeTab === "all" ? "bold" : "medium"}
-                            borderRadius="lg"
-                            paddingX={3}
-                            paddingY={1}
-                            marginRight={3}
-                            _hover={{
-                                bg: "brand.secondary/3",
-                                color: "brand.secondary",
-                            }}
-                        >
-                            {t("learn.allCoursesTab")}
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="sm"
+                            fullWidthOnMobile={false}
+                        />
+                        <TabButton
+                            label={t("learn.myCoursesTab")}
+                            active={activeTab === "my"}
                             onClick={() => setActiveTab("my")}
-                            bg={activeTab === "my" ? "brand.secondary/10" : "transparent"}
-                            color={activeTab === "my" ? "brand.secondary" : "fg.muted"}
-                            fontWeight={activeTab === "my" ? "bold" : "medium"}
-                            borderRadius="lg"
-                            paddingX={3}
-                            paddingY={1}
-                            _hover={{
-                                bg: "brand.secondary/3",
-                                color: "brand.secondary",
-                            }}
-                        >
-                            {t("learn.myCoursesTab")}
-                        </Button>
+                            fullWidthOnMobile={false}
+                        />
                     </Flex>
                 )}
 
@@ -389,18 +347,42 @@ export default function LearnPage() {
                         {activeTab === "all" ? (
                             <Box>
                                 {!hasActiveFilters && (
-                                    <Flex align="center" gap={2} mb={4}>
-                                        <Icon as={LuBookOpen} color="brand.secondary" />
-                                        <Text fontWeight="bold" fontSize="lg" color="fg.default">
-                                            {TRACK_LABELS[trackTab]} ({filteredCourses.length})
-                                        </Text>
-                                    </Flex>
+                                    <Box mb={4}>
+                                        <Flex align="center" gap={2}>
+                                            <Icon
+                                                as={isCommunityTab ? LuUsers : LuBookOpen}
+                                                color="brand.secondary"
+                                            />
+                                            <Text fontWeight="bold" fontSize="lg" color="fg.default">
+                                                {TRACK_LABELS[trackTab]} ({filteredCourses.length})
+                                            </Text>
+                                        </Flex>
+                                        {isCommunityTab && (
+                                            <Text fontSize="sm" color="fg.muted" mt={1}>
+                                                {t("learn.trackCommunityDesc")}
+                                            </Text>
+                                        )}
+                                    </Box>
                                 )}
                                 {filteredCourses.length === 0 ? (
-                                    <Flex direction="column" align="center" py="60px" gap="12px" color="fg.muted">
-                                        <Icon as={LuBookOpen} boxSize="48px" opacity={0.3} />
-                                        <Text fontWeight="600">{t("learn.noCoursesTitle")}</Text>
-                                        <Text fontSize="sm">{t("learn.noCoursesDesc")}</Text>
+                                    <Flex direction="column" align="center" py="60px" px={4} gap="12px" color="fg.muted" textAlign="center">
+                                        <Icon
+                                            as={isCommunityTab && !hasActiveFilters ? LuUsers : LuBookOpen}
+                                            boxSize="48px"
+                                            opacity={0.3}
+                                        />
+                                        {/* An empty Comunidade tab is not a failed
+                                            search — say what will fill it. */}
+                                        <Text fontWeight="600">
+                                            {isCommunityTab && !hasActiveFilters
+                                                ? t("learn.noCommunityCoursesTitle")
+                                                : t("learn.noCoursesTitle")}
+                                        </Text>
+                                        <Text fontSize="sm" maxW="420px">
+                                            {isCommunityTab && !hasActiveFilters
+                                                ? t("learn.noCommunityCoursesDesc")
+                                                : t("learn.noCoursesDesc")}
+                                        </Text>
                                     </Flex>
                                 ) : (
                                     <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>

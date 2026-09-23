@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { toJsDate } from "@/lib/utils";
 import { Box, Flex, Text, Icon, Button, Input, Image, Circle } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
@@ -16,7 +17,6 @@ import {
 import { useAuthStore } from "@/features/auth/store";
 import {
     getChatMessages,
-    subscribeToChatMessages,
     sendChatMessage,
     joinChatGroup,
     markMessagesAsRead,
@@ -45,7 +45,7 @@ function groupMessagesByDate(messages: DesapegaChatMessage[]): Map<string, Desap
     const groups = new Map<string, DesapegaChatMessage[]>();
     
     messages.forEach((msg) => {
-        const date = new Date(msg.createdAt);
+        const date = toJsDate(msg.createdAt) ?? new Date();
         const today = new Date();
         const yesterday = new Date(today);
         yesterday.setDate(yesterday.getDate() - 1);
@@ -129,15 +129,13 @@ export default function DesapegaChatPage() {
 
     useEffect(() => {
         if (!joined) return;
-        
-        const unsubscribe = subscribeToChatMessages(chatGroupId, (msgs) => {
+
+        getChatMessages(chatGroupId).then((msgs) => {
             setMessages(msgs);
             if (profile) {
                 markMessagesAsRead(chatGroupId, profile.uid);
             }
         });
-
-        return () => unsubscribe();
     }, [chatGroupId, joined, profile]);
 
     useEffect(() => {
@@ -190,7 +188,8 @@ export default function DesapegaChatPage() {
         }
     };
 
-    const formatTime = (date: Date) => {
+    const formatTime = (date: Date | null) => {
+        if (!date) return "";
         return new Intl.DateTimeFormat("pt-BR", {
             hour: "2-digit",
             minute: "2-digit",
@@ -375,7 +374,7 @@ export default function DesapegaChatPage() {
                                                     gap="4px"
                                                 >
                                                     <Text fontSize="11px" color="#8696a0">
-                                                        {formatTime(msg.createdAt)}
+                                                        {formatTime(toJsDate(msg.createdAt))}
                                                     </Text>
                                                     <MessageStatus isRead={isRead || false} isOwn={isOwn} />
                                                 </Flex>

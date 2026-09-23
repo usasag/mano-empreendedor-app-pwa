@@ -27,13 +27,12 @@ import {
 import { useAuthStore } from "@/features/auth/store";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { updateProfile } from "firebase/auth";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { storage } from "@/lib/firebase";
-import { compressImageFile, PROFILE_IMAGE_COMPRESSION } from "@/lib/images/compress";
-import { USER_REGION_OPTIONS, USER_SELECTABLE_REGIONS_SET, getUserSelectableNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
+import { updateUserProfile } from "@/features/users/services";
+import { uploadToR2 } from "@/lib/storage/r2";
+import { compressImageFile } from "@/lib/images/compress";
+import { compressionFor, IMAGE_SPECS } from "@/lib/images/specs";
+import { USER_REGION_OPTIONS, USER_SELECTABLE_REGIONS_SET, regionHasNucleos, getUserSelectableNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import type { UDVRegion, UserInterest } from "@/types";
 import { getUserEnrollments } from "@/features/learn/services";
@@ -236,23 +235,19 @@ export default function ProfilePage() {
         try {
             await updateProfile(user, { displayName: editName });
 
-            const docRef = doc(db, "users", user.uid);
-            
             // Check if adding instructor interest (capability is additive via interests)
             const hadInstructorBefore = profile?.interests?.includes("instrutor");
             const hasInstructorNow = editInterests.includes("instrutor");
             const shouldBecomeInstructor = !hadInstructorBefore && hasInstructorNow;
-            
-            const updateData: Record<string, unknown> = {
+            void shouldBecomeInstructor;
+
+            await updateUserProfile(user.uid, {
                 displayName: editName,
                 phone: editPhone,
                 region: editRegion,
-                nucleo_local: editNucleo,
+                nucleo_local: regionHasNucleos(editRegion) ? editNucleo : "",
                 interests: editInterests,
-                updatedAt: serverTimestamp(),
-            };
-            
-            await updateDoc(docRef, updateData);
+            });
 
             useAuthStore.setState((state) => ({
                 profile: state.profile
@@ -261,7 +256,7 @@ export default function ProfilePage() {
                           displayName: editName,
                           phone: editPhone,
                           region: editRegion,
-                          nucleo_local: editNucleo,
+                          nucleo_local: regionHasNucleos(editRegion) ? editNucleo : "",
                           interests: editInterests,
                       }
                     : null,
@@ -303,7 +298,8 @@ export default function ProfilePage() {
         if (!file || !user) return;
 
         const isImage = file.type.startsWith("image/");
-        const maxBytes = 2 * 1024 * 1024;
+        // Phone photos are often 3–8 MB; they are compressed before upload anyway.
+        const maxBytes = 20 * 1024 * 1024;
 
         if (!isImage) {
             toaster.error({ title: "Selecione uma imagem válida." });
@@ -311,25 +307,17 @@ export default function ProfilePage() {
         }
 
         if (file.size > maxBytes) {
-            toaster.error({ title: "A imagem deve ter no máximo 2MB." });
+            toaster.error({ title: "A imagem deve ter no máximo 20 MB." });
             return;
         }
 
         setUploadingPhoto(true);
         try {
-            const extension = file.name.split(".").pop() || "jpg";
-            const filePath = `users/${user.uid}/avatar_${Date.now()}.${extension}`;
-            const fileRef = ref(storage, filePath);
-            const compressed = await compressImageFile(file, PROFILE_IMAGE_COMPRESSION);
-
-            await uploadBytes(fileRef, compressed);
-            const photoURL = await getDownloadURL(fileRef);
+            const compressed = await compressImageFile(file, compressionFor("profilePhoto"));
+            const { url: photoURL } = await uploadToR2(compressed, `users/${user.uid}`);
 
             await updateProfile(user, { photoURL });
-            await updateDoc(doc(db, "users", user.uid), {
-                photoURL,
-                updatedAt: serverTimestamp(),
-            });
+            await updateUserProfile(user.uid, { photoURL });
 
             useAuthStore.setState((state) => ({
                 profile: state.profile
@@ -424,10 +412,8 @@ export default function ProfilePage() {
     const saveLanguagePreference = async () => {
         if (!user) return;
         try {
-            const docRef = doc(db, "users", user.uid);
-            await updateDoc(docRef, {
+            await updateUserProfile(user.uid, {
                 languagePreference: selectedLocale,
-                updatedAt: serverTimestamp(),
             });
 
             setLocale(selectedLocale);
@@ -601,6 +587,13 @@ export default function ProfilePage() {
                                 </Text>
                             </Flex>
                         )}
+                        <Text fontSize="xs" opacity={0.7} mt="4px">
+                            {t("images.profileHint", {
+                                ratio: IMAGE_SPECS.profilePhoto.ratioLabel,
+                                idealW: IMAGE_SPECS.profilePhoto.ideal.width,
+                                idealH: IMAGE_SPECS.profilePhoto.ideal.height,
+                            })}
+                        </Text>
                     </Box>
                 </Flex>
             </Box>
@@ -714,6 +707,8 @@ export default function ProfilePage() {
                                         </NativeSelectRoot>
                                     </Box>
 
+                                    {/* A região sem núcleos também dispensa o rótulo. */}
+                                    {(!editRegion || regionHasNucleos(editRegion)) && (
                                     <Box flex="1">
                                         <Flex align="center" gap="2" mb="2">
                                             <Icon as={LuMapPin} boxSize="14px" color="brand.primary" />
@@ -735,6 +730,7 @@ export default function ProfilePage() {
                                         </NativeSelectField>
                                         </NativeSelectRoot>
                                     </Box>
+                                    )}
                                 </Flex>
 
                                 <Box>
@@ -774,7 +770,7 @@ export default function ProfilePage() {
                                 <Flex gap={3} mt={2}>
                                     <Button
                                         flex="1"
-                                        variant="ghost"
+                                        variant="outline"
                                         borderRadius="xl"
                                         onClick={handleCancelEdit}
                                     >
@@ -1128,7 +1124,7 @@ export default function ProfilePage() {
                                             <Text fontSize="sm" fontWeight="700" color="fg.default">
                                                 {option.label}
                                             </Text>
-                                            <Text fontSize="xs" color="fg.muted" lineClamp={1}>
+                                            <Text fontSize="xs" color="fg.muted">
                                                 {option.description}
                                             </Text>
                                             <Flex align="center" gap="2" mt="1">
@@ -1250,7 +1246,7 @@ export default function ProfilePage() {
                         </Flex>
 
                         <Flex mt="5" gap="3">
-                            <Button flex="1" variant="ghost" borderRadius="xl" onClick={() => setLanguageOpen(false)}>
+                            <Button flex="1" variant="outline" borderRadius="xl" onClick={() => setLanguageOpen(false)}>
                                 {t("profile.languageCancel")}
                             </Button>
                             <Button flex="2" bg="brand.primary" color="white" borderRadius="xl" _hover={{ bg: "brand.primary.dark" }} onClick={saveLanguagePreference}>

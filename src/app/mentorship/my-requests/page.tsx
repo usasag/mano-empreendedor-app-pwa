@@ -75,6 +75,7 @@ export default function MyRequestsPage() {
         receivedRequests,
         sentRequests,
         loadingRequests,
+        errorRequests,
         fetchRequests,
         userMentorProfile,
     } = useMentorshipStore();
@@ -129,6 +130,27 @@ export default function MyRequestsPage() {
         return (
             <Flex justify="center" align="center" minH="100dvh" bg="bg.canvas">
                 <Spinner size="xl" color="brand.primary" />
+            </Flex>
+        );
+    }
+
+    if (errorRequests) {
+        return (
+            <Flex
+                direction="column"
+                justify="center"
+                align="center"
+                minH="100dvh"
+                bg="bg.canvas"
+                gap="16px"
+            >
+                <Text color="fg.muted">{t("common.loadError")}</Text>
+                <Button
+                    colorPalette="blue"
+                    onClick={() => fetchRequests(user.uid, !!userMentorProfile)}
+                >
+                    {t("common.retry")}
+                </Button>
             </Flex>
         );
     }
@@ -208,12 +230,12 @@ export default function MyRequestsPage() {
                                                     <Box
                                                         mt="12px"
                                                         p="12px"
-                                                        bg="green.50"
+                                                        colorPalette="green" bg="colorPalette.subtle"
                                                         borderRadius="12px"
                                                         border="1px solid"
-                                                        borderColor="green.200"
+                                                        borderColor="colorPalette.muted"
                                                     >
-                                                        <Text fontSize="sm" fontWeight="600" color="green.800">
+                                                        <Text fontSize="sm" fontWeight="600" color="colorPalette.fg">
                                                             Contato: {req.contactInfo}
                                                         </Text>
                                                     </Box>
@@ -325,7 +347,7 @@ export default function MyRequestsPage() {
                                                                     <HStack justify="flex-end" gap="8px">
                                                                         <Button
                                                                             size="sm"
-                                                                            variant="ghost"
+                                                                            variant="outline"
                                                                             onClick={() => {
                                                                                 setActionRequestId(null);
                                                                                 setActionStatus(null);

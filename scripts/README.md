@@ -10,7 +10,7 @@ This directory contains utility scripts for managing the Firebase backend.
 
 1. Ensure your Firebase Admin credentials are configured
 2. Set the required environment variables:
-   - `FIREBASE_SERVICE_ACCOUNT_KEY` - Your Firebase service account JSON (as string)
+   - `SERVICE_ACCOUNT_KEY` - Your Firebase service account JSON (as string)
    - `NEXT_PUBLIC_FIREBASE_PROJECT_ID` - Your Firebase project ID
    - The script loads `.env.local` automatically, so you can keep these values there.
    - Use a single-line JSON value and keep `\\n` line breaks in `private_key`.

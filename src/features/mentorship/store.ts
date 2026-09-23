@@ -15,30 +15,35 @@ interface MentorshipState {
     // Public Data
     mentors: MentorProfile[];
     loadingMentors: boolean;
+    errorMentors: boolean;
     fetchMentors: (region?: UDVRegion, expertise?: string) => Promise<void>;
 
     // User Data
     userMentorProfile: MentorProfile | null;
     loadingUserMentorProfile: boolean;
+    errorUserMentorProfile: boolean;
     fetchUserMentorProfile: (userId: string) => Promise<void>;
 
     // Requests
     receivedRequests: MentorshipRequest[];
     sentRequests: MentorshipRequest[];
     loadingRequests: boolean;
+    errorRequests: boolean;
     fetchRequests: (userId: string, isMentor: boolean) => Promise<void>;
 }
 
 export const useMentorshipStore = create<MentorshipState>((set) => ({
     mentors: [],
     loadingMentors: false,
+    errorMentors: false,
     fetchMentors: async (region, expertise) => {
-        set({ loadingMentors: true });
+        set({ loadingMentors: true, errorMentors: false });
         try {
             const mentors = await listMentors(region, expertise);
             set({ mentors });
         } catch (error) {
             log.error("Error fetching mentors:", error);
+            set({ errorMentors: true });
         } finally {
             set({ loadingMentors: false });
         }
@@ -46,13 +51,15 @@ export const useMentorshipStore = create<MentorshipState>((set) => ({
 
     userMentorProfile: null,
     loadingUserMentorProfile: false,
+    errorUserMentorProfile: false,
     fetchUserMentorProfile: async (userId) => {
-        set({ loadingUserMentorProfile: true });
+        set({ loadingUserMentorProfile: true, errorUserMentorProfile: false });
         try {
             const profile = await getMentorProfile(userId);
             set({ userMentorProfile: profile });
         } catch (error) {
             log.error("Error fetching user mentor profile:", error);
+            set({ errorUserMentorProfile: true });
         } finally {
             set({ loadingUserMentorProfile: false });
         }
@@ -61,8 +68,9 @@ export const useMentorshipStore = create<MentorshipState>((set) => ({
     receivedRequests: [],
     sentRequests: [],
     loadingRequests: false,
+    errorRequests: false,
     fetchRequests: async (userId, isMentor) => {
-        set({ loadingRequests: true });
+        set({ loadingRequests: true, errorRequests: false });
         try {
             const sent = await getMentorshipRequestsForMentee(userId);
             set({ sentRequests: sent });
@@ -75,6 +83,7 @@ export const useMentorshipStore = create<MentorshipState>((set) => ({
             }
         } catch (error) {
             log.error("Error fetching mentorship requests:", error);
+            set({ errorRequests: true });
         } finally {
             set({ loadingRequests: false });
         }

@@ -36,6 +36,7 @@ export default function MentorshipPage() {
     const {
         mentors,
         loadingMentors,
+        errorMentors,
         fetchMentors,
         userMentorProfile,
         fetchUserMentorProfile,
@@ -198,6 +199,27 @@ export default function MentorshipPage() {
                 {loadingMentors ? (
                     <Flex justify="center" py="40px">
                         <Spinner size="xl" color="brand.primary" />
+                    </Flex>
+                ) : errorMentors ? (
+                    <Flex
+                        direction="column"
+                        align="center"
+                        justify="center"
+                        py="40px"
+                        color="fg.muted"
+                        textAlign="center"
+                    >
+                        <Icon as={LuUsers} boxSize="48px" mb="12px" />
+                        <Text fontSize="lg" fontWeight="600">
+                            {t("common.loadError")}
+                        </Text>
+                        <Button
+                            mt="16px"
+                            colorPalette="blue"
+                            onClick={() => fetchMentors(selectedRegion || undefined)}
+                        >
+                            {t("common.retry")}
+                        </Button>
                     </Flex>
                 ) : filteredMentors.length > 0 ? (
                     <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap="16px">

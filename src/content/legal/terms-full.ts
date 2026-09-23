@@ -10,11 +10,11 @@ export const termsFullContent: Record<AppLocale, TermsSection[]> = {
     "pt-BR": [
         {
             title: "1. Aceitação dos Termos",
-            intro: "Ao acessar e utilizar a plataforma Mercado Pró-Familia (\"Plataforma\"), você concorda com estes Termos de Uso. Se você não concordar com qualquer parte destes termos, não utilize a Plataforma. Estes termos constituem um acordo legal entre você e a Plataforma.",
+            intro: "Ao acessar e utilizar a plataforma Rede Pró-Família (\"Plataforma\"), você concorda com estes Termos de Uso. Se você não concordar com qualquer parte destes termos, não utilize a Plataforma. Estes termos constituem um acordo legal entre você e a Plataforma.",
         },
         {
             title: "2. Descrição da Plataforma",
-            intro: "O Mercado Pró-Familia é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). A Plataforma oferece:",
+            intro: "A Rede Pró-Família é uma plataforma de empreendedorismo e educação desenvolvida para a comunidade da União do Vegetal (UDV). A Plataforma oferece:",
             bullets: [
                 "Marketplace regionalizado para compra e venda de produtos entre membros da comunidade",
                 "Plataforma de cursos online ministrados por instrutores da comunidade",
@@ -82,7 +82,7 @@ export const termsFullContent: Record<AppLocale, TermsSection[]> = {
         {
             title: "8. Propriedade Intelectual",
             bullets: [
-                "A marca \"Mercado Pró-Familia\" e todos os elementos visuais da Plataforma são de propriedade exclusiva da Plataforma",
+                "A marca \"Rede Pró-Família\" e todos os elementos visuais da Plataforma são de propriedade exclusiva da Plataforma",
                 "O conteúdo publicado pelos usuários (produtos, cursos, fotos) permanece de propriedade do usuário, que concede à Plataforma licença para exibição",
                 "O usuário declara possuir os direitos necessários sobre todo o conteúdo que publicar na Plataforma",
             ],
@@ -137,11 +137,11 @@ export const termsFullContent: Record<AppLocale, TermsSection[]> = {
     "en-US": [
         {
             title: "1. Acceptance of Terms",
-            intro: "By accessing and using the Mercado Pró-Familia platform (\"Platform\"), you agree to these Terms of Use. If you do not agree with any part of these terms, do not use the Platform. These terms constitute a legal agreement between you and the Platform.",
+            intro: "By accessing and using the Rede Pró-Família platform (\"Platform\"), you agree to these Terms of Use. If you do not agree with any part of these terms, do not use the Platform. These terms constitute a legal agreement between you and the Platform.",
         },
         {
             title: "2. Platform Description",
-            intro: "Mercado Pró-Familia is an entrepreneurship and education platform developed for the União do Vegetal (UDV) community. The Platform offers:",
+            intro: "Rede Pró-Família is an entrepreneurship and education platform developed for the União do Vegetal (UDV) community. The Platform offers:",
             bullets: [
                 "Regional marketplace for buying and selling products among community members",
                 "Online course platform taught by community instructors",
@@ -209,7 +209,7 @@ export const termsFullContent: Record<AppLocale, TermsSection[]> = {
         {
             title: "8. Intellectual Property",
             bullets: [
-                "The \"Mercado Pró-Familia\" brand and all visual elements of the Platform are the exclusive property of the Platform",
+                "The \"Rede Pró-Família\" brand and all visual elements of the Platform are the exclusive property of the Platform",
                 "Content published by users (products, courses, photos) remains the user's property, who grants the Platform a license for display",
                 "The user declares they hold the necessary rights to all content published on the Platform",
             ],

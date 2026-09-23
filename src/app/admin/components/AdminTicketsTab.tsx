@@ -15,6 +15,7 @@ import { LuSend, LuShieldCheck } from "react-icons/lu";
 import type { SupportTicket, TicketCategory, TicketPriority, TicketStatus } from "@/types/ticket";
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
 import { formatDateTime } from "./shared/format";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 interface AdminTicketsTabProps {
     tickets: SupportTicket[];
@@ -32,30 +33,32 @@ const statusColorMap: Record<TicketStatus, string> = {
     fechado: "gray",
 };
 
-const statusLabelMap: Record<TicketStatus, string> = {
-    aberto: "Aberto",
-    em_analise: "Em análise",
-    aguardando_usuario: "Aguardando usuário",
-    resolvido: "Resolvido",
-    fechado: "Fechado",
-};
-
-const categoryLabelMap: Record<TicketCategory, string> = {
-    suporte_loja: "Loja/Vendas",
-    suporte_mentoria: "Mentoria",
-    financeiro: "Financeiro",
-    tecnico: "Técnico",
-    outro: "Outro",
-};
-
-const priorityLabelMap: Record<TicketPriority, string> = {
-    baixa: "Baixa",
-    média: "Média",
-    alta: "Alta",
-    urgente: "Urgente",
-};
-
 export function AdminTicketsTab({ tickets, onUpdateStatus, onReply }: AdminTicketsTabProps) {
+    const { t } = useLanguage();
+
+    const statusLabelMap: Record<TicketStatus, string> = {
+        aberto: t("admin.tickets.statusAberto"),
+        em_analise: t("admin.tickets.statusEmAnalise"),
+        aguardando_usuario: t("admin.tickets.statusAguardandoUsuario"),
+        resolvido: t("admin.tickets.statusResolvido"),
+        fechado: t("admin.tickets.statusFechado"),
+    };
+
+    const categoryLabelMap: Record<TicketCategory, string> = {
+        suporte_loja: t("admin.tickets.catLoja"),
+        suporte_mentoria: t("admin.tickets.catMentoria"),
+        financeiro: t("admin.tickets.catFinanceiro"),
+        tecnico: t("admin.tickets.catTecnico"),
+        outro: t("admin.tickets.catOutro"),
+    };
+
+    const priorityLabelMap: Record<TicketPriority, string> = {
+        baixa: t("admin.tickets.priBaixa"),
+        média: t("admin.tickets.priMedia"),
+        alta: t("admin.tickets.priAlta"),
+        urgente: t("admin.tickets.priUrgente"),
+    };
+
     const [statusFilter, setStatusFilter] = useState<TicketStatus | "">("");
     const [categoryFilter, setCategoryFilter] = useState<TicketCategory | "">("");
     const [priorityFilter, setPriorityFilter] = useState<TicketPriority | "">("");
@@ -71,18 +74,18 @@ export function AdminTicketsTab({ tickets, onUpdateStatus, onReply }: AdminTicke
     }, [tickets, statusFilter, categoryFilter, priorityFilter]);
 
     if (tickets.length === 0) {
-        return <Text p={8} textAlign="center" color="fg.muted">Nenhum ticket encontrado.</Text>;
+        return <Text p={8} textAlign="center" color="fg.muted">{t("admin.tickets.noTickets")}</Text>;
     }
 
     return (
         <Box>
             <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
-                <Text fontWeight="700" mb={3}>Tickets ({filteredTickets.length})</Text>
+                <Text fontWeight="700" mb={3}>{t("admin.tickets.ticketsCount", { count: filteredTickets.length })}</Text>
                 <Flex gap={2} flexWrap="wrap">
                     <Box minW="190px">
                         <NativeSelectRoot size="sm">
                             <NativeSelectField value={statusFilter} onChange={(e) => setStatusFilter(e.currentTarget.value as TicketStatus | "") }>
-                                <option value="">Todos os status</option>
+                                <option value="">{t("admin.tickets.allStatuses")}</option>
                                 {statusOptions.map((status) => (
                                     <option key={status} value={status}>{statusLabelMap[status]}</option>
                                 ))}
@@ -92,23 +95,23 @@ export function AdminTicketsTab({ tickets, onUpdateStatus, onReply }: AdminTicke
                     <Box minW="190px">
                         <NativeSelectRoot size="sm">
                             <NativeSelectField value={categoryFilter} onChange={(e) => setCategoryFilter(e.currentTarget.value as TicketCategory | "") }>
-                                <option value="">Todas as categorias</option>
-                                <option value="suporte_loja">Loja/Vendas</option>
-                                <option value="suporte_mentoria">Mentoria</option>
-                                <option value="financeiro">Financeiro</option>
-                                <option value="tecnico">Técnico</option>
-                                <option value="outro">Outro</option>
+                                <option value="">{t("admin.tickets.allCategories")}</option>
+                                <option value="suporte_loja">{t("admin.tickets.catLoja")}</option>
+                                <option value="suporte_mentoria">{t("admin.tickets.catMentoria")}</option>
+                                <option value="financeiro">{t("admin.tickets.catFinanceiro")}</option>
+                                <option value="tecnico">{t("admin.tickets.catTecnico")}</option>
+                                <option value="outro">{t("admin.tickets.catOutro")}</option>
                             </NativeSelectField>
                         </NativeSelectRoot>
                     </Box>
                     <Box minW="190px">
                         <NativeSelectRoot size="sm">
                             <NativeSelectField value={priorityFilter} onChange={(e) => setPriorityFilter(e.currentTarget.value as TicketPriority | "") }>
-                                <option value="">Todas as prioridades</option>
-                                <option value="baixa">Baixa</option>
-                                <option value="media">Média</option>
-                                <option value="alta">Alta</option>
-                                <option value="urgente">Urgente</option>
+                                <option value="">{t("admin.tickets.allPriorities")}</option>
+                                <option value="baixa">{t("admin.tickets.priBaixa")}</option>
+                                <option value="media">{t("admin.tickets.priMedia")}</option>
+                                <option value="alta">{t("admin.tickets.priAlta")}</option>
+                                <option value="urgente">{t("admin.tickets.priUrgente")}</option>
                             </NativeSelectField>
                         </NativeSelectRoot>
                     </Box>
@@ -116,7 +119,7 @@ export function AdminTicketsTab({ tickets, onUpdateStatus, onReply }: AdminTicke
             </Box>
 
             {filteredTickets.length === 0 ? (
-                <Text p={8} textAlign="center" color="fg.muted">Nenhum ticket com os filtros selecionados.</Text>
+                <Text p={8} textAlign="center" color="fg.muted">{t("admin.tickets.noTicketsFiltered")}</Text>
             ) : (
                 filteredTickets.map((ticket, idx) => (
                     <Box key={ticket.id}>
@@ -137,11 +140,11 @@ export function AdminTicketsTab({ tickets, onUpdateStatus, onReply }: AdminTicke
                             </Flex>
 
                             <Text fontSize="xs" color="fg.muted" mb={2}>
-                                Solicitante: {ticket.requesterName} ({ticket.requesterEmail})
+                                {t("admin.tickets.requesterLabel", { name: ticket.requesterName, email: ticket.requesterEmail })}
                             </Text>
                             <Text fontSize="sm" mb={2}>{ticket.description}</Text>
                             <Text fontSize="xs" color="fg.muted" mb={3}>
-                                Última atualização: {formatDateTime(ticket.lastMessageAt)}
+                                {t("admin.tickets.lastUpdate", { date: formatDateTime(ticket.lastMessageAt) })}
                             </Text>
 
                             <Flex gap={2} flexWrap="wrap" mb={3}>
@@ -163,13 +166,13 @@ export function AdminTicketsTab({ tickets, onUpdateStatus, onReply }: AdminTicke
                             <Box bg="bg.panel" borderRadius="lg" p={3} border="1px solid" borderColor="border.default">
                                 <Flex align="center" gap={2} mb={2}>
                                     <Icon as={LuShieldCheck} color="red.500" />
-                                    <Text fontSize="xs" fontWeight="600">Resposta da administração</Text>
+                                    <Text fontSize="xs" fontWeight="600">{t("admin.tickets.adminReply")}</Text>
                                 </Flex>
                                 <Flex gap={2} align="start" direction={{ base: "column", md: "row" }}>
                                     <Input
                                         value={replyById[ticket.id] || ""}
                                         onChange={(e) => setReplyById((prev) => ({ ...prev, [ticket.id]: e.target.value }))}
-                                        placeholder="Digite uma resposta para este ticket"
+                                        placeholder={t("admin.tickets.replyPlaceholder")}
                                         borderRadius="lg"
                                         px={4}
                                     />
@@ -187,7 +190,7 @@ export function AdminTicketsTab({ tickets, onUpdateStatus, onReply }: AdminTicke
                                             setReplyById((prev) => ({ ...prev, [ticket.id]: "" }));
                                         }}
                                     >
-                                        <Icon as={LuSend} mr={2} /> Responder
+                                        <Icon as={LuSend} /> {t("admin.tickets.reply")}
                                     </Button>
                                 </Flex>
                             </Box>

@@ -36,6 +36,7 @@ export function LanguageToggle() {
             alignItems="center"
             gap="8px"
             px="12px"
+            minH="44px"
             borderRadius="lg"
             _hover={{ bg: "whiteAlpha.200" }}
             color="inherit"

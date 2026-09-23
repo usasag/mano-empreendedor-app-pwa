@@ -8,7 +8,6 @@ import {
     Text,
     Button,
     Icon,
-    Image,
     Badge,
     Separator,
 } from "@chakra-ui/react";
@@ -28,12 +27,14 @@ import { useCartStore, generateWhatsAppMessage, openWhatsApp } from "@/features/
 import { useAuthStore } from "@/features/auth/store";
 import { getStore } from "@/features/marketplace/services";
 import { toaster } from "@/components/ui/toaster";
+import { FitImage } from "@/components/ui/fit-image";
 import { createLogger } from "@/lib/logger";
 import { analyticsTracker } from "@/lib/analytics/tracker";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const log = createLogger("cart");
 import type { CartByStore } from "@/types/store";
+import { formatProductPrice, hasPriceOnRequest, isPriceOnRequest, lineTotal } from "@/features/marketplace/price";
 
 const MotionBox = motion.create(Box);
 
@@ -42,7 +43,7 @@ const formatCurrency = (value: number) =>
 
 export default function CartPage() {
     const { user, profile } = useAuthStore();
-    const { t } = useLanguage();
+    const { t, locale } = useLanguage();
     const {
         items,
         removeItem,
@@ -104,7 +105,10 @@ export default function CartPage() {
         const message = generateWhatsAppMessage(storeGroup.storeName, storeGroup.items, buyerName);
         openWhatsApp(phone, message);
 
-        const totalValue = storeGroup.items.reduce((total, item) => total + item.product.price * item.quantity, 0);
+        const totalValue = storeGroup.items.reduce(
+            (total, item) => total + lineTotal(item.product, item.quantity),
+            0
+        );
         const itemCount = storeGroup.items.reduce((total, item) => total + item.quantity, 0);
 
         void analyticsTracker.purchaseIntent(storeGroup.storeId, totalValue, itemCount, {
@@ -118,8 +122,10 @@ export default function CartPage() {
                 title: cartItem.product.title,
                 category: cartItem.product.tags?.[0] || "Sem categoria",
                 quantity: cartItem.quantity,
-                unitPrice: cartItem.product.price,
-                subtotal: cartItem.quantity * cartItem.product.price,
+                // Zero for a to-be-agreed item, so sales metrics never count a
+                // price nobody has settled on yet.
+                unitPrice: isPriceOnRequest(cartItem.product) ? 0 : cartItem.product.price,
+                subtotal: lineTotal(cartItem.product, cartItem.quantity),
             })),
         });
 
@@ -141,7 +147,7 @@ export default function CartPage() {
     const coursesItemCount = courseItems.length;
 
     return (
-        <Box pb="120px">
+        <Box pb="calc(190px + env(safe-area-inset-bottom))">
             {/* Header */}
             <Box
                 bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)"
@@ -160,6 +166,9 @@ export default function CartPage() {
                                 color="whiteAlpha.800"
                                 _hover={{ bg: "whiteAlpha.200" }}
                                 p={2}
+                                minW="44px"
+                                minH="44px"
+                                aria-label="Voltar"
                             >
                                 <Icon as={LuArrowLeft} boxSize="20px" />
                             </Button>
@@ -178,7 +187,7 @@ export default function CartPage() {
                 </Container>
             </Box>
 
-            <Container maxW="container.lg" mt="-30px" position="relative" zIndex={1}>
+            <Container maxW="container.lg" px={4} mt="-30px" position="relative" zIndex={1}>
                 {itemCount === 0 ? (
                     /* Empty Cart State */
                     <MotionBox
@@ -206,7 +215,7 @@ export default function CartPage() {
                                 _hover={{ bg: "brand.primary.dark" }}
                                 size="lg"
                             >
-                                <Icon as={LuStore} mr={2} />
+                                <Icon as={LuStore} />
                                 {t("cart.exploreBtn")}
                             </Button>
                         </Link>
@@ -256,7 +265,7 @@ export default function CartPage() {
                                                                     openWhatsApp(course.providerWhatsApp || "", message);
                                                                 }}
                                                             >
-                                                                <Icon as={LuMessageCircle} mr={2} /> {t("cart.whatsappBtn")}
+                                                                <Icon as={LuMessageCircle} /> {t("cart.whatsappBtn")}
                                                             </Button>
                                                         )}
                                                         <Button
@@ -267,7 +276,7 @@ export default function CartPage() {
                                                             borderRadius="xl"
                                                             onClick={() => removeCourseItem(course.courseId)}
                                                         >
-                                                            <Icon as={LuTrash2} mr={2} /> {t("cart.removeBtn")}
+                                                            <Icon as={LuTrash2} /> {t("cart.removeBtn")}
                                                         </Button>
                                                     </Flex>
                                                 </Flex>
@@ -340,7 +349,7 @@ export default function CartPage() {
                                                 _hover={{ bg: "red.50" }}
                                                 onClick={() => clearStoreItems(storeGroup.storeId)}
                                             >
-                                                <Icon as={LuTrash2} mr={2} />
+                                                <Icon as={LuTrash2} />
                                                 {t("cart.clearBtn")}
                                             </Button>
                                         </Flex>
@@ -360,12 +369,12 @@ export default function CartPage() {
                                                             flexShrink={0}
                                                         >
                                                             {item.product.images?.[0] ? (
-                                                                <Image
+                                                                <FitImage
                                                                     src={item.product.images[0]}
                                                                     alt={item.product.title}
+                                                                    kind="productPhoto"
                                                                     w="100%"
                                                                     h="100%"
-                                                                    objectFit="cover"
                                                                 />
                                                             ) : (
                                                                 <Flex
@@ -395,7 +404,7 @@ export default function CartPage() {
                                                                 fontSize="md"
                                                                 color="brand.primary"
                                                             >
-                                                                {formatCurrency(item.product.price)}
+                                                                {formatProductPrice(item.product, locale)}
                                                             </Text>
                                                         </Box>
                                                     </Flex>
@@ -447,6 +456,9 @@ export default function CartPage() {
                                                             _hover={{ color: "red.600", bg: "red.50" }}
                                                             onClick={() => removeItem(item.product.id)}
                                                             p={1}
+                                                            minW="44px"
+                                                            minH="44px"
+                                                            aria-label={t("cart.removeBtn")}
                                                         >
                                                             <Icon as={LuTrash2} boxSize="16px" />
                                                         </Button>
@@ -469,12 +481,19 @@ export default function CartPage() {
                                                 <Text fontWeight="700" fontSize="lg" color="fg.default">
                                                     {formatCurrency(
                                                         storeGroup.items.reduce(
-                                                            (total, item) => total + item.product.price * item.quantity,
+                                                            (total, item) => total + lineTotal(item.product, item.quantity),
                                                             0
                                                         )
                                                     )}
                                                 </Text>
                                             </Flex>
+                                            {/* Say why the total is lower than the
+                                                list of items suggests. */}
+                                            {hasPriceOnRequest(storeGroup.items) && (
+                                                <Text fontSize="xs" color="fg.muted" mb={3}>
+                                                    {t("cart.priceOnRequestNote")}
+                                                </Text>
+                                            )}
                                             <Button
                                                 w="100%"
                                                 bg="#25D366"
@@ -485,7 +504,7 @@ export default function CartPage() {
                                                 onClick={() => handleSendWhatsApp(storeGroup)}
                                                 disabled={!storePhones[storeGroup.storeId] || loadingPhones}
                                             >
-                                                <Icon as={LuMessageCircle} mr={2} />
+                                                <Icon as={LuMessageCircle} />
                                                 {t("cart.sendOrderBtn")}
                                             </Button>
                                         </Box>
@@ -522,7 +541,7 @@ export default function CartPage() {
                                                 <Text fontWeight="600">
                                                     {formatCurrency(
                                                         sg.items.reduce(
-                                                            (tValue, i) => tValue + i.product.price * i.quantity,
+                                                            (tValue, i) => tValue + lineTotal(i.product, i.quantity),
                                                             0
                                                         )
                                                     )}
@@ -562,7 +581,7 @@ export default function CartPage() {
                                         size="sm"
                                         onClick={clearCart}
                                     >
-                                        <Icon as={LuTrash2} mr={2} />
+                                        <Icon as={LuTrash2} />
                                         {t("cart.clearAllBtn")}
                                     </Button>
                                 </Box>
@@ -575,7 +594,7 @@ export default function CartPage() {
                     <Box
                         display={{ base: "block", lg: "none" }}
                         position="fixed"
-                        bottom="60px"
+                        bottom="calc(64px + env(safe-area-inset-bottom))"
                         left={0}
                         right={0}
                         bg="bg.surface"
@@ -603,7 +622,7 @@ export default function CartPage() {
                                 size="sm"
                                 onClick={clearCart}
                             >
-                                <Icon as={LuTrash2} mr={2} />
+                                <Icon as={LuTrash2} />
                                 {t("cart.clearBtn")}
                             </Button>
                         </Flex>

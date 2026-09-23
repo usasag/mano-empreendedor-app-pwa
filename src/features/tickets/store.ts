@@ -17,6 +17,7 @@ interface TicketsState {
     selectedMessages: TicketMessage[];
     loadingTickets: boolean;
     loadingMessages: boolean;
+    error: boolean;
 
     fetchRequesterTickets: (requesterId: string) => Promise<void>;
     fetchAdminTickets: (filters?: { status?: TicketStatus | ""; category?: TicketCategory | "" }) => Promise<void>;
@@ -31,26 +32,29 @@ export const useTicketsStore = create<TicketsState>((set) => ({
     selectedMessages: [],
     loadingTickets: false,
     loadingMessages: false,
+    error: false,
 
     fetchRequesterTickets: async (requesterId) => {
-        set({ loadingTickets: true });
+        set({ loadingTickets: true, error: false });
         try {
             const tickets = await listTicketsByRequester(requesterId);
             set({ requesterTickets: tickets });
         } catch (error) {
             log.error("Error fetching requester tickets:", error);
+            set({ error: true });
         } finally {
             set({ loadingTickets: false });
         }
     },
 
     fetchAdminTickets: async (filters) => {
-        set({ loadingTickets: true });
+        set({ loadingTickets: true, error: false });
         try {
             const tickets = await listTicketsForAdmin(filters);
             set({ adminTickets: tickets });
         } catch (error) {
             log.error("Error fetching admin tickets:", error);
+            set({ error: true });
         } finally {
             set({ loadingTickets: false });
         }

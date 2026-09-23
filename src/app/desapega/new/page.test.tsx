@@ -51,6 +51,17 @@ vi.mock("@/features/auth/store", () => ({
 
 vi.mock("@/features/desapega/services", () => ({
   createDesapegaItem: vi.fn(),
+  updateDesapegaItem: vi.fn(),
+}));
+
+vi.mock("@/lib/storage/r2", () => ({
+  uploadToR2: vi.fn().mockResolvedValue({ url: "https://cdn.example.com/desapega/x.jpg", key: "desapega/x.jpg" }),
+  deleteFromR2: vi.fn(),
+}));
+
+vi.mock("@/lib/ibge", () => ({
+  fetchStates: vi.fn().mockResolvedValue([]),
+  fetchCitiesByState: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock("@/components/ui/toaster", () => ({
@@ -143,20 +154,8 @@ describe('NewDesapegaItemPage Memory Leak Check', () => {
     // We can add a test id or search for the X icon.
     // But let's try to find the remove button by verifying the image is there first.
 
-    // Let's assume the remove button is the one associated with the image preview.
-    // The image preview has alt={`Preview ${index + 1}`}
-    const previewImg = screen.getByAltText('Preview 1');
-    expect(previewImg).toBeDefined();
-
-    // The remove button is a sibling or parent relative.
-    // It is a sibling of the Image in the Box.
-    // <Box position="absolute" ... onClick={() => removeImage(index)}> <Icon ... /> </Box>
-
-    // Let's find the parent of the image, then find the remove button inside it.
-    // The remove button has an onClick handler.
-    const previewContainer = previewImg.parentElement;
-    // The remove button is the second child (Image is first, Box is second).
-    const removeButton = previewContainer?.children[1];
+    expect(screen.getAllByAltText('Imagem 1').length).toBeGreaterThan(0);
+    const removeButton = screen.getByLabelText('Remover imagem 1');
 
     if (!removeButton) throw new Error("Remove button not found");
 

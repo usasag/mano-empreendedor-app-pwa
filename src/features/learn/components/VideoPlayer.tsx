@@ -3,6 +3,8 @@
 import { Box, AspectRatio, Flex, Text, Icon, Spinner } from "@chakra-ui/react";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { LuCircleAlert } from "react-icons/lu";
+// One parser for the player and the editor, so a URL the form accepts always plays.
+import { getYouTubeVideoId, isYouTubeUrl } from "@/features/learn/video-url";
 
 interface VideoPlayerProps {
     url: string;
@@ -10,49 +12,12 @@ interface VideoPlayerProps {
     onEnded?: () => void;
 }
 
-/**
- * Extract YouTube video ID from various URL formats:
- * - https://www.youtube.com/watch?v=VIDEO_ID
- * - https://youtu.be/VIDEO_ID
- * - https://youtube.com/embed/VIDEO_ID
- * - https://youtube.com/shorts/VIDEO_ID
- * - https://www.youtube.com/watch?v=VIDEO_ID&t=30
- */
-function getYouTubeVideoId(url: string): string | null {
-    try {
-        const urlObj = new URL(url);
-
-        // youtube.com/watch?v=ID
-        if (urlObj.hostname.includes("youtube.com") && urlObj.searchParams.has("v")) {
-            return urlObj.searchParams.get("v");
-        }
-
-        // youtu.be/ID
-        if (urlObj.hostname === "youtu.be") {
-            return urlObj.pathname.slice(1).split("/")[0] || null;
-        }
-
-        // youtube.com/embed/ID or youtube.com/shorts/ID
-        if (urlObj.hostname.includes("youtube.com")) {
-            const parts = urlObj.pathname.split("/").filter(Boolean);
-            if ((parts[0] === "embed" || parts[0] === "shorts") && parts[1]) {
-                return parts[1];
-            }
-        }
-    } catch {
-        // Fallback: try regex for malformed URLs
-        const match = url.match(/(?:v=|\/(?:embed|shorts)\/)([a-zA-Z0-9_-]{11})/);
-        if (match) return match[1];
-    }
-    return null;
-}
-
 export function VideoPlayer({ url, poster, onEnded }: VideoPlayerProps) {
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
 
-    const isYouTube = url.includes("youtube.com") || url.includes("youtu.be");
+    const isYouTube = isYouTubeUrl(url);
     const videoId = isYouTube ? getYouTubeVideoId(url) : null;
 
     // Listen for YouTube IFrame API postMessage events to detect video end

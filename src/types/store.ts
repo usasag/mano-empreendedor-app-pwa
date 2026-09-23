@@ -41,6 +41,13 @@ export interface Product {
     title: string;
     description: string;
     price: number;
+    /**
+     * The value is agreed with the buyer instead of being listed — for
+     * services quoted per job (arquitetura, reformas, consultoria). When true,
+     * `price` is 0 and must never be shown as a currency; see
+     * `src/features/marketplace/price.ts`.
+     */
+    priceOnRequest?: boolean;
     images: string[];
     tags: string[];
     is_featured: boolean;

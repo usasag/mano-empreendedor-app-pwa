@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { createLogger } from "@/lib/logger";
 import Link from "next/link";
 import { Box, Flex, Text, Icon, Input, Button } from "@chakra-ui/react";
 import { useForm } from "react-hook-form";
@@ -22,7 +23,7 @@ import {
 import { useAuthStore, type SignUpData } from "@/features/auth/store";
 import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
-import { USER_REGION_OPTIONS, getUserSelectableNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
+import { USER_REGION_OPTIONS, getUserSelectableNucleosByRegion, regionHasNucleos, INTEREST_OPTIONS } from "@/lib/constants";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -40,6 +41,8 @@ type Step1Form = {
     password: string;
     confirmPassword: string;
 };
+
+const log = createLogger("register");
 
 export default function RegisterPage() {
     const router = useRouter();
@@ -104,6 +107,13 @@ export default function RegisterPage() {
         setStep(2);
     };
 
+    const missingFields = [
+        !selectedRegion && t("register.regionLabel"),
+        outsideBrazil && !outsideBrazilLocation.trim() && t("register.outsideLocationField"),
+        !outsideBrazil && !selectedState && t("register.stateLabel"),
+        !outsideBrazil && !selectedCity && t("register.cityLabel"),
+    ].filter((field): field is string => Boolean(field));
+
     const toggleInterest = (interest: UserInterest) => {
         setSelectedInterests((prev) =>
             prev.includes(interest)
@@ -151,10 +161,16 @@ export default function RegisterPage() {
             } else {
                 router.push("/");
             }
-        } catch {
+        } catch (err: unknown) {
+            // The store knows exactly what went wrong — including that the
+            // account may already exist and signing in is what unblocks the
+            // person. Replacing that with "tente novamente mais tarde" left
+            // them retrying a sign-up that could never succeed.
+            const detail = err instanceof Error && err.message ? err.message : null;
+            log.error("Sign up failed on the register screen:", detail || err);
             toaster.error({
                 title: t("register.errorCreateTitle"),
-                description: t("register.errorCreateDesc"),
+                description: detail || t("register.errorCreateDesc"),
             });
         }
     };
@@ -179,7 +195,7 @@ export default function RegisterPage() {
             >
                 <Flex justify="space-between" align="center" mb="10px">
                     <Link href="/login">
-                        <Flex align="center" gap="6px" opacity={0.85}>
+                        <Flex align="center" gap="6px" opacity={0.85} minH="44px" py="10px" pr="8px">
                             <Icon as={LuArrowLeft} boxSize="20px" />
                             <Text fontSize="sm" fontWeight="500">
                                 {t("register.back")}
@@ -254,6 +270,7 @@ export default function RegisterPage() {
                                             _focus={{ outline: "none", boxShadow: "none" }}
                                             _placeholder={{ color: "fg.muted" }}
                                             color="fg.default"
+                                            minH="44px"
                                         />
                                     </Flex>
                                     {errors.displayName && (
@@ -286,6 +303,7 @@ export default function RegisterPage() {
                                             _focus={{ outline: "none", boxShadow: "none" }}
                                             _placeholder={{ color: "fg.muted" }}
                                             color="fg.default"
+                                            minH="44px"
                                         />
                                     </Flex>
                                     {errors.email && (
@@ -318,6 +336,7 @@ export default function RegisterPage() {
                                             _focus={{ outline: "none", boxShadow: "none" }}
                                             _placeholder={{ color: "fg.muted" }}
                                             color="fg.default"
+                                            minH="44px"
                                         />
                                     </Flex>
                                     {errors.phone && (
@@ -351,14 +370,21 @@ export default function RegisterPage() {
                                             _focus={{ outline: "none", boxShadow: "none" }}
                                             _placeholder={{ color: "fg.muted" }}
                                             color="fg.default"
+                                            minH="44px"
                                         />
+                                        {/* Was minW="auto": a 22px-wide target with no accessible
+                                            name. 44px is the comfortable minimum on a phone, and
+                                            matches the same control on the login page. */}
                                         <Button
                                             variant="ghost"
                                             size="sm"
                                             onClick={() => setShowPassword(!showPassword)}
                                             ml="8px"
                                             p={0}
-                                            minW="auto"
+                                            minW="44px"
+                                            minH="44px"
+                                            aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
+                                            title={showPassword ? t("login.hidePassword") : t("login.showPassword")}
                                         >
                                             <Icon as={showPassword ? LuEyeOff : LuEye} boxSize="20px" color="fg.muted" />
                                         </Button>
@@ -393,6 +419,7 @@ export default function RegisterPage() {
                                             _focus={{ outline: "none", boxShadow: "none" }}
                                             _placeholder={{ color: "fg.muted" }}
                                             color="fg.default"
+                                            minH="44px"
                                         />
                                     </Flex>
                                     {errors.confirmPassword && (
@@ -408,6 +435,7 @@ export default function RegisterPage() {
                                     bg="linear-gradient(135deg, #14B8A6 0%, #0D9488 100%)"
                                     color="white"
                                     py="15px"
+                                    minH="48px"
                                     borderRadius="14px"
                                     fontWeight="700"
                                     fontSize="md"
@@ -475,7 +503,10 @@ export default function RegisterPage() {
                             </Flex>
                         </Box>
 
-                        {/* Núcleo Dropdown */}
+                        {/* Núcleo — label and field together. A região with none
+                            leaves nothing to say, so the whole block goes
+                            rather than a heading over an explanation. */}
+                        {(!selectedRegion || regionHasNucleos(selectedRegion)) && (
                         <Box mb="14px">
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
                                 {t("register.nucleoLabel")}
@@ -505,6 +536,7 @@ export default function RegisterPage() {
                                 </NativeSelectRoot>
                             </Flex>
                         </Box>
+                        )}
 
                         {/* Outside Brazil toggle + State/Location */}
                         <Box mb="14px">
@@ -552,6 +584,7 @@ export default function RegisterPage() {
                                             _focus={{ outline: "none", boxShadow: "none" }}
                                             _placeholder={{ color: "fg.muted" }}
                                             color="fg.default"
+                                            minH="44px"
                                         />
                                     </Flex>
                                 </>
@@ -675,6 +708,12 @@ export default function RegisterPage() {
                             </Text>
                         </Box>
 
+                        {missingFields.length > 0 && (
+                            <Text fontSize="xs" color="fg.muted" textAlign="center" mb="10px">
+                                {t("register.missingHint", { fields: missingFields.join(", ") })}
+                            </Text>
+                        )}
+
                         <Flex gap="12px">
                             <Button
                                 onClick={() => setStep(1)}
@@ -697,10 +736,10 @@ export default function RegisterPage() {
                                 py="15px"
                                 borderRadius="14px"
                                 fontWeight="700"
-                                opacity={!selectedRegion || (!outsideBrazil && (!selectedState || !selectedCity)) || (outsideBrazil && !outsideBrazilLocation.trim()) ? 0.6 : 1}
+                                opacity={missingFields.length > 0 ? 0.6 : 1}
                                 _hover={{ opacity: 0.9 }}
                                 loading={loading}
-                                disabled={!selectedRegion || (!outsideBrazil && (!selectedState || !selectedCity)) || (outsideBrazil && !outsideBrazilLocation.trim()) || loading}
+                                disabled={missingFields.length > 0 || loading}
                             >
                                 {!loading && t("register.createAccountButton")}
                             </Button>
@@ -709,12 +748,12 @@ export default function RegisterPage() {
                 )}
 
                 {/* Login Link */}
-                <Flex justify="center" mt="24px" gap="6px">
+                <Flex justify="center" align="center" mt="24px" gap="6px">
                     <Text fontSize="sm" color="fg.muted">
                         {t("register.haveAccount")}
                     </Text>
                     <Link href="/login">
-                        <Text fontSize="sm" fontWeight="700" color="brand.secondary">
+                        <Text fontSize="sm" fontWeight="700" color="brand.secondary" py="12px" px="8px">
                             {t("register.signIn")}
                         </Text>
                     </Link>
@@ -726,15 +765,15 @@ export default function RegisterPage() {
                         {t("register.legalIntro")}
                     </Text>
                 </Flex>
-                <Flex justify="center" gap="4px" wrap="wrap">
+                <Flex justify="center" align="center" gap="4px" wrap="wrap">
                     <Link href="/termos">
-                        <Text fontSize="xs" color="brand.secondary" _hover={{ textDecoration: "underline" }}>
+                        <Text fontSize="xs" color="brand.secondary" py="12px" px="6px" _hover={{ textDecoration: "underline" }}>
                             {t("register.terms")}
                         </Text>
                     </Link>
                     <Text fontSize="xs" color="fg.muted">{t("register.and")}</Text>
                     <Link href="/privacidade">
-                        <Text fontSize="xs" color="brand.secondary" _hover={{ textDecoration: "underline" }}>
+                        <Text fontSize="xs" color="brand.secondary" py="12px" px="6px" _hover={{ textDecoration: "underline" }}>
                             {t("register.privacy")}
                         </Text>
                     </Link>

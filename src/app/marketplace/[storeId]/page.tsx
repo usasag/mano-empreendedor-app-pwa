@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
-import { Box, Flex, Text, Icon, Image, SimpleGrid, Spinner, Badge } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, SimpleGrid, Spinner, Badge } from "@chakra-ui/react";
+import { FitImage } from "@/components/ui/fit-image";
 import { motion } from "framer-motion";
 import {
     LuStore,
@@ -69,7 +70,15 @@ export default function StoreDetailPage() {
         );
     }
 
-    if (!store) {
+    // A store only becomes public after the FINAL review. Until then a direct
+    // link would expose a shop its owner is still assembling — the owner and
+    // administrators keep access, since reviewing it is the whole point.
+    const canPreview = Boolean(
+        store && (store.ownerId === user?.uid || profile?.role === "administrador")
+    );
+    const isPubliclyVisible = store?.status === "approved" || canPreview;
+
+    if (!store || !isPubliclyVisible) {
         return (
             <Flex direction="column" align="center" justify="center" minH="60vh" gap="16px">
                 <Icon as={LuStore} boxSize="64px" color="fg.muted" opacity={0.3} />
@@ -85,10 +94,14 @@ export default function StoreDetailPage() {
         <Box as="main">
             {/* Store Header / Cover */}
             <Box position="relative">
-                <Box h={{ base: "180px", md: "240px" }} bg="brand.primary" position="relative" overflow="hidden"
+                <Box
+                    {...(store.coverImage
+                        ? { aspectRatio: 16 / 9, maxH: { md: "380px" } }
+                        : { h: { base: "180px", md: "240px" } })}
+                    bg="brand.primary" position="relative" overflow="hidden"
                     borderRadius={{ base: "0 0 28px 28px", md: "0 0 32px 32px" }}>
                     {store.coverImage ? (
-                        <Image src={store.coverImage} alt={store.name} w="100%" h="100%" objectFit="cover" />
+                        <FitImage src={store.coverImage} alt={store.name} kind="storeCover" w="100%" h="100%" loading="eager" />
                     ) : (
                         <Flex w="100%" h="100%" align="center" justify="center"
                             bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)">
@@ -98,13 +111,13 @@ export default function StoreDetailPage() {
 
                     <Flex position="absolute" top="16px" left="16px" right="16px" justify="space-between">
                         <Link href="/marketplace" aria-label={t("marketplace.backBtnAriaLabel")}>
-                            <Flex align="center" gap="6px" bg="rgba(0,0,0,0.3)" px="12px" py="8px" borderRadius="12px" color="white" cursor="pointer" {...focusRingStyleOnDark}>
+                            <Flex align="center" gap="6px" bg="rgba(0,0,0,0.3)" px="12px" minH="44px" borderRadius="12px" color="white" cursor="pointer" {...focusRingStyleOnDark}>
                                 <Icon as={LuArrowLeft} boxSize="18px" />
                                 <Text fontSize="sm" fontWeight="500">{t("marketplace.backBtn")}</Text>
                             </Flex>
                         </Link>
                         <Link href="/cart">
-                            <Box position="relative" p="8px" borderRadius="12px" bg="rgba(0,0,0,0.3)" color="white" cursor="pointer">
+                            <Flex position="relative" w="44px" h="44px" align="center" justify="center" borderRadius="12px" bg="rgba(0,0,0,0.3)" color="white" cursor="pointer" aria-label={t("navigation.cart")}>
                                 <Icon as={LuShoppingCart} boxSize="20px" />
                                 {cartItemCount > 0 && (
                                     <Flex position="absolute" top="-4px" right="-4px" bg="red.500" borderRadius="full"
@@ -112,7 +125,7 @@ export default function StoreDetailPage() {
                                         {cartItemCount}
                                     </Flex>
                                 )}
-                            </Box>
+                            </Flex>
                         </Link>
                     </Flex>
                 </Box>
@@ -121,7 +134,7 @@ export default function StoreDetailPage() {
                     <Box w="72px" h="72px" borderRadius="20px" bg="bg.surface" p="3px" boxShadow="lg">
                         <Box w="100%" h="100%" borderRadius="17px" overflow="hidden" bg="bg.panel">
                             {store.logoImage ? (
-                                <Image src={store.logoImage} alt={store.name} w="100%" h="100%" objectFit="cover" />
+                                <FitImage src={store.logoImage} alt={store.name} kind="storeLogo" w="100%" h="100%" loading="eager" />
                             ) : (
                                 <Flex w="100%" h="100%" align="center" justify="center">
                                     <Icon as={LuStore} boxSize="28px" color="fg.muted" />

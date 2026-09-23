@@ -1,38 +1,20 @@
-"use client";
+"use server";
 
-import {
-    collection,
-    doc,
-    getDoc,
-    getDocs,
-    addDoc,
-    setDoc,
-    updateDoc,
-    deleteDoc,
-    query,
-    where,
-    limit,
-    orderBy,
-    serverTimestamp,
-    onSnapshot,
-    increment,
-    arrayUnion,
-    writeBatch,
-} from "firebase/firestore";
-import type { QueryConstraint } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
-import { db, storage } from "@/lib/firebase";
-import { resolveStorageObjectPath } from "@/lib/firebase/storagePaths";
-import { compressImageFile } from "@/lib/images/compress";
+import { mongoDb } from "@/lib/mongodb";
+import { deleteR2Object } from "@/lib/storage/r2-server";
+import { removeUndefined } from "@/lib/utils";
+import { createLogger } from "@/lib/logger";
+import { requireUser } from "@/lib/auth/server";
 import type {
     DesapegaItem,
     DesapegaChatGroup,
     DesapegaChatMessage,
     DesapegaChatMembership,
     DesapegaItemStatus,
+    DesapegaDonationType,
 } from "@/types";
+import { hasValidPrice } from "./price";
 import type { UDVRegion } from "@/types/user";
-import { createLogger } from "@/lib/logger";
 
 const log = createLogger("desapega");
 
@@ -41,13 +23,86 @@ const CHAT_GROUPS_COLLECTION = "desapega_chat_groups";
 const CHAT_MESSAGES_COLLECTION = "desapega_chat_messages";
 const CHAT_MEMBERSHIPS_COLLECTION = "desapega_chat_memberships";
 
-async function deleteStorageImage(urlOrPath: string): Promise<void> {
-    const objectPath = resolveStorageObjectPath(urlOrPath);
-    if (!objectPath) {
-        log.warn("Skipping storage delete; unrecognized path:", urlOrPath);
-        return;
+/** Allow only the target user themselves or an administrator. */
+async function requireSelfOrAdmin(uid: string) {
+    const me = await requireUser();
+    if (me.uid !== uid && me.role !== "administrador") {
+        throw new Error("FORBIDDEN");
     }
-    await deleteObject(ref(storage, objectPath));
+    return me;
+}
+
+/** Require the caller to own the given desapega item, or be an administrator. */
+async function requireItemOwnerOrAdmin(itemId: string) {
+    const me = await requireUser();
+    if (me.role === "administrador") return me;
+    const item = await mongoDb.collection<ItemDoc>(ITEMS_COLLECTION).findOne({ _id: itemId });
+    if (!item || item.sellerId !== me.uid) {
+        throw new Error("FORBIDDEN");
+    }
+    return me;
+}
+
+type ItemDoc = Omit<DesapegaItem, "createdAt" | "updatedAt"> & {
+    _id: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+type ChatGroupDoc = Omit<DesapegaChatGroup, "createdAt" | "updatedAt"> & {
+    _id: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+type ChatMessageDoc = Omit<DesapegaChatMessage, "createdAt"> & {
+    _id: string;
+    createdAt: string;
+};
+
+type ChatMembershipDoc = Omit<DesapegaChatMembership, "joinedAt" | "lastReadAt"> & {
+    _id: string;
+    joinedAt: string;
+    lastReadAt?: string;
+};
+
+function mapItem(doc: ItemDoc): DesapegaItem {
+    const { _id, createdAt, updatedAt, ...rest } = doc;
+    return {
+        ...rest,
+        id: _id,
+        createdAt: new Date(createdAt),
+        updatedAt: new Date(updatedAt),
+    };
+}
+
+function mapGroup(doc: ChatGroupDoc): DesapegaChatGroup {
+    const { _id, createdAt, updatedAt, ...rest } = doc;
+    return {
+        ...rest,
+        id: _id,
+        createdAt: new Date(createdAt),
+        updatedAt: new Date(updatedAt),
+    };
+}
+
+function mapMessage(doc: ChatMessageDoc): DesapegaChatMessage {
+    const { _id, createdAt, ...rest } = doc;
+    return {
+        ...rest,
+        id: _id,
+        createdAt: new Date(createdAt),
+    };
+}
+
+function mapMembership(doc: ChatMembershipDoc): DesapegaChatMembership {
+    const { _id, joinedAt, lastReadAt, ...rest } = doc;
+    return {
+        ...rest,
+        id: _id,
+        joinedAt: new Date(joinedAt),
+        lastReadAt: lastReadAt ? new Date(lastReadAt) : undefined,
+    };
 }
 
 function generateWhatsAppLink(phone: string, itemName: string): string {
@@ -56,116 +111,144 @@ function generateWhatsAppLink(phone: string, itemName: string): string {
     return `https://wa.me/55${cleanPhone}?text=${message}`;
 }
 
+/** Server actions accept any payload, so the price rule is enforced here too. */
+function assertValidPrice(data: Pick<DesapegaItem, "price" | "priceNegotiable">) {
+    if (!hasValidPrice(data)) {
+        throw new Error("INVALID_PRICE");
+    }
+}
+
+// --- Item Services ---
+
 export async function createDesapegaItem(
     data: Omit<DesapegaItem, "id" | "createdAt" | "updatedAt">,
-    images: File[]
+    imageUrls: string[]
 ): Promise<DesapegaItem> {
-    log.info("Creating desapega item:", data.title);
-    
-    const imageUrls: string[] = [];
-    for (let i = 0; i < images.length; i++) {
-        const compressed = await compressImageFile(images[i]);
-        const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${compressed.name}`);
-        await uploadBytes(imageRef, compressed);
-        const url = await getDownloadURL(imageRef);
-        imageUrls.push(url);
+    const me = await requireUser();
+    if (data.sellerId !== me.uid && me.role !== "administrador") {
+        throw new Error("FORBIDDEN");
     }
+    assertValidPrice(data);
+    log.info("Creating desapega item:", data.title);
 
-    const whatsappLink = data.sellerPhone 
-        ? generateWhatsAppLink(data.sellerPhone, data.title) 
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const whatsappLink = data.sellerPhone
+        ? generateWhatsAppLink(data.sellerPhone, data.title)
         : undefined;
 
-    const docRef = await addDoc(collection(db, ITEMS_COLLECTION), {
+    const itemDoc = removeUndefined({
         ...data,
+        _id: id,
+        id,
         images: imageUrls,
         whatsappLink,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: now,
+        updatedAt: now,
     });
 
-    log.info("Desapega item created:", docRef.id);
-    
+    await mongoDb.collection(ITEMS_COLLECTION).insertOne(itemDoc);
+    log.info("Desapega item created:", id);
+
     return {
-        id: docRef.id,
         ...data,
+        id,
         images: imageUrls,
         whatsappLink,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date(now),
+        updatedAt: new Date(now),
     };
 }
 
+/**
+ * What a seller may change on their own listing. Anything else in the payload
+ * (seller, status, whatsappLink…) is dropped: a server action receives
+ * whatever the client sends, and a hand-written whatsappLink would be opened
+ * by every buyer who taps "Chamar no WhatsApp".
+ */
+const EDITABLE_FIELDS = [
+    "title",
+    "description",
+    "price",
+    "priceNegotiable",
+    "originalPrice",
+    "condition",
+    "category",
+    "state",
+    "stateName",
+    "city",
+    "images",
+] as const;
+
+type EditableItemFields = Pick<DesapegaItem, (typeof EDITABLE_FIELDS)[number]>;
+
 export async function updateDesapegaItem(
     itemId: string,
-    data: Partial<Omit<DesapegaItem, "id" | "createdAt" | "updatedAt">>,
-    newImages?: File[]
+    data: Partial<EditableItemFields>,
+    newImageUrls?: string[]
 ): Promise<void> {
+    await requireItemOwnerOrAdmin(itemId);
+    const current = await getDesapegaItem(itemId);
+    if (!current) {
+        throw new Error("Item not found");
+    }
+
+    const allowed: Record<string, unknown> = {};
+    for (const field of EDITABLE_FIELDS) {
+        allowed[field] = data[field];
+    }
+
+    if (data.price !== undefined || data.priceNegotiable !== undefined) {
+        assertValidPrice({
+            price: data.price ?? current.price,
+            priceNegotiable: data.priceNegotiable ?? current.priceNegotiable,
+        });
+    }
     log.info("Updating desapega item:", itemId);
-    
-    const updateData: Record<string, unknown> = {
-        ...data,
-        updatedAt: serverTimestamp(),
-    };
 
-    if (data.sellerPhone && data.title) {
-        updateData.whatsappLink = generateWhatsAppLink(data.sellerPhone, data.title);
+    const updateData: Record<string, unknown> = removeUndefined({
+        ...allowed,
+        updatedAt: new Date().toISOString(),
+    });
+
+    if (current.sellerPhone) {
+        updateData.whatsappLink = generateWhatsAppLink(current.sellerPhone, data.title ?? current.title);
     }
 
-    if (newImages && newImages.length > 0) {
-        const currentItem = await getDesapegaItem(itemId);
-        const imageUrls = [...(currentItem?.images || [])];
-        
-        for (let i = 0; i < newImages.length; i++) {
-            const compressed = await compressImageFile(newImages[i]);
-            const imageRef = ref(storage, `desapega/${Date.now()}_${i}_${compressed.name}`);
-            await uploadBytes(imageRef, compressed);
-            const url = await getDownloadURL(imageRef);
-            imageUrls.push(url);
-        }
-        updateData.images = imageUrls;
+    if (newImageUrls && newImageUrls.length > 0) {
+        updateData.images = [...(current.images || []), ...newImageUrls];
     }
 
-    const docRef = doc(db, ITEMS_COLLECTION, itemId);
-    await updateDoc(docRef, updateData);
+    await mongoDb.collection(ITEMS_COLLECTION).updateOne({ _id: itemId }, { $set: updateData });
     log.info("Desapega item updated:", itemId);
 }
 
 export async function deleteDesapegaItem(itemId: string): Promise<void> {
+    await requireItemOwnerOrAdmin(itemId);
     log.info("Deleting desapega item:", itemId);
-    
+
     const item = await getDesapegaItem(itemId);
     if (!item) {
         throw new Error("Item not found");
     }
-    
+
     await Promise.all(
         item.images.map(async (imageUrl) => {
             try {
-                await deleteStorageImage(imageUrl);
+                await deleteR2Object(imageUrl);
             } catch {
                 log.warn("Failed to delete image:", imageUrl);
             }
         })
     );
 
-    const docRef = doc(db, ITEMS_COLLECTION, itemId);
-    await deleteDoc(docRef);
+    await mongoDb.collection(ITEMS_COLLECTION).deleteOne({ _id: itemId });
     log.info("Desapega item deleted:", itemId);
 }
 
 export async function getDesapegaItem(itemId: string): Promise<DesapegaItem | null> {
-    const docRef = doc(db, ITEMS_COLLECTION, itemId);
-    const docSnap = await getDoc(docRef);
-    
-    if (!docSnap.exists()) return null;
-    
-    const data = docSnap.data();
-    return {
-        id: docSnap.id,
-        ...data,
-        createdAt: data.createdAt?.toDate() || new Date(),
-        updatedAt: data.updatedAt?.toDate() || new Date(),
-    } as DesapegaItem;
+    const doc = await mongoDb.collection<ItemDoc>(ITEMS_COLLECTION).findOne({ _id: itemId });
+    return doc ? mapItem(doc) : null;
 }
 
 export async function listDesapegaItems(filters?: {
@@ -177,52 +260,43 @@ export async function listDesapegaItems(filters?: {
     sellerId?: string;
     limitCount?: number;
 }): Promise<DesapegaItem[]> {
-    const constraints: QueryConstraint[] = [];
-    
-    if (filters?.status) {
-        constraints.push(where("status", "==", filters.status));
-    }
-    if (filters?.region) {
-        constraints.push(where("region", "==", filters.region));
-    }
-    if (filters?.state) {
-        constraints.push(where("state", "==", filters.state));
-    }
-    if (filters?.city) {
-        constraints.push(where("city", "==", filters.city));
-    }
-    if (filters?.category) {
-        constraints.push(where("category", "==", filters.category));
-    }
-    if (filters?.sellerId) {
-        constraints.push(where("sellerId", "==", filters.sellerId));
-    }
+    const queryFilter: Record<string, unknown> = {};
 
-    // Server-side ordering — avoids client-side sort and ensures limit() returns the most recent items
-    constraints.push(orderBy("createdAt", "desc"));
-    constraints.push(limit(filters?.limitCount || 50));
+    if (filters?.status) queryFilter.status = filters.status;
+    if (filters?.region) queryFilter.region = filters.region;
+    if (filters?.state) queryFilter.state = filters.state;
+    if (filters?.city) queryFilter.city = filters.city;
+    if (filters?.category) queryFilter.category = filters.category;
+    if (filters?.sellerId) queryFilter.sellerId = filters.sellerId;
 
-    const q = query(collection(db, ITEMS_COLLECTION), ...constraints);
-    const snapshot = await getDocs(q);
-    
-    return snapshot.docs.map((doc) => {
-        const data = doc.data();
-        return {
-            id: doc.id,
-            ...data,
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
-        } as DesapegaItem;
-    });
+    const docs = await mongoDb.collection<ItemDoc>(ITEMS_COLLECTION).find(
+        queryFilter,
+        { sort: { createdAt: -1 }, limit: filters?.limitCount || 50 }
+    );
+
+    return docs.map(mapItem);
 }
 
 export async function updateDesapegaItemStatus(
     itemId: string,
-    status: DesapegaItemStatus
+    status: DesapegaItemStatus,
+    sale?: { donationType: DesapegaDonationType; donationNucleo?: string }
 ): Promise<void> {
-    const docRef = doc(db, ITEMS_COLLECTION, itemId);
-    await updateDoc(docRef, { status, updatedAt: serverTimestamp() });
+    await requireItemOwnerOrAdmin(itemId);
+    await mongoDb.collection(ITEMS_COLLECTION).updateOne(
+        { _id: itemId },
+        {
+            $set: removeUndefined({
+                status,
+                donationType: sale?.donationType,
+                donationNucleo: sale?.donationType === "donate" ? sale.donationNucleo : undefined,
+                updatedAt: new Date().toISOString(),
+            }),
+        }
+    );
 }
+
+// --- Chat Group Services ---
 
 export async function getOrCreateChatGroup(data: {
     region: UDVRegion;
@@ -232,37 +306,31 @@ export async function getOrCreateChatGroup(data: {
     city: string;
     type: "region" | "nucleo" | "city";
 }): Promise<DesapegaChatGroup> {
+    await requireUser();
     const name = data.type === "city"
         ? `Bazar do Desapego - ${data.city}/${data.state}`
         : data.type === "nucleo"
             ? `Bazar do Desapego - ${data.nucleo} (${data.region})`
             : `Bazar do Desapego - ${data.region}`;
 
-    let q = query(
-        collection(db, CHAT_GROUPS_COLLECTION),
-        where("region", "==", data.region),
-        where("type", "==", data.type)
-    );
-
+    const filter: Record<string, unknown> = { region: data.region, type: data.type };
     if (data.type === "city") {
-        q = query(q, where("city", "==", data.city), where("state", "==", data.state));
+        filter.city = data.city;
+        filter.state = data.state;
     } else if (data.type === "nucleo" && data.nucleo) {
-        q = query(q, where("nucleo", "==", data.nucleo));
+        filter.nucleo = data.nucleo;
     }
 
-    const existing = await getDocs(q);
-    if (!existing.empty) {
-        const doc = existing.docs[0];
-        const docData = doc.data();
-        return {
-            id: doc.id,
-            ...docData,
-            createdAt: docData.createdAt?.toDate() || new Date(),
-            updatedAt: docData.updatedAt?.toDate() || new Date(),
-        } as DesapegaChatGroup;
+    const existing = await mongoDb.collection<ChatGroupDoc>(CHAT_GROUPS_COLLECTION).find(filter, { limit: 1 });
+    if (existing[0]) {
+        return mapGroup(existing[0]);
     }
 
-    const docRef = await addDoc(collection(db, CHAT_GROUPS_COLLECTION), {
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await mongoDb.collection(CHAT_GROUPS_COLLECTION).insertOne({
+        _id: id,
+        id,
         name,
         region: data.region,
         nucleo: data.nucleo || "",
@@ -271,12 +339,12 @@ export async function getOrCreateChatGroup(data: {
         city: data.city,
         type: data.type,
         memberCount: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: now,
+        updatedAt: now,
     });
 
     return {
-        id: docRef.id,
+        id,
         name,
         region: data.region,
         nucleo: data.nucleo,
@@ -285,43 +353,19 @@ export async function getOrCreateChatGroup(data: {
         city: data.city,
         type: data.type,
         memberCount: 0,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date(now),
+        updatedAt: new Date(now),
     };
 }
 
 export async function getChatGroupsByRegion(region: UDVRegion): Promise<DesapegaChatGroup[]> {
-    const q = query(
-        collection(db, CHAT_GROUPS_COLLECTION),
-        where("region", "==", region)
-    );
-    const snapshot = await getDocs(q);
-    const groups = snapshot.docs.map((doc) => {
-        const data = doc.data();
-        return {
-            id: doc.id,
-            ...data,
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
-        } as DesapegaChatGroup;
-    });
-    
-    return groups.sort((a, b) => b.memberCount - a.memberCount);
+    const docs = await mongoDb.collection<ChatGroupDoc>(CHAT_GROUPS_COLLECTION).find({ region }, { limit: 100 });
+    return docs.map(mapGroup).sort((a, b) => b.memberCount - a.memberCount);
 }
 
 export async function getChatGroupInfo(chatGroupId: string): Promise<DesapegaChatGroup | null> {
-    const docRef = doc(db, CHAT_GROUPS_COLLECTION, chatGroupId);
-    const docSnap = await getDoc(docRef);
-    
-    if (!docSnap.exists()) return null;
-    
-    const data = docSnap.data();
-    return {
-        id: docSnap.id,
-        ...data,
-        createdAt: data.createdAt?.toDate() || new Date(),
-        updatedAt: data.updatedAt?.toDate() || new Date(),
-    } as DesapegaChatGroup;
+    const doc = await mongoDb.collection<ChatGroupDoc>(CHAT_GROUPS_COLLECTION).findOne({ _id: chatGroupId });
+    return doc ? mapGroup(doc) : null;
 }
 
 export async function joinChatGroup(
@@ -330,58 +374,46 @@ export async function joinChatGroup(
     userName: string,
     userPhotoURL?: string
 ): Promise<void> {
+    await requireSelfOrAdmin(userId);
     const membershipId = `${chatGroupId}_${userId}`;
-    const membershipRef = doc(db, CHAT_MEMBERSHIPS_COLLECTION, membershipId);
-    const existing = await getDoc(membershipRef);
-    
-    if (existing.exists()) return;
+    const existing = await mongoDb.collection<ChatMembershipDoc>(CHAT_MEMBERSHIPS_COLLECTION).findOne({ _id: membershipId });
+    if (existing) return;
 
-    await setDoc(membershipRef, {
+    const now = new Date().toISOString();
+    await mongoDb.collection(CHAT_MEMBERSHIPS_COLLECTION).insertOne({
+        _id: membershipId,
         id: membershipId,
         chatGroupId,
         userId,
         userName,
         userPhotoURL: userPhotoURL || "",
-        joinedAt: serverTimestamp(),
-        lastReadAt: serverTimestamp(),
+        joinedAt: now,
+        lastReadAt: now,
     });
 
-    const groupRef = doc(db, CHAT_GROUPS_COLLECTION, chatGroupId);
-    await updateDoc(groupRef, {
-        memberCount: increment(1),
-        updatedAt: serverTimestamp(),
-    });
+    await mongoDb.collection(CHAT_GROUPS_COLLECTION).updateOne(
+        { _id: chatGroupId },
+        { $inc: { memberCount: 1 }, $set: { updatedAt: now } }
+    );
 }
 
 export async function leaveChatGroup(chatGroupId: string, userId: string): Promise<void> {
+    await requireSelfOrAdmin(userId);
     const membershipId = `${chatGroupId}_${userId}`;
-    const membershipRef = doc(db, CHAT_MEMBERSHIPS_COLLECTION, membershipId);
-    await deleteDoc(membershipRef);
+    await mongoDb.collection(CHAT_MEMBERSHIPS_COLLECTION).deleteOne({ _id: membershipId });
 
-    const groupRef = doc(db, CHAT_GROUPS_COLLECTION, chatGroupId);
-    await updateDoc(groupRef, {
-        memberCount: increment(-1),
-        updatedAt: serverTimestamp(),
-    });
+    await mongoDb.collection(CHAT_GROUPS_COLLECTION).updateOne(
+        { _id: chatGroupId },
+        { $inc: { memberCount: -1 }, $set: { updatedAt: new Date().toISOString() } }
+    );
 }
 
 export async function getUserChatMemberships(userId: string): Promise<DesapegaChatMembership[]> {
-    const q = query(
-        collection(db, CHAT_MEMBERSHIPS_COLLECTION),
-        where("userId", "==", userId)
-    );
-    const snapshot = await getDocs(q);
-    const memberships = snapshot.docs.map((doc) => {
-        const data = doc.data();
-        return {
-            id: doc.id,
-            ...data,
-            joinedAt: data.joinedAt?.toDate() || new Date(),
-            lastReadAt: data.lastReadAt?.toDate(),
-        } as DesapegaChatMembership;
-    });
-    return memberships.sort((a, b) => b.joinedAt.getTime() - a.joinedAt.getTime());
+    const docs = await mongoDb.collection<ChatMembershipDoc>(CHAT_MEMBERSHIPS_COLLECTION).find({ userId }, { limit: 100 });
+    return docs.map(mapMembership).sort((a, b) => b.joinedAt.getTime() - a.joinedAt.getTime());
 }
+
+// --- Chat Message Services ---
 
 export async function sendChatMessage(
     chatGroupId: string,
@@ -392,7 +424,12 @@ export async function sendChatMessage(
     type: "text" | "image" | "item_share" = "text",
     itemId?: string
 ): Promise<DesapegaChatMessage> {
-    const docRef = await addDoc(collection(db, CHAT_MESSAGES_COLLECTION), {
+    await requireSelfOrAdmin(senderId);
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await mongoDb.collection(CHAT_MESSAGES_COLLECTION).insertOne({
+        _id: id,
+        id,
         chatGroupId,
         senderId,
         senderName,
@@ -400,11 +437,12 @@ export async function sendChatMessage(
         content,
         type,
         itemId: itemId || "",
-        createdAt: serverTimestamp(),
+        readBy: [senderId],
+        createdAt: now,
     });
 
     return {
-        id: docRef.id,
+        id,
         chatGroupId,
         senderId,
         senderName,
@@ -412,80 +450,29 @@ export async function sendChatMessage(
         content,
         type,
         itemId,
-        createdAt: new Date(),
+        readBy: [senderId],
+        createdAt: new Date(now),
     };
 }
 
-export function subscribeToChatMessages(
-    chatGroupId: string,
-    callback: (messages: DesapegaChatMessage[]) => void
-): () => void {
-    const q = query(
-        collection(db, CHAT_MESSAGES_COLLECTION),
-        where("chatGroupId", "==", chatGroupId),
-        limit(100)
-    );
-
-    return onSnapshot(q, (snapshot) => {
-        const messages = snapshot.docs.map((doc) => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: data.createdAt?.toDate() || new Date(),
-            } as DesapegaChatMessage;
-        });
-        callback(messages.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()));
-    });
-}
-
 export async function getChatMessages(chatGroupId: string): Promise<DesapegaChatMessage[]> {
-    const q = query(
-        collection(db, CHAT_MESSAGES_COLLECTION),
-        where("chatGroupId", "==", chatGroupId),
-        limit(100)
+    const docs = await mongoDb.collection<ChatMessageDoc>(CHAT_MESSAGES_COLLECTION).find(
+        { chatGroupId },
+        { limit: 100 }
     );
-    const snapshot = await getDocs(q);
-    const messages = snapshot.docs.map((doc) => {
-        const data = doc.data();
-        return {
-            id: doc.id,
-            ...data,
-            createdAt: data.createdAt?.toDate() || new Date(),
-        } as DesapegaChatMessage;
-    });
-    return messages.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    return docs.map(mapMessage).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 }
 
 export async function markMessagesAsRead(chatGroupId: string, userId: string): Promise<void> {
+    await requireSelfOrAdmin(userId);
     const membershipId = `${chatGroupId}_${userId}`;
-    const membershipRef = doc(db, CHAT_MEMBERSHIPS_COLLECTION, membershipId);
-    await updateDoc(membershipRef, {
-        lastReadAt: serverTimestamp(),
-    });
-
-    // Only fetch recent messages (limit 100) to avoid reading the entire chat history
-    const q = query(
-        collection(db, CHAT_MESSAGES_COLLECTION),
-        where("chatGroupId", "==", chatGroupId),
-        orderBy("createdAt", "desc"),
-        limit(100)
+    await mongoDb.collection(CHAT_MEMBERSHIPS_COLLECTION).updateOne(
+        { _id: membershipId },
+        { $set: { lastReadAt: new Date().toISOString() } }
     );
-    const snapshot = await getDocs(q);
-    
-    const batch = writeBatch(db);
-    let updateCount = 0;
-    snapshot.docs.forEach((docSnap) => {
-        const data = docSnap.data();
-        if (!data.readBy?.includes(userId)) {
-            batch.update(docSnap.ref, {
-                readBy: arrayUnion(userId),
-            });
-            updateCount++;
-        }
-    });
-    
-    if (updateCount > 0) {
-        await batch.commit();
-    }
+
+    await mongoDb.collection(CHAT_MESSAGES_COLLECTION).updateMany(
+        { chatGroupId, readBy: { $ne: userId } },
+        { $addToSet: { readBy: userId } }
+    );
 }

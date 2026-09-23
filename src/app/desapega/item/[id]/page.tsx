@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { toJsDate } from "@/lib/utils";
 import { Box, Flex, Text, Icon, Button, Image } from "@chakra-ui/react";
 import { motion } from "framer-motion";
 import {
@@ -23,7 +24,8 @@ import type { DesapegaItem, DesapegaDonationType } from "@/types";
 import { toaster } from "@/components/ui/toaster";
 import { useAuthStore } from "@/features/auth/store";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
-import { formatCurrencyBRL } from "@/lib/i18n/format";
+import { FitImage } from "@/components/ui/fit-image";
+import { discountPercent, formatDesapegaPrice, isPriceNegotiable } from "@/features/desapega/price";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { focusRingStyle } from "@/lib/accessibility";
 
@@ -61,8 +63,13 @@ export default function DesapegaItemPage() {
         if (!item) return;
         setSoldLoading(true);
         try {
-            const donationNucleo = donationType === "donate" ? (profile?.nucleo_local || "Núcleo não informado") : undefined;
-            await updateDesapegaItemStatus(item.id, "sold");
+            // A member of an administrative formação — the Sede Geral — has no
+            // núcleo by design, so the donation goes to their região. The value
+            // is stored and shown to every viewer, so a missing destination is
+            // left out rather than saved as a localized "seu núcleo".
+            const donationNucleo =
+                donationType === "donate" ? profile?.nucleo_local || profile?.region || undefined : undefined;
+            await updateDesapegaItemStatus(item.id, "sold", { donationType, donationNucleo });
             setItem({
                 ...item,
                 status: "sold",
@@ -72,7 +79,7 @@ export default function DesapegaItemPage() {
             setShowSoldModal(false);
             toaster.success({
                 title: donationType === "donate"
-                    ? t("desapega.donateSuccess", { nucleo: donationNucleo ?? "" })
+                    ? t("desapega.donateSuccess", { nucleo: donationNucleo ?? t("desapega.donationDestinationFallback") })
                     : t("desapega.soldSuccess"),
             });
         } catch {
@@ -82,7 +89,8 @@ export default function DesapegaItemPage() {
         }
     };
 
-    const formatDate = (date: Date) => {
+    const formatDate = (date: Date | null) => {
+        if (!date) return "";
         return new Intl.DateTimeFormat(locale, {
             day: "2-digit",
             month: "long",
@@ -91,6 +99,13 @@ export default function DesapegaItemPage() {
     };
 
     const isOwner = profile?.uid === item?.sellerId;
+    const discount = item ? discountPercent(item) : null;
+    const conditionLabel = {
+        novo: t("desapega.conditionLabelNovo"),
+        "semi-novo": t("desapega.conditionLabelSemiNovo"),
+        usado: t("desapega.conditionLabelUsado"),
+    };
+    const conditionPalette = { novo: "green", "semi-novo": "yellow", usado: "gray" } as const;
 
     if (loading) {
         return (
@@ -129,30 +144,38 @@ export default function DesapegaItemPage() {
                         </Text>
                     </Flex>
                 </Link>
-                <Text fontSize="xl" fontWeight="800" color="fg.default" lineClamp={1}>
+                <Text fontSize="xl" fontWeight="800" color="fg.default" wordBreak="break-word">
                     {item.title}
                 </Text>
             </MotionBox>
 
             {/* Image Gallery */}
-            <Box position="relative" h="300px" bg="bg.panel" overflow="hidden">
+            <Box
+                position="relative"
+                {...(item.images.length > 0
+                    ? { aspectRatio: 1, maxH: { base: "70vh", md: "480px" } }
+                    : { h: "300px" })}
+                bg="bg.panel"
+                overflow="hidden"
+            >
                 {item.images.length > 0 ? (
                     <>
                         {/* Preload all images - stacked with opacity */}
                         {item.images.map((img, index) => (
-                            <Image
+                            <FitImage
                                 key={index}
                                 src={img}
                                 alt={`${item.title} - ${index + 1}`}
+                                kind="desapegaPhoto"
+                                loading="eager"
                                 position="absolute"
-                                top="0"
-                                left="0"
+                                inset="0"
                                 w="100%"
                                 h="100%"
-                                objectFit="cover"
                                 opacity={index === currentImageIndex ? 1 : 0}
                                 transition="opacity 0.3s"
                                 pointerEvents="none"
+                                aria-hidden={index !== currentImageIndex}
                             />
                         ))}
 
@@ -160,14 +183,16 @@ export default function DesapegaItemPage() {
                         {item.images.length > 1 && (
                             <>
                                 <Box
+                                    as="button"
+                                    aria-label={t("desapega.prevImage")}
                                     position="absolute"
                                     top="50%"
                                     left="12px"
                                     transform="translateY(-50%)"
                                     bg="black/50"
                                     color="white"
-                                    w="40px"
-                                    h="40px"
+                                    w="44px"
+                                    h="44px"
                                     borderRadius="full"
                                     display="flex"
                                     alignItems="center"
@@ -181,14 +206,16 @@ export default function DesapegaItemPage() {
                                     <Icon as={LuChevronLeft} boxSize="24px" />
                                 </Box>
                                 <Box
+                                    as="button"
+                                    aria-label={t("desapega.nextImage")}
                                     position="absolute"
                                     top="50%"
                                     right="12px"
                                     transform="translateY(-50%)"
                                     bg="black/50"
                                     color="white"
-                                    w="40px"
-                                    h="40px"
+                                    w="44px"
+                                    h="44px"
                                     borderRadius="full"
                                     display="flex"
                                     alignItems="center"
@@ -236,14 +263,22 @@ export default function DesapegaItemPage() {
                                 {item.images.map((_, index) => (
                                     <Box
                                         key={index}
-                                        w={index === currentImageIndex ? "24px" : "8px"}
-                                        h="8px"
-                                        borderRadius="full"
-                                        bg={index === currentImageIndex ? "white" : "white/50"}
+                                        as="button"
+                                        aria-label={t("desapega.goToImage", { index: index + 1 })}
+                                        aria-current={index === currentImageIndex}
+                                        py="10px"
                                         cursor="pointer"
                                         onClick={() => setCurrentImageIndex(index)}
-                                        transition="all 0.2s"
-                                    />
+                                    >
+                                        <Box
+                                            w={index === currentImageIndex ? "24px" : "8px"}
+                                            h="8px"
+                                            borderRadius="full"
+                                            bg={index === currentImageIndex ? "white" : "white/50"}
+                                            boxShadow="0 0 2px rgba(0,0,0,0.5)"
+                                            transition="all 0.2s"
+                                        />
+                                    </Box>
                                 ))}
                             </Flex>
                         )}
@@ -279,24 +314,24 @@ export default function DesapegaItemPage() {
                 {/* Price */}
                 <Flex align="center" gap="12px" mb="8px">
                     <Text fontSize="2xl" fontWeight="800" color="brand.secondary">
-                        {formatCurrencyBRL(item.price, locale)}
+                        {formatDesapegaPrice(item, locale)}
                     </Text>
-                    {item.originalPrice && item.originalPrice > item.price && (
+                    {discount !== null && (
                         <Text fontSize="md" color="fg.muted" textDecoration="line-through">
-                            {formatCurrencyBRL(item.originalPrice, locale)}
+                            {formatDesapegaPrice({ price: item.originalPrice! }, locale)}
                         </Text>
                     )}
-                    {item.originalPrice && item.originalPrice > item.price && (
+                    {discount !== null && (
                         <Box
-                            bg="green.100"
-                            color="green.700"
+                            colorPalette="green" bg="colorPalette.subtle"
+                            color="fg.default"
                             px="8px"
                             py="2px"
                             borderRadius="full"
                             fontSize="xs"
                             fontWeight="700"
                         >
-                            -{Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)}%
+                            -{discount}%
                         </Box>
                     )}
                 </Flex>
@@ -304,45 +339,35 @@ export default function DesapegaItemPage() {
                 {/* Donation badge (shown after sale) */}
                 {item.status === "sold" && item.donationType && (
                     <Box
-                        bg={item.donationType === "donate" ? "pink.50" : "blue.50"}
+                        colorPalette={item.donationType === "donate" ? "pink" : "blue"}
+                        bg="colorPalette.subtle"
                         border="1px solid"
-                        borderColor={item.donationType === "donate" ? "pink.200" : "blue.200"}
+                        borderColor="colorPalette.muted"
                         borderRadius="12px"
                         p="12px"
                         mb="16px"
                     >
-                        <Text fontSize="sm" fontWeight="600" color={item.donationType === "donate" ? "pink.700" : "blue.700"}>
+                        <Text fontSize="sm" fontWeight="600" color="fg.default">
                             {item.donationType === "donate"
-                                ? t("desapega.soldDonationText", { nucleo: item.donationNucleo || "núcleo" })
+                                ? t("desapega.soldDonationText", { nucleo: item.donationNucleo || t("desapega.sellerNucleoFallback") })
                                 : t("desapega.soldReceivedText")}
                         </Text>
                     </Box>
                 )}
 
                 {/* Condition & Category */}
-                <Flex gap="10px" mb="16px">
+                <Flex gap="10px" mb="16px" wrap="wrap">
                     <Box
-                        bg={
-                            item.condition === "novo"
-                                ? "green.100"
-                                : item.condition === "semi-novo"
-                                    ? "yellow.100"
-                                    : "gray.100"
-                        }
-                        color={
-                            item.condition === "novo"
-                                ? "green.700"
-                                : item.condition === "semi-novo"
-                                    ? "yellow.700"
-                                    : "gray.700"
-                        }
+                        colorPalette={conditionPalette[item.condition] ?? "gray"}
+                        bg="colorPalette.subtle"
+                        color="colorPalette.fg"
                         px="12px"
                         py="4px"
                         borderRadius="full"
                         fontSize="sm"
                         fontWeight="600"
                     >
-                        {item.condition}
+                        {conditionLabel[item.condition] ?? item.condition}
                     </Box>
                     <Box
                         bg="brand.secondary/10"
@@ -374,7 +399,7 @@ export default function DesapegaItemPage() {
                 <Flex align="center" gap="8px" mb="24px">
                     <Icon as={LuCalendar} boxSize="18px" color="fg.muted" />
                     <Text fontSize="sm" color="fg.muted">
-                        {t("desapega.publishedOn", { date: formatDate(item.createdAt) })}
+                        {t("desapega.publishedOn", { date: formatDate(toJsDate(item.createdAt)) })}
                     </Text>
                 </Flex>
 
@@ -427,10 +452,11 @@ export default function DesapegaItemPage() {
                         borderRadius="14px"
                         fontWeight="700"
                         fontSize="md"
+                        gap="8px"
                         onClick={() => window.open(item.whatsappLink!, "_blank")}
                         _hover={{ opacity: 0.9 }}
                     >
-                        <Icon as={FaWhatsapp} mr="8px" boxSize="22px" />
+                        <Icon as={FaWhatsapp} boxSize="22px" />
                         {t("desapega.whatsappContactBtn")}
                     </Button>
                 )}
@@ -497,9 +523,15 @@ export default function DesapegaItemPage() {
                                 {t("desapega.soldModalTitle")}
                             </Text>
                             <Box
+                                as="button"
+                                aria-label={t("desapega.closeBtn")}
                                 cursor="pointer"
                                 onClick={() => setShowSoldModal(false)}
-                                p="4px"
+                                w="44px"
+                                h="44px"
+                                display="flex"
+                                alignItems="center"
+                                justifyContent="center"
                                 borderRadius="full"
                                 _hover={{ bg: "bg.panel" }}
                             >
@@ -508,16 +540,18 @@ export default function DesapegaItemPage() {
                         </Flex>
 
                         <Text fontSize="sm" color="fg.muted" mb="24px" lineHeight="1.5">
-                            {t("desapega.soldModalDesc", { price: formatCurrencyBRL(item.price, locale) })}
+                            {isPriceNegotiable(item)
+                                ? t("desapega.soldModalDescNegotiable")
+                                : t("desapega.soldModalDesc", { price: formatDesapegaPrice(item, locale) })}
                         </Text>
 
                         <Flex direction="column" gap="14px">
                             {/* Receive option */}
                             <Box
                                 as="button"
-                                bg="blue.50"
+                                colorPalette="blue" bg="colorPalette.subtle"
                                 border="2px solid"
-                                borderColor="blue.200"
+                                borderColor="colorPalette.muted"
                                 borderRadius="16px"
                                 p="20px"
                                 cursor="pointer"
@@ -532,7 +566,7 @@ export default function DesapegaItemPage() {
                                         w="48px"
                                         h="48px"
                                         borderRadius="14px"
-                                        bg="blue.100"
+                                        colorPalette="blue" bg="colorPalette.subtle"
                                         align="center"
                                         justify="center"
                                         flexShrink={0}
@@ -540,7 +574,7 @@ export default function DesapegaItemPage() {
                                         <Icon as={LuBanknote} boxSize="24px" color="blue.600" />
                                     </Flex>
                                     <Box textAlign="left">
-                                        <Text fontWeight="700" fontSize="md" color="blue.800">
+                                        <Text fontWeight="700" fontSize="md" color="colorPalette.fg">
                                             {t("desapega.receiveOptionTitle")}
                                         </Text>
                                         <Text fontSize="xs" color="blue.600" lineHeight="1.4">
@@ -553,9 +587,9 @@ export default function DesapegaItemPage() {
                             {/* Donate option */}
                             <Box
                                 as="button"
-                                bg="pink.50"
+                                colorPalette="pink" bg="colorPalette.subtle"
                                 border="2px solid"
-                                borderColor="pink.200"
+                                borderColor="colorPalette.muted"
                                 borderRadius="16px"
                                 p="20px"
                                 cursor="pointer"
@@ -570,7 +604,7 @@ export default function DesapegaItemPage() {
                                         w="48px"
                                         h="48px"
                                         borderRadius="14px"
-                                        bg="pink.100"
+                                        colorPalette="pink" bg="colorPalette.subtle"
                                         align="center"
                                         justify="center"
                                         flexShrink={0}
@@ -578,12 +612,14 @@ export default function DesapegaItemPage() {
                                         <Icon as={LuHeart} boxSize="24px" color="pink.600" />
                                     </Flex>
                                     <Box textAlign="left">
-                                        <Text fontWeight="700" fontSize="md" color="pink.800">
+                                        <Text fontWeight="700" fontSize="md" color="colorPalette.fg">
                                             {t("desapega.donateOptionTitle")}
                                         </Text>
                                         <Text fontSize="xs" color="pink.600" lineHeight="1.4">
-                                            {profile?.nucleo_local
-                                                ? t("desapega.donateOptionDescWithNucleo", { nucleo: profile.nucleo_local })
+                                            {profile?.nucleo_local || profile?.region
+                                                ? t("desapega.donateOptionDescWithNucleo", {
+                                                      nucleo: profile.nucleo_local || profile.region,
+                                                  })
                                                 : t("desapega.donateOptionDesc")}
                                         </Text>
                                     </Box>

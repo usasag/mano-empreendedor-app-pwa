@@ -162,6 +162,7 @@ export default function LoginPage() {
                                     _focus={{ outline: "none", boxShadow: "none" }}
                                     _placeholder={{ color: "fg.muted" }}
                                     color="fg.default"
+                                    minH="44px"
                                 />
                             </Flex>
                             {errors.email && (
@@ -194,6 +195,7 @@ export default function LoginPage() {
                                     px="0"
                                     fontSize="md"
                                     flex="1"
+                                    minH="44px"
                                     _focus={{ outline: "none", boxShadow: "none" }}
                                     _placeholder={{ color: "fg.muted" }}
                                     color="fg.default"
@@ -225,11 +227,15 @@ export default function LoginPage() {
 
                         {/* Forgot Password */}
                         <Flex justify="flex-end">
+                            {/* Padding, not just text: as a bare <Text> this was a 21px-tall
+                                tap target — one of the two links every new user needs most. */}
                             <Link href="/recovery">
                                 <Text
                                     fontSize="sm"
                                     fontWeight="600"
                                     color="brand.primary"
+                                    py="12px"
+                                    px="8px"
                                     _hover={{ textDecoration: "underline" }}
                                 >
                                     {t("login.forgotPassword")}
@@ -244,6 +250,7 @@ export default function LoginPage() {
                             bg="linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)"
                             color="white"
                             py="15px"
+                            minH="48px"
                             borderRadius="14px"
                             fontWeight="700"
                             fontSize="md"
@@ -273,6 +280,7 @@ export default function LoginPage() {
                             border="1.5px solid"
                             borderColor="border.default"
                             py="13px"
+                            minH="48px"
                             borderRadius="14px"
                             cursor="pointer"
                             transition="all 0.2s"
@@ -289,33 +297,33 @@ export default function LoginPage() {
                 </form>
 
                 {/* Register Link */}
-                <Flex justify="center" mt="24px" gap="6px">
+                <Flex justify="center" align="center" mt="24px" gap="6px">
                     <Text fontSize="sm" color="fg.muted">
                         {t("login.noAccount")}
                     </Text>
                     <Link href="/register">
-                        <Text fontSize="sm" fontWeight="700" color="brand.primary">
+                        <Text fontSize="sm" fontWeight="700" color="brand.primary" py="12px" px="8px">
                             {t("login.createAccount")}
                         </Text>
                     </Link>
                 </Flex>
 
                 {/* Legal Links */}
-                <Flex justify="center" mt="16px" gap="4px" wrap="wrap">
+                <Flex justify="center" align="center" mt="16px" gap="4px" wrap="wrap">
                     <Link href="/termos">
-                        <Text fontSize="xs" color="fg.muted" _hover={{ color: "brand.primary" }}>
+                        <Text fontSize="xs" color="fg.muted" py="12px" px="6px" _hover={{ color: "brand.primary" }}>
                             {t("login.terms")}
                         </Text>
                     </Link>
                     <Text fontSize="xs" color="fg.muted">•</Text>
                     <Link href="/privacidade">
-                        <Text fontSize="xs" color="fg.muted" _hover={{ color: "brand.primary" }}>
+                        <Text fontSize="xs" color="fg.muted" py="12px" px="6px" _hover={{ color: "brand.primary" }}>
                             {t("login.privacy")}
                         </Text>
                     </Link>
                     <Text fontSize="xs" color="fg.muted">•</Text>
                     <Link href="/faq">
-                        <Text fontSize="xs" color="fg.muted" _hover={{ color: "brand.primary" }}>
+                        <Text fontSize="xs" color="fg.muted" py="12px" px="6px" _hover={{ color: "brand.primary" }}>
                             FAQ
                         </Text>
                     </Link>

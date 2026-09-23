@@ -33,13 +33,13 @@ console.log(`📂 Loading environment from: ${envPath}`);
 function initAdmin() {
     if (getApps().length > 0) return getApps()[0];
 
-    const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    const serviceAccount = process.env.SERVICE_ACCOUNT_KEY;
     const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
 
     if (!serviceAccount) {
-        console.error('❌ FIREBASE_SERVICE_ACCOUNT_KEY is not set in .env.local');
+        console.error('❌ SERVICE_ACCOUNT_KEY is not set in .env.local');
         console.error('\nExpected format in .env.local:');
-        console.error('FIREBASE_SERVICE_ACCOUNT_KEY=\'{"type":"service_account",...}\'');
+        console.error('SERVICE_ACCOUNT_KEY=\'{"type":"service_account",...}\'');
         process.exit(1);
     }
 
@@ -68,7 +68,7 @@ function initAdmin() {
         });
     } catch (error) {
         console.error('❌ Error initializing Firebase:', error);
-        console.error('\nMake sure FIREBASE_SERVICE_ACCOUNT_KEY is a valid JSON string.');
+        console.error('\nMake sure SERVICE_ACCOUNT_KEY is a valid JSON string.');
         process.exit(1);
     }
 }

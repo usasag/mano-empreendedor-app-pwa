@@ -4,16 +4,8 @@ import { Box, Button, Flex, Icon, Text, Badge, Separator } from "@chakra-ui/reac
 import Link from "next/link";
 import { LuCheck, LuMapPin, LuStore, LuX } from "react-icons/lu";
 import { Store, StoreStatus } from "@/types/store";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { OwnerInfo } from "./shared/OwnerInfo";
-
-const storeStatusLabels: Record<StoreStatus, string> = {
-    pending_registration: "Aguardando aprovação",
-    draft: "Rascunho",
-    pending_review: "Em revisão",
-    approved: "Aprovado",
-    revision: "Revisão solicitada",
-    rejected: "Rejeitado",
-};
 
 const storeStatusColors: Record<StoreStatus, string> = {
     pending_registration: "yellow",
@@ -31,14 +23,16 @@ interface AdminStoresTabProps {
 }
 
 export function AdminStoresTab({ stores, onStoreAction, onRequestRejection }: AdminStoresTabProps) {
+    const { t } = useLanguage();
+
     if (stores.length === 0) {
-        return <Text p={8} textAlign="center" color="fg.muted">Nenhuma loja encontrada.</Text>;
+        return <Text p={8} textAlign="center" color="fg.muted">{t("admin.stores.empty")}</Text>;
     }
 
     return (
         <Box>
             <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
-                <Text fontWeight="700">Lojas ({stores.length})</Text>
+                <Text fontWeight="700">{t("admin.stores.heading", { count: stores.length })}</Text>
             </Box>
             {stores.map((store, idx) => (
                 <Box key={store.id}>
@@ -47,10 +41,10 @@ export function AdminStoresTab({ stores, onStoreAction, onRequestRejection }: Ad
                             <Icon as={LuStore} boxSize="18px" color="brand.primary" />
                             <Text fontWeight="700" fontSize="sm">{store.name}</Text>
                             <Badge colorPalette={storeStatusColors[store.status]} borderRadius="full" px={2} py={1} fontSize="xs">
-                                {storeStatusLabels[store.status]}
+                                {t(`admin.stores.status.${store.status}`)}
                             </Badge>
                             {store.region && (
-                                <Badge variant="outline" borderRadius="full" px={2} py={1} fontSize="xs">
+                                <Badge variant="outline" borderRadius="full" px={2} py={1} fontSize="xs" gap="4px">
                                     <Icon as={LuMapPin} /> {store.region}
                                 </Badge>
                             )}
@@ -59,9 +53,9 @@ export function AdminStoresTab({ stores, onStoreAction, onRequestRejection }: Ad
                         <OwnerInfo owner={store.owner} />
 
                         <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
-                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Descrição:</Text>
-                            <Text fontSize="sm" mb={2}>{store.description || "Não preenchida"}</Text>
-                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>Categorias:</Text>
+                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>{t("admin.stores.descriptionLabel")}</Text>
+                            <Text fontSize="sm" mb={2}>{store.description || t("admin.stores.descriptionEmpty")}</Text>
+                            <Text fontSize="xs" fontWeight="600" color="fg.muted" mb={1}>{t("admin.stores.categoriesLabel")}</Text>
                             <Flex gap={1} flexWrap="wrap">
                                 {(store.categories || []).map((cat) => (
                                     <Badge key={cat} fontSize="xs" px={2} py={1} borderRadius="full" colorPalette="gray">{cat}</Badge>
@@ -72,7 +66,7 @@ export function AdminStoresTab({ stores, onStoreAction, onRequestRejection }: Ad
                         <Flex gap={2} mt={3} flexWrap="wrap">
                             <Link href={`/marketplace/${store.id}`}>
                                 <Button size="sm" variant="outline" px={4} borderRadius="xl">
-                                    Ver loja pública
+                                    {t("admin.stores.viewPublic")}
                                 </Button>
                             </Link>
 
@@ -86,7 +80,7 @@ export function AdminStoresTab({ stores, onStoreAction, onRequestRejection }: Ad
                                     _hover={{ bg: "green.600" }}
                                     onClick={() => onStoreAction(store.id, "approved")}
                                 >
-                                    <Icon as={LuCheck} mr={2} /> Aprovar
+                                    <Icon as={LuCheck} /> {t("admin.stores.approve")}
                                 </Button>
                             )}
 
@@ -100,7 +94,7 @@ export function AdminStoresTab({ stores, onStoreAction, onRequestRejection }: Ad
                                     _hover={{ bg: "red.600" }}
                                     onClick={() => onRequestRejection(store.id, "store", store.name)}
                                 >
-                                    <Icon as={LuX} mr={2} /> Rejeitar
+                                    <Icon as={LuX} /> {t("admin.stores.reject")}
                                 </Button>
                             )}
                         </Flex>

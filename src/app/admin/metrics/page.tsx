@@ -26,42 +26,43 @@ import { MarketingSourcesList } from "@/features/metrics/components/MarketingSou
 import type { AuditLogFilters, MetricsFilters } from "@/features/metrics/types";
 import { toaster } from "@/components/ui/toaster";
 import { auth } from "@/lib/firebase";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
-function getMetricsErrorMessage(error: unknown) {
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+function getMetricsErrorMessage(error: unknown, t: Translate) {
     const rawMessage = error instanceof Error ? error.message : "";
     const message = rawMessage.toLowerCase();
 
     if (message.includes("failed-precondition") || message.includes("requires an index") || message.includes("index")) {
         return {
-            title: "Não foi possível carregar as métricas (índice do Firestore)",
-            description:
-                "Algumas consultas exigem índices compostos no Firestore. Finalize a criação dos índices e tente novamente.",
+            title: t("metrics.adminDashboard.errorIndexTitle"),
+            description: t("metrics.adminDashboard.errorIndexDesc"),
         };
     }
 
     if (message.includes("permission") || message.includes("permissions") || message.includes("missing or insufficient")) {
         return {
-            title: "Não foi possível carregar as métricas (permissão)",
-            description:
-                "As regras do Firestore bloquearam parte das consultas. Verifique as regras de leitura para usuários administradores.",
+            title: t("metrics.adminDashboard.errorPermissionTitle"),
+            description: t("metrics.adminDashboard.errorPermissionDesc"),
         };
     }
 
     if (message.includes("unavailable") || message.includes("network") || message.includes("offline")) {
         return {
-            title: "Não foi possível carregar as métricas (rede)",
-            description: "Falha de conexão com o backend. Verifique sua rede e tente novamente.",
+            title: t("metrics.adminDashboard.errorNetworkTitle"),
+            description: t("metrics.adminDashboard.errorNetworkDesc"),
         };
     }
 
     return {
-        title: "Não foi possível carregar as métricas",
-        description:
-            "Erro inesperado ao consultar o backend. Se as coleções estiverem vazias, a tela deve abrir com valores zerados; este erro indica falha de consulta.",
+        title: t("metrics.adminDashboard.errorGenericTitle"),
+        description: t("metrics.adminDashboard.errorGenericDesc"),
     };
 }
 
 export default function AdminMetricsPage() {
+    const { t } = useLanguage();
     const { loading, initialized } = useRequireRole(["administrador"]);
     const [filters, setFilters] = useState<MetricsFilters>({ periodDays: 30 });
     const [auditFilters, setAuditFilters] = useState<AuditLogFilters>({ periodDays: 30 });
@@ -88,17 +89,17 @@ export default function AdminMetricsPage() {
     const [showAuditErrorToast, setShowAuditErrorToast] = useState(true);
 
     const metricsError = isMetricsError;
-    const metricsErrorCopy = getMetricsErrorMessage(metricsQueryError);
+    const metricsErrorCopy = getMetricsErrorMessage(metricsQueryError, t);
 
     useEffect(() => {
         if (!isAuditError || !showAuditErrorToast) return;
 
         toaster.error({
-            title: "Falha ao carregar auditoria",
-            description: auditError instanceof Error ? auditError.message : "Verifique regras/índices do Firestore.",
+            title: t("metrics.adminDashboard.auditToastTitle"),
+            description: auditError instanceof Error ? auditError.message : t("metrics.adminDashboard.auditToastDesc"),
         });
         setShowAuditErrorToast(false);
-    }, [isAuditError, showAuditErrorToast, auditError]);
+    }, [isAuditError, showAuditErrorToast, auditError, t]);
 
     useEffect(() => {
         setShowAuditErrorToast(true);
@@ -109,7 +110,7 @@ export default function AdminMetricsPage() {
             setCleaningSessions(true);
             const user = auth.currentUser;
             if (!user) {
-                toaster.error({ title: "Sessão expirada. Faça login novamente." });
+                toaster.error({ title: t("metrics.adminDashboard.sessionExpired") });
                 return;
             }
 
@@ -130,18 +131,18 @@ export default function AdminMetricsPage() {
             };
 
             if (!response.ok) {
-                toaster.error({ title: data.error || "Falha ao limpar sessões" });
+                toaster.error({ title: data.error || t("metrics.adminDashboard.cleanupFailed") });
                 return;
             }
 
             toaster.success({
                 title: dryRun
-                    ? `Dry-run: ${data.staleCount || 0} sessões expiradas`
-                    : `Sessões limpas: ${data.deletedCount || 0}`,
+                    ? t("metrics.adminDashboard.dryRunResult", { count: data.staleCount || 0 })
+                    : t("metrics.adminDashboard.sessionsCleared", { count: data.deletedCount || 0 }),
             });
             void refetch();
         } catch {
-            toaster.error({ title: "Erro ao executar limpeza de sessões" });
+            toaster.error({ title: t("metrics.adminDashboard.cleanupError") });
         } finally {
             setCleaningSessions(false);
         }
@@ -170,9 +171,9 @@ export default function AdminMetricsPage() {
                         <Flex align="center" gap={3}>
                             <Icon as={LuChartNoAxesCombined} boxSize="28px" />
                             <Box>
-                                <Text fontSize="2xl" fontWeight="800">Métricas da Plataforma</Text>
+                                <Text fontSize="2xl" fontWeight="800">{t("metrics.adminDashboard.title")}</Text>
                                 <Text fontSize="sm" opacity={0.9}>
-                                    Auditoria, vendas, engajamento e acessos em tempo real.
+                                    {t("metrics.adminDashboard.subtitle")}
                                 </Text>
                             </Box>
                         </Flex>
@@ -185,7 +186,7 @@ export default function AdminMetricsPage() {
                                 onClick={() => void refetch()}
                                 loading={isFetching}
                             >
-                                <Icon as={LuRefreshCw} mr={2} /> Atualizar
+                                <Icon as={LuRefreshCw} /> {t("metrics.adminDashboard.refresh")}
                             </Button>
                             <Button
                                 variant="outline"
@@ -195,7 +196,7 @@ export default function AdminMetricsPage() {
                                 onClick={() => void handleCleanupSessions(true)}
                                 loading={cleaningSessions}
                             >
-                                Dry-run Sessões
+                                {t("metrics.adminDashboard.dryRunSessions")}
                             </Button>
                             <Button
                                 variant="outline"
@@ -205,14 +206,14 @@ export default function AdminMetricsPage() {
                                 onClick={() => void handleCleanupSessions(false)}
                                 loading={cleaningSessions}
                             >
-                                Limpar Sessões
+                                {t("metrics.adminDashboard.cleanupSessions")}
                             </Button>
                         </Flex>
                     </Flex>
                 </Container>
             </Box>
 
-            <Container maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
+            <Container px={4} maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
                 {isLoading ? (
                     <Flex justify="center" py={20}>
                         <Spinner size="xl" color="brand.primary" />
@@ -225,33 +226,33 @@ export default function AdminMetricsPage() {
                         </Text>
                         {metricsQueryError instanceof Error && (
                             <Text fontSize="xs" color="fg.muted" mb={4}>
-                                Detalhe técnico: {metricsQueryError.message}
+                                {t("metrics.adminDashboard.technicalDetail", { message: metricsQueryError.message })}
                             </Text>
                         )}
                         <Button px={4} borderRadius="xl" onClick={() => void refetch()}>
-                            <Icon as={LuRefreshCw} mr={2} px={4} /> Tentar novamente
+                            <Icon as={LuRefreshCw} px={4} /> {t("metrics.adminDashboard.retry")}
                         </Button>
                     </Box>
                 ) : data ? (
                     <Flex direction="column" gap={4}>
                         {data.degradedSections && data.degradedSections.length > 0 && (
-                            <Box bg="orange.50" border="1px solid" borderColor="orange.200" borderRadius="xl" p={4}>
-                                <Text fontWeight="700" color="orange.800" mb={1}>
-                                    Modo de degradação ativo
+                            <Box colorPalette="orange" bg="colorPalette.subtle" border="1px solid" borderColor="colorPalette.muted" borderRadius="xl" p={4}>
+                                <Text fontWeight="700" color="colorPalette.fg" mb={1}>
+                                    {t("metrics.adminDashboard.degradedTitle")}
                                 </Text>
-                                <Text fontSize="sm" color="orange.700">
-                                    Algumas consultas falharam (índice/permissão), mas exibimos os blocos restantes com dados parciais.
+                                <Text fontSize="sm" color="fg.default">
+                                    {t("metrics.adminDashboard.degradedDesc")}
                                 </Text>
-                                <Text fontSize="xs" color="orange.700" mt={1}>
-                                    Alguns blocos estão temporariamente indisponíveis. Você pode continuar usando o painel normalmente.
+                                <Text fontSize="xs" color="fg.default" mt={1}>
+                                    {t("metrics.adminDashboard.degradedHint")}
                                 </Text>
                             </Box>
                         )}
 
                         <Tabs.Root defaultValue="overview" variant="line">
                             <Tabs.List bg="bg.surface" borderRadius="xl" p={1}>
-                                <Tabs.Trigger value="overview" px={4} py={2} borderRadius="lg">Visão Geral</Tabs.Trigger>
-                                <Tabs.Trigger value="audit" px={4} py={2} borderRadius="lg">Auditoria</Tabs.Trigger>
+                                <Tabs.Trigger value="overview" px={4} py={2} borderRadius="lg">{t("metrics.adminDashboard.tabOverview")}</Tabs.Trigger>
+                                <Tabs.Trigger value="audit" px={4} py={2} borderRadius="lg">{t("metrics.adminDashboard.tabAudit")}</Tabs.Trigger>
                             </Tabs.List>
 
                             <Tabs.Content value="overview" pt={4}>
@@ -265,15 +266,15 @@ export default function AdminMetricsPage() {
                                     </SimpleGrid>
 
                                     <SimpleGrid columns={{ base: 1, lg: 3 }} gap={4}>
-                                        <TimelineBars title="Movimentação de vendas" points={data.salesTimeline} />
-                                        <SegmentBars title="Vendas por segmento" items={data.salesBySegment} valueLabel="currency" />
-                                        <SegmentBars title="Cursos por segmento" items={data.coursesBySegment} />
+                                        <TimelineBars title={t("metrics.adminDashboard.salesTimelineTitle")} points={data.salesTimeline} />
+                                        <SegmentBars title={t("metrics.adminDashboard.salesBySegmentTitle")} items={data.salesBySegment} valueLabel="currency" />
+                                        <SegmentBars title={t("metrics.adminDashboard.coursesBySegmentTitle")} items={data.coursesBySegment} />
                                     </SimpleGrid>
 
                                     <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4} alignItems="start">
-                                        <SegmentBars title="Recursos por segmento" items={data.resourcesBySegment} />
+                                        <SegmentBars title={t("metrics.adminDashboard.resourcesBySegmentTitle")} items={data.resourcesBySegment} />
                                         <TopItemsList
-                                            title="Item mais comprado por região/segmento"
+                                            title={t("metrics.adminDashboard.topRegionItemsTitle")}
                                             items={data.topRegionItems}
                                             mode="purchases"
                                         />
@@ -281,20 +282,20 @@ export default function AdminMetricsPage() {
 
                                     <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4} alignItems="start">
                                         <TopItemsList
-                                            title="Itens com mais intenção de compra"
+                                            title={t("metrics.adminDashboard.topPurchasedItemsTitle")}
                                             items={data.topPurchasedItems}
                                             mode="purchases"
                                         />
                                         <TopItemsList
-                                            title="Produtos mais visualizados"
+                                            title={t("metrics.adminDashboard.trendingItemsTitle")}
                                             items={data.trendingItems}
                                             mode="views"
                                         />
                                     </SimpleGrid>
 
                                     <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
-                                        <FunnelView title="Funil de conversão" steps={data.funnel} />
-                                        <MarketingSourcesList title="Aquisição por origem (UTM)" sources={data.acquisitionSources} />
+                                        <FunnelView title={t("metrics.adminDashboard.funnelTitle")} steps={data.funnel} />
+                                        <MarketingSourcesList title={t("metrics.adminDashboard.acquisitionSourcesTitle")} sources={data.acquisitionSources} />
                                     </SimpleGrid>
                                 </Flex>
                             </Tabs.Content>

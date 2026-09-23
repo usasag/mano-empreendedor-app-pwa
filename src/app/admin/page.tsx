@@ -2,7 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import {
     Box,
     Container,
@@ -42,7 +42,7 @@ import {
     updateTicketStatus,
     addTicketMessage,
 } from "@/features/tickets/services";
-import { listEvents, createEvent, updateEvent, deleteEvent, getEventRegistrations } from "@/features/events/services";
+import { listEvents, createEvent, updateEvent, deleteEvent, getEventRegistrationCounts, getEventAttendees } from "@/features/events/services";
 import { listResources, createResource, updateResource, deleteResource } from "@/features/resources/services";
 import { listTutorials, createTutorial, updateTutorial, deleteTutorial } from "@/features/tutorials/services";
 import { listPlatforms, createPlatform, updatePlatform, deletePlatform } from "@/features/platforms/services";
@@ -51,8 +51,10 @@ import {
     listAllMentorshipRequests,
     toggleMentorActive,
 } from "@/features/mentorship/services";
-import { collection, getDocs, query, orderBy, limit, doc, updateDoc, startAfter, QueryDocumentSnapshot, arrayUnion } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { listAuditLogs } from "@/lib/audit";
+import { listUsers, setUserRole, addUserInterest } from "@/features/users/services";
+import { getAdminCollectionCounts, type AdminCollectionCounts } from "@/features/admin/counts";
+import { pickCount, pickPending } from "@/features/admin/nav-counts";
 import { toaster } from "@/components/ui/toaster";
 import type { Store, Product } from "@/types/store";
 import type { StoreStatus } from "@/types/store";
@@ -65,6 +67,7 @@ import type { Tutorial } from "@/types/tutorial";
 import type { Platform } from "@/types/platform";
 import type { MentorProfile, MentorshipRequest } from "@/types/mentorship";
 import { createLogger } from "@/lib/logger";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { useColorMode } from "@/components/ui/color-mode";
 import { IconType } from "react-icons/lib";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -84,45 +87,7 @@ import { AdminSecondaryNav, type AdminNavItem } from "./components/AdminSecondar
 import { AdminRecentActivityTab, type AdminActivityItem } from "./components/AdminRecentActivityTab";
 import { AdminRejectionModal } from "./components/AdminRejectionModal";
 
-interface AuditLogRaw {
-    action?: string;
-    entityType?: string;
-    entityId?: string;
-    entityName?: string;
-    metadata?: Record<string, unknown>;
-    context?: {
-        userId?: string;
-        userEmail?: string;
-        source?: string;
-    };
-    timestamp?: { toDate?: () => Date };
-}
-
 const log = createLogger("admin");
-
-const storeStatusLabels: Record<StoreStatus, string> = {
-    pending_registration: "Aguardando aprovação",
-    draft: "Rascunho",
-    pending_review: "Em Revisão",
-    approved: "Aprovado",
-    revision: "Revisão Solicitada",
-    rejected: "Rejeitado",
-};
-
-const courseStatusLabels: Record<CourseStatus, string> = {
-    pending_registration: "Aguardando aprovação",
-    draft: "Rascunho",
-    pending_review: "Em Revisão",
-    approved: "Aprovado",
-    revision: "Revisão Solicitada",
-    rejected: "Rejeitado",
-};
-
-const productStatusLabels: Record<string, string> = {
-    pending: "Pendente",
-    approved: "Aprovado",
-    rejected: "Rejeitado",
-};
 
 type AdminTab =
     | "registrations"
@@ -174,6 +139,7 @@ function parsePage(value: string | null): number {
 
 function AdminPageInner() {
     const { loading, initialized, profile } = useRequireRole(["administrador"]);
+    const { t } = useLanguage();
     useColorMode();
     const router = useRouter();
     const pathname = usePathname();
@@ -188,6 +154,9 @@ function AdminPageInner() {
     const [courses, setCourses] = useState<Course[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
     const [users, setUsers] = useState<UserProfile[]>([]);
+    // Real totals for the navigation badges. Null until the first load, which
+    // is why the badges fall back to the loaded length below.
+    const [counts, setCounts] = useState<AdminCollectionCounts | null>(null);
     const [tickets, setTickets] = useState<SupportTicket[]>([]);
     const [events, setEvents] = useState<Event[]>([]);
     const [resources, setResources] = useState<Resource[]>([]);
@@ -214,9 +183,33 @@ function AdminPageInner() {
 
     // User pagination state
     const USERS_PER_PAGE = 20;
-    const [userLastDoc, setUserLastDoc] = useState<QueryDocumentSnapshot | null>(null);
+    const [userLastCreatedAt, setUserLastCreatedAt] = useState<string | null>(null);
     const [hasMoreUsers, setHasMoreUsers] = useState(true);
     const [loadingMoreUsers, setLoadingMoreUsers] = useState(false);
+
+    const storeStatusLabels: Record<StoreStatus, string> = {
+        pending_registration: t("admin.dashboard.status.pending_registration"),
+        draft: t("admin.dashboard.status.draft"),
+        pending_review: t("admin.dashboard.status.pending_review"),
+        approved: t("admin.dashboard.status.approved"),
+        revision: t("admin.dashboard.status.revision"),
+        rejected: t("admin.dashboard.status.rejected"),
+    };
+
+    const courseStatusLabels: Record<CourseStatus, string> = {
+        pending_registration: t("admin.dashboard.status.pending_registration"),
+        draft: t("admin.dashboard.status.draft"),
+        pending_review: t("admin.dashboard.status.pending_review"),
+        approved: t("admin.dashboard.status.approved"),
+        revision: t("admin.dashboard.status.revision"),
+        rejected: t("admin.dashboard.status.rejected"),
+    };
+
+    const productStatusLabels: Record<string, string> = {
+        pending: t("admin.dashboard.productStatus.pending"),
+        approved: t("admin.dashboard.productStatus.approved"),
+        rejected: t("admin.dashboard.productStatus.rejected"),
+    };
 
     useEffect(() => {
         if (initialized && !loading && profile?.role === "administrador") {
@@ -314,13 +307,41 @@ function AdminPageInner() {
         updateUrlParams({ activityGeneralPage: String(value) });
     };
 
+    /**
+     * Re-reads the badge totals. Called after every successful admin action,
+     * because approving a store moves it out of "pendentes" and the badge has
+     * to say so.
+     */
+    const refreshCounts = useCallback(async () => {
+        // Retried, because one timed-out request used to be permanent: the
+        // badges fell back to the loaded length and started climbing again with
+        // every "ver mais", which is the bug this whole change removes. Mongo
+        // gives up at 8s, so two further tries stay well inside a click.
+        for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+                setCounts(await getAdminCollectionCounts());
+                return;
+            } catch (err) {
+                if (attempt === 2) {
+                    // A badge is not worth breaking the panel over. The nav
+                    // hides it rather than showing a number we cannot stand by.
+                    log.error("Failed to load admin counts:", err);
+                }
+            }
+        }
+    }, []);
+
     const loadData = async () => {
         setLoadingData(true);
         try {
             const [storesData, coursesData, productsData, usersData, ticketsData, eventsData, resourcesData, tutorialsData, platformsData, mentorsData, mentorshipRequestsData] = await Promise.all([
-                listAllStores(100),
-                listAllCourses(100),
-                listAllProductsAdmin(100),
+                // Raised from 100: the badges now show real totals, and a badge
+                // reading 150 above a list that stops at 100 is worse than the
+                // bug it replaced. Past this the lists still truncate — that
+                // needs real server-side paging, as the users tab has.
+                listAllStores(500),
+                listAllCourses(500),
+                listAllProductsAdmin(500),
                 loadAllUsers(),
                 listTicketsForAdmin(),
                 listEvents(),
@@ -341,47 +362,38 @@ function AdminPageInner() {
             setPlatforms(platformsData);
             setMentors(mentorsData);
             setMentorshipRequests(mentorshipRequestsData);
-            await loadRecentActivities();
+            await Promise.all([loadRecentActivities(), refreshCounts()]);
         } catch (err) {
             log.error("Failed to load admin data:", err);
-            toaster.error({ title: "Erro ao carregar dados." });
+            toaster.error({ title: t("admin.dashboard.errorLoadingData") });
         } finally {
             setLoadingData(false);
         }
     };
 
     const loadAllUsers = async (): Promise<UserProfile[]> => {
-        const q = query(collection(db, "users"), orderBy("createdAt", "desc"), limit(USERS_PER_PAGE));
-        const snap = await getDocs(q);
-        if (snap.docs.length < USERS_PER_PAGE) {
-            setHasMoreUsers(false);
-        } else {
-            setHasMoreUsers(true);
+        const usersData = await listUsers({ limitCount: USERS_PER_PAGE });
+        setHasMoreUsers(usersData.length >= USERS_PER_PAGE);
+        if (usersData.length > 0) {
+            setUserLastCreatedAt(usersData[usersData.length - 1].createdAt.toISOString());
         }
-        if (snap.docs.length > 0) {
-            setUserLastDoc(snap.docs[snap.docs.length - 1]);
-        }
-        return snap.docs.map((d) => ({ uid: d.id, ...d.data() })) as UserProfile[];
+        return usersData;
     };
 
     const loadMoreUsers = async () => {
-        if (!userLastDoc || !hasMoreUsers) return;
+        if (!userLastCreatedAt || !hasMoreUsers) return;
         setLoadingMoreUsers(true);
         try {
-            const q = query(
-                collection(db, "users"),
-                orderBy("createdAt", "desc"),
-                startAfter(userLastDoc),
-                limit(USERS_PER_PAGE)
-            );
-            const snap = await getDocs(q);
-            const newUsers = snap.docs.map((d) => ({ uid: d.id, ...d.data() })) as UserProfile[];
+            const newUsers = await listUsers({
+                limitCount: USERS_PER_PAGE,
+                beforeCreatedAt: userLastCreatedAt,
+            });
             setUsers((prev) => [...prev, ...newUsers]);
-            if (snap.docs.length < USERS_PER_PAGE) {
+            if (newUsers.length < USERS_PER_PAGE) {
                 setHasMoreUsers(false);
             }
-            if (snap.docs.length > 0) {
-                setUserLastDoc(snap.docs[snap.docs.length - 1]);
+            if (newUsers.length > 0) {
+                setUserLastCreatedAt(newUsers[newUsers.length - 1].createdAt.toISOString());
             }
         } catch (err) {
             log.error("Failed to load more users:", err);
@@ -427,10 +439,11 @@ function AdminPageInner() {
             setCommentTarget(null);
             setAdminComment("");
             await loadRecentActivities();
-            toaster.success({ title: `Loja ${storeStatusLabels[status].toLowerCase()}.` });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.storeStatusUpdated", { status: storeStatusLabels[status].toLowerCase() }) });
         } catch (err) {
             log.error("Failed to update store status:", err);
-            toaster.error({ title: "Erro ao atualizar status da loja." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingStore") });
         }
     };
 
@@ -471,10 +484,11 @@ function AdminPageInner() {
             setCommentTarget(null);
             setAdminComment("");
             await loadRecentActivities();
-            toaster.success({ title: `Curso ${courseStatusLabels[status].toLowerCase()}.` });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.courseStatusUpdated", { status: courseStatusLabels[status].toLowerCase() }) });
         } catch (err) {
             log.error("Failed to update course status:", err);
-            toaster.error({ title: "Erro ao atualizar status do curso." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingCourse") });
         }
     };
 
@@ -485,10 +499,10 @@ function AdminPageInner() {
             setProducts((prev) =>
                 prev.map((p) => (p.id === productId ? { ...p, status } : p))
             );
-            toaster.success({ title: `Produto ${productStatusLabels[status]?.toLowerCase() || status}.` });
+            toaster.success({ title: t("admin.dashboard.productStatusUpdated", { status: productStatusLabels[status]?.toLowerCase() || status }) });
         } catch (err) {
             log.error("Failed to update product status:", err);
-            toaster.error({ title: "Erro ao atualizar status do produto." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingProduct") });
         }
     };
 
@@ -510,7 +524,7 @@ function AdminPageInner() {
             setProducts((prev) =>
                 prev.map((p) => (p.id === id ? { ...p, status: "rejected" as Product["status"], adminComment: reason } : p))
             );
-            toaster.success({ title: "Produto rejeitado." });
+            toaster.success({ title: t("admin.dashboard.productRejected") });
         }
 
         setRejectionTarget(null);
@@ -519,12 +533,8 @@ function AdminPageInner() {
     // --- User Actions ---
     const handleUserRole = async (uid: string, role: string) => {
         try {
-            const docRef = doc(db, "users", uid);
-
             if (role === "vendedor" || role === "instrutor") {
-                await updateDoc(docRef, {
-                    interests: arrayUnion(role),
-                });
+                await addUserInterest(uid, role);
                 setUsers((prev) =>
                     prev.map((u) => {
                         if (u.uid !== uid) return u;
@@ -534,18 +544,18 @@ function AdminPageInner() {
                             : { ...u, interests: [...interests, role] };
                     })
                 );
-                toaster.success({ title: `${role === "vendedor" ? "Vendedor" : "Instrutor"} adicionado aos interesses do usuário.` });
+                toaster.success({ title: t("admin.dashboard.roleAddedToInterests", { role: role === "vendedor" ? t("admin.dashboard.roleSeller") : t("admin.dashboard.roleInstructor") }) });
                 return;
             }
 
-            await updateDoc(docRef, { role });
+            await setUserRole(uid, role as UserProfile["role"]);
             setUsers((prev) =>
                 prev.map((u) => (u.uid === uid ? { ...u, role: role as UserProfile["role"] } : u))
             );
-            toaster.success({ title: `Papel do usuário atualizado para ${role}.` });
+            toaster.success({ title: t("admin.dashboard.userRoleUpdated", { role }) });
         } catch (err) {
             log.error("Failed to update user role:", err);
-            toaster.error({ title: "Erro ao atualizar papel do usuário." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingUserRole") });
         }
     };
 
@@ -557,10 +567,11 @@ function AdminPageInner() {
                 displayName: profile?.displayName || "Administração",
             });
             setTickets((prev) => prev.map((ticket) => (ticket.id === ticketId ? { ...ticket, status } : ticket)));
-            toaster.success({ title: "Status do ticket atualizado." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.ticketStatusUpdated") });
         } catch (err) {
             log.error("Failed to update ticket status:", err);
-            toaster.error({ title: "Erro ao atualizar ticket." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingTicket") });
         }
     };
 
@@ -575,10 +586,10 @@ function AdminPageInner() {
             });
             const ticketsData = await listTicketsForAdmin();
             setTickets(ticketsData);
-            toaster.success({ title: "Resposta enviada com sucesso." });
+            toaster.success({ title: t("admin.dashboard.replySent") });
         } catch (err) {
             log.error("Failed to reply ticket:", err);
-            toaster.error({ title: "Erro ao enviar resposta do ticket." });
+            toaster.error({ title: t("admin.dashboard.errorSendingReply") });
         }
     };
 
@@ -587,10 +598,11 @@ function AdminPageInner() {
         try {
             await createEvent(data);
             setEvents(await listEvents());
-            toaster.success({ title: "Evento criado com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.eventCreated") });
         } catch (err) {
             log.error("Failed to create event:", err);
-            toaster.error({ title: "Erro ao criar evento." });
+            toaster.error({ title: t("admin.dashboard.errorCreatingEvent") });
         }
     };
 
@@ -598,10 +610,11 @@ function AdminPageInner() {
         try {
             await updateEvent(eventId, data);
             setEvents(await listEvents());
-            toaster.success({ title: "Evento atualizado com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.eventUpdated") });
         } catch (err) {
             log.error("Failed to update event:", err);
-            toaster.error({ title: "Erro ao atualizar evento." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingEvent") });
         }
     };
 
@@ -609,21 +622,35 @@ function AdminPageInner() {
         try {
             await deleteEvent(eventId);
             setEvents((prev) => prev.filter((event) => event.id !== eventId));
-            toaster.success({ title: "Evento excluído com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.eventDeleted") });
         } catch (err) {
             log.error("Failed to delete event:", err);
-            toaster.error({ title: "Erro ao excluir evento." });
+            toaster.error({ title: t("admin.dashboard.errorDeletingEvent") });
         }
     };
 
-    const handleFetchEventRegistrations = async (eventId: string): Promise<number> => {
+    // Stable identity: the events tab uses this inside an effect, and a new
+    // function each render would re-trigger it endlessly.
+    const handleFetchRegistrationCounts = useCallback(
+        async (eventIds: string[]): Promise<Record<string, number>> => {
+            try {
+                return await getEventRegistrationCounts(eventIds);
+            } catch (err) {
+                log.error("Failed to fetch event registration counts:", err);
+                return {};
+            }
+        },
+        []
+    );
+
+    const handleFetchEventAttendees = async (eventId: string) => {
         try {
-            const registrations = await getEventRegistrations(eventId);
-            return registrations.length;
+            return await getEventAttendees(eventId);
         } catch (err) {
-            log.error("Failed to fetch event registrations:", err);
-            toaster.error({ title: "Erro ao carregar inscritos do evento." });
-            return 0;
+            log.error("Failed to fetch event attendees:", err);
+            toaster.error({ title: t("admin.dashboard.errorLoadingRegistrations") });
+            return [];
         }
     };
 
@@ -632,10 +659,11 @@ function AdminPageInner() {
         try {
             await createResource(data);
             setResources(await listResources());
-            toaster.success({ title: "Recurso criado com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.resourceCreated") });
         } catch (err) {
             log.error("Failed to create resource:", err);
-            toaster.error({ title: "Erro ao criar recurso." });
+            toaster.error({ title: t("admin.dashboard.errorCreatingResource") });
         }
     };
 
@@ -643,10 +671,11 @@ function AdminPageInner() {
         try {
             await updateResource(resourceId, data);
             setResources(await listResources());
-            toaster.success({ title: "Recurso atualizado com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.resourceUpdated") });
         } catch (err) {
             log.error("Failed to update resource:", err);
-            toaster.error({ title: "Erro ao atualizar recurso." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingResource") });
         }
     };
 
@@ -654,10 +683,11 @@ function AdminPageInner() {
         try {
             await deleteResource(resourceId);
             setResources((prev) => prev.filter((resource) => resource.id !== resourceId));
-            toaster.success({ title: "Recurso excluído com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.resourceDeleted") });
         } catch (err) {
             log.error("Failed to delete resource:", err);
-            toaster.error({ title: "Erro ao excluir recurso." });
+            toaster.error({ title: t("admin.dashboard.errorDeletingResource") });
         }
     };
 
@@ -666,10 +696,11 @@ function AdminPageInner() {
         try {
             await createTutorial(data);
             setTutorials(await listTutorials());
-            toaster.success({ title: "Tutorial criado com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.tutorialCreated") });
         } catch (err) {
             log.error("Failed to create tutorial:", err);
-            toaster.error({ title: "Erro ao criar tutorial." });
+            toaster.error({ title: t("admin.dashboard.errorCreatingTutorial") });
         }
     };
 
@@ -677,21 +708,23 @@ function AdminPageInner() {
         try {
             await updateTutorial(tutorialId, data);
             setTutorials(await listTutorials());
-            toaster.success({ title: "Tutorial atualizado com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.tutorialUpdated") });
         } catch (err) {
             log.error("Failed to update tutorial:", err);
-            toaster.error({ title: "Erro ao atualizar tutorial." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingTutorial") });
         }
     };
 
     const handleDeleteTutorial = async (tutorialId: string) => {
         try {
             await deleteTutorial(tutorialId);
-            setTutorials((prev) => prev.filter((t) => t.id !== tutorialId));
-            toaster.success({ title: "Tutorial excluído com sucesso." });
+            setTutorials((prev) => prev.filter((item) => item.id !== tutorialId));
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.tutorialDeleted") });
         } catch (err) {
             log.error("Failed to delete tutorial:", err);
-            toaster.error({ title: "Erro ao excluir tutorial." });
+            toaster.error({ title: t("admin.dashboard.errorDeletingTutorial") });
         }
     };
 
@@ -700,10 +733,11 @@ function AdminPageInner() {
         try {
             await createPlatform(data);
             setPlatforms(await listPlatforms());
-            toaster.success({ title: "Plataforma criada com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.platformCreated") });
         } catch (err) {
             log.error("Failed to create platform:", err);
-            toaster.error({ title: "Erro ao criar plataforma." });
+            toaster.error({ title: t("admin.dashboard.errorCreatingPlatform") });
         }
     };
 
@@ -711,10 +745,11 @@ function AdminPageInner() {
         try {
             await updatePlatform(platformId, data);
             setPlatforms(await listPlatforms());
-            toaster.success({ title: "Plataforma atualizada com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.platformUpdated") });
         } catch (err) {
             log.error("Failed to update platform:", err);
-            toaster.error({ title: "Erro ao atualizar plataforma." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingPlatform") });
         }
     };
 
@@ -722,10 +757,11 @@ function AdminPageInner() {
         try {
             await deletePlatform(platformId);
             setPlatforms((prev) => prev.filter((p) => p.id !== platformId));
-            toaster.success({ title: "Plataforma excluída com sucesso." });
+            void refreshCounts();
+            toaster.success({ title: t("admin.dashboard.platformDeleted") });
         } catch (err) {
             log.error("Failed to delete platform:", err);
-            toaster.error({ title: "Erro ao excluir plataforma." });
+            toaster.error({ title: t("admin.dashboard.errorDeletingPlatform") });
         }
     };
 
@@ -739,24 +775,21 @@ function AdminPageInner() {
                 }
                 return { ...mentor, isActive };
             }));
-            toaster.success({ title: `Mentor ${isActive ? "ativado" : "desativado"} com sucesso.` });
+            toaster.success({ title: t("admin.dashboard.mentorToggled", { state: isActive ? t("admin.dashboard.mentorActivated") : t("admin.dashboard.mentorDeactivated") }) });
         } catch (err) {
             log.error("Failed to toggle mentor status:", err);
-            toaster.error({ title: "Erro ao atualizar status do mentor." });
+            toaster.error({ title: t("admin.dashboard.errorUpdatingMentor") });
         }
     };
 
     const loadRecentActivities = async () => {
         try {
-            const snapshot = await getDocs(
-                query(collection(db, "audit_logs"), orderBy("timestamp", "desc"), limit(300))
-            );
+            const logs = await listAuditLogs(300);
 
-            const parsed = snapshot.docs.map((docSnap) => {
-                const data = docSnap.data() as AuditLogRaw;
+            const parsed = logs.map((data) => {
                 const metadata = data.metadata || {};
                 return {
-                    id: docSnap.id,
+                    id: data.id,
                     action: data.action || "UNKNOWN",
                     entityType: data.entityType || "unknown",
                     entityId: data.entityId || "",
@@ -771,7 +804,7 @@ function AdminPageInner() {
                             : undefined,
                     actor: data.context?.userEmail || data.context?.userId,
                     source: data.context?.source,
-                    timestamp: data.timestamp?.toDate?.() || null,
+                    timestamp: data.timestamp ? new Date(data.timestamp) : null,
                     rawMetadata: metadata,
                     rawContext: data.context,
                 } as AdminActivityItem;
@@ -893,20 +926,25 @@ function AdminPageInner() {
             u.email?.toLowerCase().includes(search)
     );
 
-    const tabs: { key: AdminTab; label: string; icon: IconType; count: number; pending: number }[] = [
-        { key: "registrations", label: "Solicitações", icon: LuClock, count: registrations.length, pending: registrations.length },
-        { key: "reviews", label: "Revisões", icon: LuEye, count: reviews.length, pending: reviews.length },
-        { key: "stores", label: "Lojas", icon: LuStore, count: filteredStores.length, pending: 0 },
-        { key: "courses", label: "Cursos", icon: LuBookOpen, count: filteredCourses.length, pending: 0 },
-        { key: "products", label: "Produtos", icon: LuStore, count: filteredProducts.length, pending: 0 },
-        { key: "tickets", label: "Tickets", icon: LuLifeBuoy, count: filteredTickets.length, pending: filteredTickets.filter((ticket) => ticket.status === "aberto" || ticket.status === "em_analise").length },
-        { key: "events", label: "Eventos", icon: LuCalendarDays, count: filteredEvents.length, pending: 0 },
-        { key: "resources", label: "Recursos", icon: LuFileText, count: filteredResources.length, pending: 0 },
-        { key: "tutorials", label: "Tutoriais", icon: LuBookOpen, count: tutorials.length, pending: 0 },
-        { key: "platforms", label: "Plataformas", icon: LuStore, count: platforms.length, pending: 0 },
-        { key: "mentorships", label: "Mentorias", icon: LuHandshake, count: filteredMentorshipRequests.length, pending: filteredMentorshipRequests.filter((request) => request.status === "pending").length },
-        { key: "recent_activity", label: "Atividade Recente", icon: LuHistory, count: recentActivities.length, pending: approvalActivities.filter((item) => item.status === "rejected" || item.status === "revision").length },
-        { key: "users", label: "Usuários", icon: LuUsers, count: users.length, pending: 0 },
+    // Badge numbers come from the database, never from how much of it happens
+    // to be on screen — see `pickCount`.
+    const tabs: { key: AdminTab; label: string; icon: IconType; count?: number; pending: number }[] = [
+        { key: "registrations", label: t("admin.dashboard.tabRegistrations"), icon: LuClock, count: pickCount(counts && counts.storesPendingRegistration + counts.coursesPendingRegistration), pending: pickPending(counts && counts.storesPendingRegistration + counts.coursesPendingRegistration, registrations.length) },
+        { key: "reviews", label: t("admin.dashboard.tabReviews"), icon: LuEye, count: pickCount(counts && counts.storesPendingReview + counts.coursesPendingReview), pending: pickPending(counts && counts.storesPendingReview + counts.coursesPendingReview, reviews.length) },
+        { key: "stores", label: t("admin.dashboard.tabStores"), icon: LuStore, count: pickCount(counts?.stores), pending: 0 },
+        { key: "courses", label: t("admin.dashboard.tabCourses"), icon: LuBookOpen, count: pickCount(counts?.courses), pending: 0 },
+        { key: "products", label: t("admin.dashboard.tabProducts"), icon: LuStore, count: pickCount(counts?.products), pending: 0 },
+        { key: "tickets", label: t("admin.dashboard.tabTickets"), icon: LuLifeBuoy, count: pickCount(counts?.tickets), pending: pickPending(counts?.ticketsOpen, filteredTickets.filter((ticket) => ticket.status === "aberto" || ticket.status === "em_analise").length) },
+        { key: "events", label: t("admin.dashboard.tabEvents"), icon: LuCalendarDays, count: pickCount(counts?.events), pending: 0 },
+        { key: "resources", label: t("admin.dashboard.tabResources"), icon: LuFileText, count: pickCount(counts?.resources), pending: 0 },
+        { key: "tutorials", label: t("admin.dashboard.tabTutorials"), icon: LuBookOpen, count: pickCount(counts?.tutorials), pending: 0 },
+        { key: "platforms", label: t("admin.dashboard.tabPlatforms"), icon: LuStore, count: pickCount(counts?.platforms), pending: 0 },
+        { key: "mentorships", label: t("admin.dashboard.tabMentorships"), icon: LuHandshake, count: pickCount(counts?.mentorshipRequests), pending: pickPending(counts?.mentorshipRequestsPending, filteredMentorshipRequests.filter((request) => request.status === "pending").length) },
+        // A feed, not a collection to manage: the useful number is how many
+        // entries are on screen, so this one legitimately counts the window.
+        // It also spares an unbounded scan of audit_logs on every action.
+        { key: "recent_activity", label: t("admin.dashboard.tabRecentActivity"), icon: LuHistory, count: recentActivities.length, pending: approvalActivities.filter((item) => item.status === "rejected" || item.status === "revision").length },
+        { key: "users", label: t("admin.dashboard.tabUsers"), icon: LuUsers, count: pickCount(counts?.users), pending: 0 },
     ];
 
     const navigationItems: AdminNavItem[] = tabs;
@@ -927,29 +965,29 @@ function AdminPageInner() {
                     <Flex align="center" gap={3} mb={2}>
                         <Icon as={LuShieldCheck} boxSize="28px" />
                         <Text fontSize="2xl" fontWeight="800">
-                            Painel Administrativo
+                            {t("admin.dashboard.title")}
                         </Text>
                     </Flex>
                     <Text fontSize="sm" opacity={0.85}>
-                        Gerencie aprovações, conteúdo, suporte e comunidade da plataforma.
+                        {t("admin.dashboard.subtitle")}
                     </Text>
                 </Container>
             </Box>
 
-            <Container maxW="container.2xl" mt="-30px" position="relative" zIndex={1}>
+            <Container px={4} maxW="container.2xl" mt="-30px" position="relative" zIndex={1}>
                 {/* Comment Modal (inline) */}
                 {commentTarget && (
-                    <Box bg="bg.surface" borderRadius="xl" boxShadow="md" p={5} mb={4} border="2px solid" borderColor="orange.200">
+                    <Box colorPalette="orange" bg="bg.surface" borderRadius="xl" boxShadow="md" p={5} mb={4} border="2px solid" borderColor="colorPalette.muted">
                         <Flex align="center" gap={2} mb={3}>
                             <Icon as={LuMessageCircle} color="orange.500" />
                             <Text fontWeight="600" fontSize="sm">
-                                Solicitar Revisão — Comentário para o {commentTarget.type === "store" ? "vendedor" : "instrutor"}
+                                {t("admin.dashboard.commentModalTitle", { recipient: commentTarget.type === "store" ? t("admin.dashboard.recipientSeller") : t("admin.dashboard.recipientInstructor") })}
                             </Text>
                         </Flex>
                         <Textarea
                             value={adminComment}
                             onChange={(e) => setAdminComment(e.target.value)}
-                            placeholder="Descreva o que precisa ser alterado ou melhorado..."
+                            placeholder={t("admin.dashboard.commentPlaceholder")}
                             borderRadius="lg"
                             p={4}
                             rows={3}
@@ -963,7 +1001,7 @@ function AdminPageInner() {
                                 px={3}
                                 onClick={() => { setCommentTarget(null); setAdminComment(""); }}
                             >
-                                Cancelar
+                                {t("admin.dashboard.cancel")}
                             </Button>
                             <Button
                                 size="sm"
@@ -980,7 +1018,7 @@ function AdminPageInner() {
                                     }
                                 }}
                             >
-                                Enviar Revisão
+                                {t("admin.dashboard.sendRevision")}
                             </Button>
                         </Flex>
                     </Box>
@@ -994,7 +1032,7 @@ function AdminPageInner() {
                     <Flex align="start" gap={4} direction={{ base: "column", lg: "row" }}>
                         <Box w={{ base: "full", lg: "290px" }} position={{ lg: "sticky" }} top={{ lg: "88px" }}>
                             <AdminSecondaryNav
-                                title="Navegação do admin"
+                                title={t("admin.dashboard.navTitle")}
                                 items={navigationItems}
                                 activeKey={activeTab}
                                 notificationCount={notificationCount}
@@ -1009,7 +1047,7 @@ function AdminPageInner() {
                                         <Icon as={LuSearch} position="absolute" left={3} top="50%" transform="translateY(-50%)" color="fg.muted" boxSize="18px" />
                                         <Input
                                             pl={10}
-                                            placeholder="Buscar..."
+                                            placeholder={t("admin.dashboard.searchPlaceholder")}
                                             value={searchTerm}
                                             onChange={(e) => setSearchTerm(e.target.value)}
                                             borderRadius="xl"
@@ -1017,7 +1055,7 @@ function AdminPageInner() {
                                         />
                                     </Box>
                                     <Button variant="outline" size="sm" px={4} borderRadius="xl" onClick={loadData} loading={loadingData}>
-                                        Atualizar
+                                        {t("admin.dashboard.refresh")}
                                     </Button>
                                 </Flex>
                             </Box>
@@ -1074,7 +1112,8 @@ function AdminPageInner() {
                                     onCreate={handleCreateEvent}
                                     onUpdate={handleUpdateEvent}
                                     onDelete={handleDeleteEvent}
-                                    onFetchRegistrations={handleFetchEventRegistrations}
+                                    onFetchRegistrationCounts={handleFetchRegistrationCounts}
+                                    onFetchAttendees={handleFetchEventAttendees}
                                 />
                             )}
 
@@ -1143,7 +1182,8 @@ function AdminPageInner() {
                                     loadingMoreUsers={loadingMoreUsers}
                                     showLoadMore={!searchTerm}
                                     onUserRole={handleUserRole}
-                                    onLoadMoreUsers={loadMoreUsers}
+                                    totalUsers={search ? undefined : counts?.users}
+                                onLoadMoreUsers={loadMoreUsers}
                                 />
                             )}
                         </Box>

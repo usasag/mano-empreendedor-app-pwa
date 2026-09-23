@@ -459,26 +459,47 @@ export default function HomePage() {
             gap="8px"
             flexWrap="wrap"
           >
-            {REGIONS.map((region) => (
-              <Link key={region} href={`/marketplace?region=${region}`}>
-                <Box
-                  px="14px"
-                  py="6px"
-                  borderRadius="full"
-                  bg={profile?.region === region ? "brand.primary" : "bg.panel"}
-                  fontSize="xs"
-                  fontWeight="600"
-                  color={profile?.region === region ? "white" : "fg.muted"}
-                  border="1px solid"
-                  borderColor={profile?.region === region ? "brand.primary" : "border.default"}
-                  cursor="pointer"
-                  _hover={{ borderColor: "brand.primary", color: "brand.primary" }}
-                  transition="all 0.2s"
-                >
-                  {region}
-                </Box>
-              </Link>
-            ))}
+            {REGIONS.map((region) => {
+              const isOwnRegion = profile?.region === region;
+              return (
+                <Link key={region} href={`/marketplace?region=${encodeURIComponent(region)}`}>
+                  <Box
+                    px="14px"
+                    py="6px"
+                    minH="44px"
+                    display="flex"
+                    alignItems="center"
+                    borderRadius="full"
+                    bg={isOwnRegion ? "brand.primary" : "bg.panel"}
+                    fontSize="xs"
+                    fontWeight="600"
+                    color={isOwnRegion ? "white" : "fg.muted"}
+                    border="1px solid"
+                    borderColor={isOwnRegion ? "brand.primary" : "border.default"}
+                    cursor="pointer"
+                    // The highlighted chip already sits on brand.primary, so the
+                    // shared hover (which turned the text brand.primary) made its
+                    // label invisible. It darkens instead and keeps white text.
+                    _hover={
+                      isOwnRegion
+                        ? {
+                            bg: "brand.primary.dark",
+                            borderColor: "brand.primary.dark",
+                            transform: "scale(1.06)",
+                          }
+                        : {
+                            borderColor: "brand.primary",
+                            color: "brand.primary",
+                            transform: "scale(1.06)",
+                          }
+                    }
+                    transition="all 0.2s"
+                  >
+                    {region}
+                  </Box>
+                </Link>
+              );
+            })}
           </Flex>
         </MotionBox>
       </Box>

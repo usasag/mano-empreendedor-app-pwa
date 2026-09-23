@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/features/auth/store";
 import { WelcomeTourManager } from "@/components/onboarding/WelcomeTourManager";
 import { OnboardingTour, getTourState } from "@/components/onboarding/OnboardingTour";
@@ -14,7 +15,18 @@ const TOUR_BY_INTEREST: Record<UserInterest, string> = {
     instrutor: INSTRUCTOR_TOUR_ID,
 };
 
+/**
+ * Screens where the tour must stay out of the way.
+ *
+ * Sign-in writes `user`/`profile` into the store while the browser is still on
+ * /login — the redirect happens a moment later. Without this check the tour
+ * rendered on top of the login screen, pointing at sidebar elements that do not
+ * exist there.
+ */
+const AUTH_ROUTES = ["/login", "/register", "/recovery", "/complete-profile"];
+
 export function GlobalOnboardingTour() {
+    const pathname = usePathname();
     const user = useAuthStore((s) => s.user);
     const profile = useAuthStore((s) => s.profile);
     const initialized = useAuthStore((s) => s.initialized);
@@ -24,8 +36,9 @@ export function GlobalOnboardingTour() {
     const activeTour = useTourStore((s) => s.activeTour);
     const stopTour = useTourStore((s) => s.stopTour);
 
-    // Manual tour takes priority over welcome tour
-    if (activeTour) {
+    // Manual tour takes priority over welcome tour, but is equally out of place
+    // on an auth screen.
+    if (activeTour && !AUTH_ROUTES.some((route) => pathname?.startsWith(route))) {
         return (
             <OnboardingTour
                 steps={activeTour.steps}
@@ -36,8 +49,11 @@ export function GlobalOnboardingTour() {
         );
     }
 
+    const onAuthScreen = AUTH_ROUTES.some((route) => pathname?.startsWith(route));
+
     const shouldShow = Boolean(
         initialized
+        && !onAuthScreen
         && user
         && profile
         && !dismissed

@@ -1,22 +1,48 @@
-import {
-    collection,
-    doc,
-    addDoc,
-    getDoc,
-    getDocs,
-    updateDoc,
-    deleteDoc,
-    query,
-    where,
-    orderBy,
-    serverTimestamp,
-    Timestamp,
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
+"use server";
+
+import { mongoDb } from "@/lib/mongodb";
+import { requireUser } from "@/lib/auth/server";
+import { removeUndefined, toJsDate } from "@/lib/utils";
+import { createLogger } from "@/lib/logger";
 import type { Purchase, PurchaseItem, PurchaseStatus, PaymentMethod } from "@/types/purchase";
 export type { Purchase, PurchaseItem, PurchaseStatus, PaymentMethod };
 
+const log = createLogger("purchases");
 const PURCHASES_COLLECTION = "purchases";
+
+type PurchaseDoc = Omit<
+    Purchase,
+    "id" | "purchaseDate" | "expectedDeliveryDate" | "actualDeliveryDate" | "createdAt" | "updatedAt"
+> & {
+    _id: string;
+    purchaseDate: string;
+    expectedDeliveryDate?: string | null;
+    actualDeliveryDate?: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+/** Allow the action only for the target user themselves or an administrator. */
+async function requireSelfOrAdmin(uid: string) {
+    const me = await requireUser();
+    if (me.uid !== uid && me.role !== "administrador") {
+        throw new Error("FORBIDDEN");
+    }
+    return me;
+}
+
+function mapPurchase(doc: PurchaseDoc): Purchase {
+    const { _id, purchaseDate, expectedDeliveryDate, actualDeliveryDate, createdAt, updatedAt, ...rest } = doc;
+    return {
+        ...rest,
+        id: _id,
+        purchaseDate: toJsDate(purchaseDate) ?? new Date(),
+        expectedDeliveryDate: toJsDate(expectedDeliveryDate) ?? undefined,
+        actualDeliveryDate: toJsDate(actualDeliveryDate) ?? undefined,
+        createdAt: toJsDate(createdAt) ?? new Date(),
+        updatedAt: toJsDate(updatedAt) ?? new Date(),
+    };
+}
 
 export async function createPurchase(data: {
     buyerId: string;
@@ -29,11 +55,19 @@ export async function createPurchase(data: {
     paymentMethod: PaymentMethod;
     expectedDeliveryDate?: Date;
 }): Promise<string> {
+    const me = await requireUser();
+    if (data.buyerId !== me.uid) {
+        log.warn(`Rejected createPurchase: caller ${me.uid} does not match buyer ${data.buyerId}`);
+        throw new Error("FORBIDDEN");
+    }
     if (data.buyerId === data.sellerId) {
         throw new Error("Você não pode comprar da sua própria loja.");
     }
 
-    const purchaseData = {
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const purchaseDoc = {
+        _id: id,
         buyerId: data.buyerId,
         sellerId: data.sellerId,
         sellerName: data.sellerName,
@@ -43,74 +77,65 @@ export async function createPurchase(data: {
         totalValue: data.totalValue,
         status: "completed" as PurchaseStatus,
         paymentMethod: data.paymentMethod,
-        purchaseDate: serverTimestamp(),
-        expectedDeliveryDate: data.expectedDeliveryDate ? Timestamp.fromDate(data.expectedDeliveryDate) : null,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        purchaseDate: now,
+        expectedDeliveryDate: data.expectedDeliveryDate
+            ? data.expectedDeliveryDate.toISOString()
+            : null,
+        actualDeliveryDate: null,
+        createdAt: now,
+        updatedAt: now,
     };
 
-    const docRef = await addDoc(collection(db, PURCHASES_COLLECTION), purchaseData);
-    return docRef.id;
+    await mongoDb.collection(PURCHASES_COLLECTION).insertOne(removeUndefined(purchaseDoc));
+    return id;
+}
+
+/**
+ * Load a purchase and assert the caller takes part in it.
+ *
+ * Every export of this "use server" module is a publicly callable endpoint, so
+ * a purchase id is the only thing an outsider would otherwise need to read or
+ * rewrite someone else's order.
+ */
+async function requirePurchaseParticipant(
+    purchaseId: string,
+    side: "any" | "seller"
+): Promise<Purchase> {
+    const me = await requireUser();
+    const doc = await mongoDb
+        .collection<PurchaseDoc>(PURCHASES_COLLECTION)
+        .findOne({ _id: purchaseId });
+    if (!doc) throw new Error("Purchase not found");
+    const purchase = mapPurchase(doc);
+    if (me.role === "administrador") return purchase;
+    const allowed =
+        side === "seller"
+            ? purchase.sellerId === me.uid
+            : purchase.sellerId === me.uid || purchase.buyerId === me.uid;
+    if (!allowed) throw new Error("FORBIDDEN");
+    return purchase;
 }
 
 export async function getPurchase(purchaseId: string): Promise<Purchase | null> {
-    const docRef = doc(db, PURCHASES_COLLECTION, purchaseId);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-        const data = docSnap.data();
-        return {
-            id: docSnap.id,
-            ...data,
-            purchaseDate: data.purchaseDate?.toDate() || new Date(),
-            expectedDeliveryDate: data.expectedDeliveryDate?.toDate(),
-            actualDeliveryDate: data.actualDeliveryDate?.toDate(),
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
-        } as Purchase;
-    }
-    return null;
+    return requirePurchaseParticipant(purchaseId, "any");
 }
 
 export async function getUserPurchases(userId: string): Promise<Purchase[]> {
-    const q = query(
-        collection(db, PURCHASES_COLLECTION),
-        where("buyerId", "==", userId),
-        orderBy("purchaseDate", "desc")
+    await requireSelfOrAdmin(userId);
+    const docs = await mongoDb.collection<PurchaseDoc>(PURCHASES_COLLECTION).find(
+        { buyerId: userId },
+        { sort: { purchaseDate: -1 } }
     );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map((d) => {
-        const data = d.data();
-        return {
-            id: d.id,
-            ...data,
-            purchaseDate: data.purchaseDate?.toDate() || new Date(),
-            expectedDeliveryDate: data.expectedDeliveryDate?.toDate(),
-            actualDeliveryDate: data.actualDeliveryDate?.toDate(),
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
-        } as Purchase;
-    });
+    return docs.map(mapPurchase);
 }
 
 export async function getUserSales(userId: string): Promise<Purchase[]> {
-    const q = query(
-        collection(db, PURCHASES_COLLECTION),
-        where("sellerId", "==", userId),
-        orderBy("purchaseDate", "desc")
+    await requireSelfOrAdmin(userId);
+    const docs = await mongoDb.collection<PurchaseDoc>(PURCHASES_COLLECTION).find(
+        { sellerId: userId },
+        { sort: { purchaseDate: -1 } }
     );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map((d) => {
-        const data = d.data();
-        return {
-            id: d.id,
-            ...data,
-            purchaseDate: data.purchaseDate?.toDate() || new Date(),
-            expectedDeliveryDate: data.expectedDeliveryDate?.toDate(),
-            actualDeliveryDate: data.actualDeliveryDate?.toDate(),
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
-        } as Purchase;
-    });
+    return docs.map(mapPurchase);
 }
 
 export async function updatePurchaseStatus(
@@ -118,48 +143,37 @@ export async function updatePurchaseStatus(
     status: PurchaseStatus,
     actualDeliveryDate?: Date
 ): Promise<void> {
-    const docRef = doc(db, PURCHASES_COLLECTION, purchaseId);
-    await updateDoc(docRef, {
-        status,
-        actualDeliveryDate: actualDeliveryDate ? Timestamp.fromDate(actualDeliveryDate) : null,
-        updatedAt: serverTimestamp(),
-    });
+    await requirePurchaseParticipant(purchaseId, "any");
+    await mongoDb.collection(PURCHASES_COLLECTION).updateOne(
+        { _id: purchaseId },
+        {
+            $set: {
+                status,
+                actualDeliveryDate: actualDeliveryDate ? actualDeliveryDate.toISOString() : null,
+                updatedAt: new Date().toISOString(),
+            },
+        }
+    );
 }
 
 export async function addItemsToPurchase(
     purchaseId: string,
     items: PurchaseItem[]
 ): Promise<void> {
-    const docRef = doc(db, PURCHASES_COLLECTION, purchaseId);
-    const purchase = await getPurchase(purchaseId);
-    if (!purchase) throw new Error("Purchase not found");
+    // Items change the order total, so this is the seller's call (or an admin's).
+    const purchase = await requirePurchaseParticipant(purchaseId, "seller");
 
     const updatedItems = [...purchase.items, ...items];
     const totalValue = updatedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-    await updateDoc(docRef, {
-        items: updatedItems,
-        totalValue,
-        updatedAt: serverTimestamp(),
-    });
+    await mongoDb.collection(PURCHASES_COLLECTION).updateOne(
+        { _id: purchaseId },
+        {
+            $set: {
+                items: updatedItems,
+                totalValue,
+                updatedAt: new Date().toISOString(),
+            },
+        }
+    );
 }
-
-export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-    pix: "PIX",
-    dinheiro: "Dinheiro",
-    debito: "Débito",
-    credito: "Crédito",
-    transferencia: "Transferência",
-    outro: "Outro",
-    nao_informado: "Não informado",
-};
-
-export const PAYMENT_METHOD_OPTIONS = [
-    { value: "pix", label: "PIX" },
-    { value: "dinheiro", label: "Dinheiro" },
-    { value: "debito", label: "Débito" },
-    { value: "credito", label: "Crédito" },
-    { value: "transferencia", label: "Transferência" },
-    { value: "outro", label: "Outro" },
-    { value: "nao_informado", label: "Não informado" },
-];

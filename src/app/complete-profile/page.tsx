@@ -11,7 +11,7 @@ import { LuUser, LuPhone, LuMapPin, LuArrowRight } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import type { UDVRegion, UserInterest } from "@/types";
 import { toaster } from "@/components/ui/toaster";
-import { USER_REGION_OPTIONS, getUserSelectableNucleosByRegion, INTEREST_OPTIONS } from "@/lib/constants";
+import { USER_REGION_OPTIONS, getUserSelectableNucleosByRegion, regionHasNucleos, INTEREST_OPTIONS } from "@/lib/constants";
 import { fetchStates, fetchCitiesByState, type IBGEState, type IBGECity } from "@/lib/ibge";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -101,6 +101,13 @@ export default function CompleteProfilePage() {
             phone: profile?.phone || "",
         },
     });
+
+    const missingFields = [
+        !selectedRegion && t("completeProfile.regionLabel"),
+        outsideBrazil && !outsideBrazilLocation.trim() && t("completeProfile.outsideLocationField"),
+        !outsideBrazil && !selectedState && t("completeProfile.stateLabel"),
+        !outsideBrazil && !selectedCity && t("completeProfile.cityLabel"),
+    ].filter((field): field is string => Boolean(field));
 
     const toggleInterest = (interest: UserInterest) => {
         setSelectedInterests((prev) =>
@@ -297,7 +304,8 @@ export default function CompleteProfilePage() {
                             </Flex>
                         </Box>
 
-                        {/* Núcleo Dropdown */}
+                        {/* Núcleo — omitted entirely for regiões with none. */}
+                        {(!selectedRegion || regionHasNucleos(selectedRegion)) && (
                         <Box>
                             <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
                                 {t("completeProfile.nucleoLabel")}
@@ -327,6 +335,7 @@ export default function CompleteProfilePage() {
                                 </NativeSelectRoot>
                             </Flex>
                         </Box>
+                        )}
 
                         {/* Outside Brazil toggle + State/Location */}
                         <Box>
@@ -480,6 +489,12 @@ export default function CompleteProfilePage() {
                             </Flex>
                         </Box>
 
+                        {missingFields.length > 0 && (
+                            <Text fontSize="xs" color="fg.muted" textAlign="center">
+                                {t("completeProfile.missingHint", { fields: missingFields.join(", ") })}
+                            </Text>
+                        )}
+
                         <Button
                             type="submit"
                             w="100%"
@@ -490,10 +505,10 @@ export default function CompleteProfilePage() {
                             fontWeight="700"
                             fontSize="md"
                             mt="8px"
-                            opacity={!selectedRegion || (!outsideBrazil && (!selectedState || !selectedCity)) || (outsideBrazil && !outsideBrazilLocation.trim()) ? 0.6 : 1}
+                            opacity={missingFields.length > 0 ? 0.6 : 1}
                             _hover={{ opacity: 0.9 }}
                             loading={loading}
-                            disabled={!selectedRegion || (!outsideBrazil && (!selectedState || !selectedCity)) || (outsideBrazil && !outsideBrazilLocation.trim()) || loading}
+                            disabled={missingFields.length > 0 || loading}
                         >
                             {!loading && (
                                 <Flex justify="center" align="center" gap="8px">

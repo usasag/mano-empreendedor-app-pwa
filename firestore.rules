@@ -11,16 +11,18 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Legacy bootstrap admin UID (prod). Prefer role == 'administrador' on users/{uid}.
+    // Legacy bootstrap admin UID (prod). Prefer the `role` custom claim.
     function isLegacyAdminUid() {
       return request.auth.uid == '5zDo2RxiAXOItfHSwuAfB5KgBbD2';
     }
 
+    // User profiles live in MongoDB, so roles are mirrored into a Firebase Auth
+    // custom claim (set server-side) and read here via request.auth.token.role.
     function isAdmin() {
       return isAuthenticated() &&
         (
           isLegacyAdminUid()
-          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
+          || request.auth.token.role == 'administrador'
         );
     }
 
@@ -80,12 +82,12 @@ service cloud.firestore {
 
     function isInstructor() {
       return isAuthenticated() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['instrutor', 'administrador'];
+        request.auth.token.role in ['instrutor', 'administrador'];
     }
 
     function isVendor() {
       return isAuthenticated() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['vendedor', 'administrador'];
+        request.auth.token.role in ['vendedor', 'administrador'];
     }
 
 

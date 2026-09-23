@@ -1,6 +1,7 @@
 "use client";
 
-import { Box, Container, Text, Flex, Spinner } from "@chakra-ui/react";
+import { Box, Button, Container, Text, Flex, Spinner, Icon } from "@chakra-ui/react";
+import { LuStore } from "react-icons/lu";
 import { ProductForm } from "@/features/marketplace/components/ProductForm";
 import { useMarketplaceStore } from "@/features/marketplace/store";
 import { useAuthStore } from "@/features/auth/store";
@@ -11,18 +12,21 @@ import Link from "next/link";
 
 export default function NewProductPage() {
     const { user, loading: authLoading } = useAuthStore();
-    const { userStores, selectedStoreId, loadingUserStores, fetchUserStores } = useMarketplaceStore();
+    const { userStores, selectedStoreId, loadingUserStores, storesOwnerId, fetchUserStores } =
+        useMarketplaceStore();
     const router = useRouter();
 
     useEffect(() => {
         if (!authLoading && !user) {
             router.push("/login");
-        } else if (user && userStores.length === 0) {
+        } else if (user && storesOwnerId !== user.uid) {
+            // Keyed on the account: an empty-array check would happily reuse
+            // the previous member’s stores on a shared phone.
             fetchUserStores(user.uid);
         }
-    }, [user, authLoading, userStores.length, fetchUserStores, router]);
+    }, [user, authLoading, storesOwnerId, fetchUserStores, router]);
 
-    if (authLoading || loadingUserStores) {
+    if (authLoading || loadingUserStores || (user && storesOwnerId !== user.uid)) {
         return (
             <Flex h="100vh" align="center" justify="center">
                 <Spinner size="xl" color="brand.primary" />
@@ -32,10 +36,25 @@ export default function NewProductPage() {
 
     const selectedStore = userStores.find((s) => s.id === selectedStoreId);
 
+    // With more than one store, "a loja" is a choice the app cannot make on the
+    // seller's behalf — guessing would file the product under the wrong shop.
     if (!selectedStore) {
         return (
-            <Container py={8}>
-                <Text>Você precisa selecionar uma loja antes de adicionar produtos.</Text>
+            <Container px={4} maxW="container.md" py={12}>
+                <Box textAlign="center" bg="bg.surface" p={{ base: 6, md: 8 }} borderRadius="xl" boxShadow="sm">
+                    <Icon as={LuStore} boxSize="48px" color="fg.muted" mb={4} />
+                    <Text fontSize="lg" fontWeight="600" color="fg.default" mb={2}>
+                        Escolha a loja primeiro
+                    </Text>
+                    <Text color="fg.muted" mb={6}>
+                        Abra a loja onde este produto ou serviço deve aparecer e use o botão “Novo Produto ou Serviço” por lá.
+                    </Text>
+                    <Link href="/my-store">
+                        <Button bg="brand.primary" color="white" _hover={{ bg: "brand.primary.dark" }} minH="44px" px={4}>
+                            Ir para Minhas Lojas
+                        </Button>
+                    </Link>
+                </Box>
             </Container>
         );
     }
@@ -49,7 +68,7 @@ export default function NewProductPage() {
                     </Box>
                 </Link>
                 <Text fontSize="2xl" fontWeight="bold">
-                    Novo Produto
+                    Novo Produto ou Serviço
                 </Text>
             </Flex>
 

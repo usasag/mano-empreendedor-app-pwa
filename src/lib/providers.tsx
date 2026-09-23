@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { Provider as ChakraProvider } from "@/components/layout/provider";
 import { AuthInitializer } from "@/features/auth/AuthInitializer";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
@@ -27,6 +28,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
     return (
         <ChakraProvider>
+            <MotionConfig reducedMotion="user">
             <QueryClientProvider client={queryClient}>
                 <LanguageProvider>
                     <AuthInitializer>
@@ -40,6 +42,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
                     </AuthInitializer>
                 </LanguageProvider>
             </QueryClientProvider>
+            </MotionConfig>
         </ChakraProvider>
     );
 }

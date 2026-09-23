@@ -1,5 +1,5 @@
 import { Box, Text, Flex, Badge, Button, Icon, Progress } from "@chakra-ui/react";
-import Image from "next/image";
+import { FitImage } from "@/components/ui/fit-image";
 import { Course, Enrollment } from "@/types/course";
 import { LuPlay, LuGraduationCap, LuStar, LuUsers, LuSparkles } from "react-icons/lu";
 import Link from "next/link";
@@ -56,16 +56,9 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
             flexDirection="column"
         >
             {/* Cover Image */}
-            <Box position="relative" h="160px" bg="bg.panel" flexShrink={0} overflow="hidden">
+            <Box position="relative" aspectRatio={16 / 9} bg="bg.panel" flexShrink={0} overflow="hidden">
                 {course.coverImage ? (
-                    <Image
-                        src={course.coverImage}
-                        alt={course.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 320px"
-                        loading="lazy"
-                        style={{ objectFit: "cover" }}
-                    />
+                    <FitImage src={course.coverImage} alt={course.title} kind="courseCover" w="100%" h="100%" />
                 ) : (
                     <Flex w="100%" h="100%" align="center" justify="center" bg="linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%)">
                         <Icon as={LuGraduationCap} boxSize="48px" color="white" opacity={0.5} />
@@ -166,7 +159,7 @@ export function CourseCard({ course, enrollment }: CourseCardProps) {
                         >
                             {isEnrolled ? (
                                 <>
-                                    <Icon as={LuPlay} mr={2} />
+                                    <Icon as={LuPlay} />
                                     Continuar
                                 </>
                             ) : (

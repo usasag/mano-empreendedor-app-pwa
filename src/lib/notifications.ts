@@ -1,14 +1,23 @@
 "use client";
 
 import { getToken, onMessage, getMessaging } from "firebase/messaging";
-import { doc, updateDoc, arrayRemove, onSnapshot, query, collection, where, orderBy, limit, writeBatch, getDocs, getDoc } from "firebase/firestore";
-import { db } from "./firebase";
 import { createLogger } from "./logger";
+import { addFcmToken, removeFcmToken } from "@/features/users/services";
+import {
+    listNotifications,
+    getUnreadCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+} from "@/features/notifications/services";
 import type { AppNotification } from "@/types/notification";
 
 const log = createLogger("fcm");
 const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY || "";
 const MAX_FCM_TOKENS_PER_USER = 3;
+// Notifications live in MongoDB now, which has no client-side realtime channel,
+// so the former Firestore onSnapshot subscriptions became polling. Push (FCM)
+// still delivers instantly; this only governs how fast the badge/list catch up.
+const POLL_INTERVAL_MS = 30_000;
 
 function tokenStorageKey(userId: string): string {
     return `fcm_current_token:${userId}`;
@@ -51,33 +60,8 @@ export async function requestNotificationPermission(userId: string): Promise<str
             return null;
         }
 
-        // Save token to user document (dedupe + limit + stale token cleanup for this device)
-        const userRef = doc(db, "users", userId);
-        const userSnap = await getDoc(userRef);
-        const existingTokensRaw = userSnap.exists() ? userSnap.data()?.fcmTokens : [];
-        const existingTokens = Array.isArray(existingTokensRaw)
-            ? existingTokensRaw.filter((t): t is string => typeof t === "string" && t.length > 0)
-            : [];
-
-        const previousToken = typeof window !== "undefined"
-            ? window.localStorage.getItem(tokenStorageKey(userId))
-            : null;
-
-        // Deduplicate: remove the current token if already present, remove the
-        // previous token from this device (it's been rotated), then deduplicate
-        // the entire array to eliminate any other duplicates that may have crept in.
-        const uniqueExisting = Array.from(new Set(
-            existingTokens.filter((t) => t !== token && t !== previousToken)
-        ));
-
-        // Put current token first, cap at MAX_FCM_TOKENS_PER_USER
-        const normalized = [token, ...uniqueExisting].slice(0, MAX_FCM_TOKENS_PER_USER);
-
-        if (userSnap.exists()) {
-            await updateDoc(userRef, {
-                fcmTokens: normalized,
-            });
-        }
+        // Save token to the user profile (server-side dedupe + cap).
+        await addFcmToken(userId, token, MAX_FCM_TOKENS_PER_USER);
 
         if (typeof window !== "undefined") {
             window.localStorage.setItem(tokenStorageKey(userId), token);
@@ -96,10 +80,7 @@ export async function requestNotificationPermission(userId: string): Promise<str
  */
 export async function removeFCMToken(userId: string, token: string): Promise<void> {
     try {
-        const userRef = doc(db, "users", userId);
-        await updateDoc(userRef, {
-            fcmTokens: arrayRemove(token),
-        });
+        await removeFcmToken(userId, token);
         if (typeof window !== "undefined") {
             window.localStorage.removeItem(tokenStorageKey(userId));
         }
@@ -129,7 +110,32 @@ export function onForegroundMessage(
     return unsubscribe;
 }
 
-// --- In-app notifications (Firestore real-time) ---
+// --- In-app notifications (MongoDB, polled) ---
+
+/**
+ * Poll `fetcher` immediately and then every POLL_INTERVAL_MS.
+ * Returns an unsubscribe function, matching the previous onSnapshot contract.
+ */
+function poll(fetcher: () => Promise<void>, label: string): () => void {
+    let cancelled = false;
+
+    const run = async () => {
+        if (cancelled) return;
+        try {
+            await fetcher();
+        } catch (error) {
+            log.error(`Failed to poll ${label}:`, error);
+        }
+    };
+
+    void run();
+    const timer = setInterval(run, POLL_INTERVAL_MS);
+
+    return () => {
+        cancelled = true;
+        clearInterval(timer);
+    };
+}
 
 /**
  * Subscribe to unread notifications count for a user.
@@ -139,20 +145,9 @@ export function subscribeToUnreadCount(
     userId: string,
     callback: (count: number) => void
 ): () => void {
-    const q = query(
-        collection(db, "notifications"),
-        where("userId", "==", userId),
-        where("read", "==", false),
-        limit(100)
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        callback(snapshot.size);
-    }, (error) => {
-        log.error("Failed to subscribe to unread count:", error);
-    });
-
-    return unsubscribe;
+    return poll(async () => {
+        callback(await getUnreadCount(userId));
+    }, "unread count");
 }
 
 /**
@@ -164,35 +159,9 @@ export function subscribeToNotifications(
     limitCount: number,
     callback: (notifications: AppNotification[]) => void
 ): () => void {
-    const q = query(
-        collection(db, "notifications"),
-        where("userId", "==", userId),
-        orderBy("createdAt", "desc"),
-        limit(limitCount)
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const notifications: AppNotification[] = snapshot.docs.map((doc) => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                userId: data.userId,
-                type: data.type,
-                title: data.title,
-                message: data.message,
-                read: data.read,
-                link: data.link,
-                metadata: data.metadata,
-                createdAt: data.createdAt?.toDate?.() || new Date(),
-                readAt: data.readAt?.toDate?.(),
-            };
-        });
-        callback(notifications);
-    }, (error) => {
-        log.error("Failed to subscribe to notifications:", error);
-    });
-
-    return unsubscribe;
+    return poll(async () => {
+        callback(await listNotifications(userId, limitCount));
+    }, "notifications");
 }
 
 /**
@@ -200,11 +169,7 @@ export function subscribeToNotifications(
  */
 export async function markNotificationAsRead(notificationId: string): Promise<void> {
     try {
-        const ref = doc(db, "notifications", notificationId);
-        await updateDoc(ref, {
-            read: true,
-            readAt: new Date(),
-        });
+        await markNotificationRead(notificationId);
     } catch (error) {
         log.error("Failed to mark notification as read:", error);
     }
@@ -215,18 +180,7 @@ export async function markNotificationAsRead(notificationId: string): Promise<vo
  */
 export async function markAllAsRead(userId: string): Promise<void> {
     try {
-        const q = query(
-            collection(db, "notifications"),
-            where("userId", "==", userId),
-            where("read", "==", false)
-        );
-        const snapshot = await getDocs(q);
-
-        const batch = writeBatch(db);
-        snapshot.docs.forEach((docSnap) => {
-            batch.update(docSnap.ref, { read: true, readAt: new Date() });
-        });
-        await batch.commit();
+        await markAllNotificationsRead(userId);
     } catch (error) {
         log.error("Failed to mark all as read:", error);
     }

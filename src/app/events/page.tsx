@@ -2,12 +2,13 @@
 
 import { Box, Flex, Text, Icon, SimpleGrid, Input, Badge, Button, Spinner } from "@chakra-ui/react";
 import { motion } from "framer-motion";
-import { LuCalendar, LuMapPin, LuSearch } from "react-icons/lu";
+import { LuCalendar, LuCalendarOff, LuMapPin, LuSearch } from "react-icons/lu";
 import { useEffect, useState } from "react";
 import { REGIONS, EVENT_CATEGORIES } from "@/lib/constants";
 import { toaster } from "@/components/ui/toaster";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { useEventsStore } from "@/features/events/store";
+import { hasEventPassed } from "@/features/events/utils";
 import { useAuthStore } from "@/features/auth/store";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import { formatDateShort } from "@/lib/i18n/format";
@@ -37,6 +38,7 @@ export default function EventsPage() {
         isUserRegisteredForEvent,
         loadingEvents,
         loadingRegistrations,
+        error,
     } = useEventsStore();
     const [pendingEventId, setPendingEventId] = useState<string | null>(null);
 
@@ -182,20 +184,32 @@ export default function EventsPage() {
                             display="flex"
                             flexDirection="column"
                         >
-                            <Flex justify="space-between" align="start" mb="12px">
-                                <Badge colorPalette="blue" variant="solid" borderRadius="full" px="8px">
+                            <Flex justify="space-between" align="start" mb="12px" gap="8px">
+                                <Badge
+                                    colorPalette={hasEventPassed(event) ? "gray" : "blue"}
+                                    variant="solid"
+                                    borderRadius="full"
+                                    px="8px"
+                                >
                                     {event.category}
                                 </Badge>
-                                <Text fontSize="xs" fontWeight="600" color="fg.muted">
-                                    {event.region}
-                                </Text>
+                                <Flex align="center" gap="6px" flexShrink={0}>
+                                    {hasEventPassed(event) && (
+                                        <Badge colorPalette="gray" variant="subtle" borderRadius="full" px="8px">
+                                            {t("events.finished")}
+                                        </Badge>
+                                    )}
+                                    <Text fontSize="xs" fontWeight="600" color="fg.muted">
+                                        {event.region}
+                                    </Text>
+                                </Flex>
                             </Flex>
 
-                            <Text fontWeight="700" fontSize="lg" mb="8px" lineClamp={2}>
+                            <Text fontWeight="700" fontSize="lg" mb="8px" wordBreak="break-word">
                                 {event.title}
                             </Text>
 
-                            <Text fontSize="sm" color="fg.muted" mb="16px" lineClamp={3} flex="1">
+                            <Text fontSize="sm" color="fg.muted" mb="16px" flex="1" wordBreak="break-word" whiteSpace="pre-line">
                                 {event.description}
                             </Text>
 
@@ -209,23 +223,50 @@ export default function EventsPage() {
                                     <Text fontSize="sm">{event.location}</Text>
                                 </Flex>
 
-                                <Button
-                                    w="100%"
-                                    colorPalette="blue"
-                                    variant={isUserRegisteredForEvent(event.id) ? "outline" : "solid"}
-                                    disabled={
-                                        isUserRegisteredForEvent(event.id) ||
-                                        (pendingEventId === event.id) ||
-                                        loadingRegistrations
-                                    }
-                                    loading={pendingEventId === event.id}
-                                    onClick={() => handleRegister(event.id, event.title)}
-                                >
-                                    {isUserRegisteredForEvent(event.id) ? t("events.registered") : t("events.register")}
-                                </Button>
-                                {isUserRegisteredForEvent(event.id) && (
+                                {hasEventPassed(event) ? (
+                                    /* A past event cannot be joined, and saying so
+                                       plainly beats a greyed-out button the reader
+                                       has to interpret. */
+                                    <Flex
+                                        align="center"
+                                        justify="center"
+                                        gap="8px"
+                                        w="100%"
+                                        py="10px"
+                                        borderRadius="lg"
+                                        bg="bg.muted"
+                                        borderWidth="1px"
+                                        borderColor="border.default"
+                                    >
+                                        <Icon as={LuCalendarOff} boxSize="16px" color="fg.muted" />
+                                        <Text fontSize="sm" fontWeight="600" color="fg.muted">
+                                            {t("events.registrationsClosed")}
+                                        </Text>
+                                    </Flex>
+                                ) : (
+                                    <Button
+                                        w="100%"
+                                        colorPalette="blue"
+                                        variant={isUserRegisteredForEvent(event.id) ? "outline" : "solid"}
+                                        disabled={
+                                            isUserRegisteredForEvent(event.id) ||
+                                            (pendingEventId === event.id) ||
+                                            loadingRegistrations
+                                        }
+                                        loading={pendingEventId === event.id}
+                                        onClick={() => handleRegister(event.id, event.title)}
+                                    >
+                                        {isUserRegisteredForEvent(event.id) ? t("events.registered") : t("events.register")}
+                                    </Button>
+                                )}
+                                {isUserRegisteredForEvent(event.id) && !hasEventPassed(event) && (
                                     <Text mt="8px" fontSize="sm" color="green.600" fontWeight="600">
                                         {t("events.registrationConfirmed")}
+                                    </Text>
+                                )}
+                                {isUserRegisteredForEvent(event.id) && hasEventPassed(event) && (
+                                    <Text mt="8px" fontSize="xs" color="fg.muted">
+                                        {t("events.attendedNote")}
                                     </Text>
                                 )}
                             </Box>
@@ -233,7 +274,15 @@ export default function EventsPage() {
                     ))}
                 </SimpleGrid>
 
-                {filteredEvents.length === 0 && (
+                {error ? (
+                    <Flex justify="center" py="40px" direction="column" align="center" color="fg.muted">
+                        <Icon as={LuCalendar} boxSize="48px" mb="16px" opacity={0.5} />
+                        <Text mb="16px">{t("common.loadError")}</Text>
+                        <Button colorPalette="blue" onClick={() => fetchEvents()}>
+                            {t("common.retry")}
+                        </Button>
+                    </Flex>
+                ) : filteredEvents.length === 0 && (
                     <Flex justify="center" py="40px" direction="column" align="center" color="fg.muted">
                         <Icon as={LuCalendar} boxSize="48px" mb="16px" opacity={0.5} />
                         <Text>{t("events.noEvents")}</Text>

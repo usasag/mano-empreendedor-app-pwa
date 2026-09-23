@@ -14,7 +14,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { LuCheck, LuX, LuShoppingBag, LuCreditCard, LuCalendar, LuPlus } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth/store";
 import { usePurchasesStore, getPendingProductInfo, clearPendingProductInfo } from "../store";
-import { createPurchase, PAYMENT_METHOD_OPTIONS } from "../services";
+import { createPurchase } from "../services";
+import { PAYMENT_METHOD_OPTIONS } from "../constants";
 import { toaster } from "@/components/ui/toaster";
 
 
@@ -170,7 +171,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                             <Flex gap="3" w="100%" mt="2">
                                 <Button
                                     flex="1"
-                                    variant="ghost"
+                                    variant="outline"
                                     onClick={handleFinish}
                                 >
                                     Não, obrigado
@@ -208,7 +209,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                             <Flex gap="3" w="100%" mt="2">
                                 <Button
                                     flex="1"
-                                    variant="ghost"
+                                    variant="outline"
                                     onClick={handleNo}
                                 >
                                     <Icon as={LuX} mr="2" />
@@ -247,7 +248,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                                 {PAYMENT_METHOD_OPTIONS.map((method) => (
                                     <Button
                                         key={method.value}
-                                        variant="ghost"
+                                        variant="outline"
                                         justifyContent="flex-start"
                                         onClick={() => handlePaymentSelect(method.value)}
                                     >
@@ -281,7 +282,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                                     onChange={(e) => setDeliveryDate(e.target.value)}
                                 />
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="sm"
                                     onClick={() => handleDeliverySelect("nao_sei")}
                                 >
@@ -302,7 +303,7 @@ export function PurchasePrompt({ onComplete, onAddAnother }: PurchasePromptProps
                     ) : null}
 
                     <Text fontSize="xs" color="fg.muted" mt="4" textAlign="center">
-                        Registrar suas compras ajuda a mostrar o impacto do Mercado Pró-Familia na comunidade empreendedora!
+                        Registrar suas compras ajuda a mostrar o impacto da Rede Pró-Família na comunidade empreendedora!
                     </Text>
                 </MotionBox>
             </Flex>

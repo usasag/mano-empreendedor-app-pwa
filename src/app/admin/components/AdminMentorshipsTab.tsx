@@ -4,6 +4,7 @@ import { Badge, Box, Button, Flex, IconButton, Separator, Text } from "@chakra-u
 import type { MentorProfile, MentorshipRequest } from "@/types/mentorship";
 import { formatDateTime } from "./shared/format";
 import { LuLinkedin } from "react-icons/lu";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 interface AdminMentorshipsTabProps {
     mentors: MentorProfile[];
@@ -19,30 +20,32 @@ const statusColorMap: Record<MentorshipRequest["status"], string> = {
     cancelled: "gray",
 };
 
-const statusLabelMap: Record<MentorshipRequest["status"], string> = {
-    pending: "Pendente",
-    accepted: "Aceita",
-    rejected: "Rejeitada",
-    completed: "Concluída",
-    cancelled: "Cancelada",
-};
-
 export function AdminMentorshipsTab({
     mentors,
     requests,
     onToggleMentorActive,
 }: AdminMentorshipsTabProps) {
+    const { t } = useLanguage();
+
+    const statusLabelMap: Record<MentorshipRequest["status"], string> = {
+        pending: t("admin.mentorships.statusPending"),
+        accepted: t("admin.mentorships.statusAccepted"),
+        rejected: t("admin.mentorships.statusRejected"),
+        completed: t("admin.mentorships.statusCompleted"),
+        cancelled: t("admin.mentorships.statusCancelled"),
+    };
+
     return (
         <Box>
             <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
-                <Text fontWeight="700">Mentorias</Text>
-                <Text fontSize="xs" color="fg.muted">Gerencie mentores e solicitações de mentoria.</Text>
+                <Text fontWeight="700">{t("admin.mentorships.title")}</Text>
+                <Text fontSize="xs" color="fg.muted">{t("admin.mentorships.subtitle")}</Text>
             </Box>
 
             <Box px={5} py={4} borderBottom="1px solid" borderColor="border.default">
-                <Text fontWeight="700" fontSize="sm" mb={3}>Mentores ({mentors.length})</Text>
+                <Text fontWeight="700" fontSize="sm" mb={3}>{t("admin.mentorships.mentorsCount", { count: mentors.length })}</Text>
                 {mentors.length === 0 ? (
-                    <Text color="fg.muted" fontSize="sm">Nenhum mentor cadastrado.</Text>
+                    <Text color="fg.muted" fontSize="sm">{t("admin.mentorships.noMentors")}</Text>
                 ) : (
                     <Flex direction="column" gap={2}>
                         {mentors.map((mentor) => (
@@ -50,7 +53,7 @@ export function AdminMentorshipsTab({
                                 <Box>
                                     <Text fontWeight="600" fontSize="sm">{mentor.displayName}</Text>
                                     <Text fontSize="xs" color="fg.muted">
-                                        {mentor.region} | {mentor.yearsOfExperience} anos de experiência | {mentor.expertise.slice(0, 3).join(", ")}
+                                        {t("admin.mentorships.mentorMeta", { region: mentor.region, years: mentor.yearsOfExperience, expertise: mentor.expertise.slice(0, 3).join(", ") })}
                                     </Text>
                                 </Box>
                                 <Flex align="center" gap={2}>
@@ -59,10 +62,10 @@ export function AdminMentorshipsTab({
                                             href={mentor.linkedin}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            aria-label={`LinkedIn de ${mentor.displayName}`}
+                                            aria-label={t("admin.mentorships.linkedinAriaOf", { name: mentor.displayName })}
                                         >
                                             <IconButton
-                                                aria-label="Abrir LinkedIn"
+                                                aria-label={t("admin.mentorships.openLinkedin")}
                                                 size="sm"
                                                 variant="outline"
                                                 borderRadius="xl"
@@ -72,7 +75,7 @@ export function AdminMentorshipsTab({
                                         </a>
                                     )}
                                     <Badge colorPalette={mentor.isActive ? "green" : "gray"} borderRadius="full" px={2} py={1} fontSize="xs">
-                                        {mentor.isActive ? "Ativo" : "Inativo"}
+                                        {mentor.isActive ? t("admin.mentorships.active") : t("admin.mentorships.inactive")}
                                     </Badge>
                                     <Button
                                         size="sm"
@@ -81,7 +84,7 @@ export function AdminMentorshipsTab({
                                         borderRadius="xl"
                                         onClick={() => onToggleMentorActive(mentor.userId || mentor.id, !mentor.isActive)}
                                     >
-                                        {mentor.isActive ? "Desativar" : "Ativar"}
+                                        {mentor.isActive ? t("admin.mentorships.deactivate") : t("admin.mentorships.activate")}
                                     </Button>
                                 </Flex>
                             </Flex>
@@ -91,26 +94,26 @@ export function AdminMentorshipsTab({
             </Box>
 
             <Box px={5} py={4}>
-                <Text fontWeight="700" fontSize="sm" mb={3}>Solicitações ({requests.length})</Text>
+                <Text fontWeight="700" fontSize="sm" mb={3}>{t("admin.mentorships.requestsCount", { count: requests.length })}</Text>
                 {requests.length === 0 ? (
-                    <Text color="fg.muted" fontSize="sm">Nenhuma solicitação de mentoria encontrada.</Text>
+                    <Text color="fg.muted" fontSize="sm">{t("admin.mentorships.noRequests")}</Text>
                 ) : (
                     <Flex direction="column" gap={0}>
                         {requests.map((request, idx) => (
                             <Box key={request.id}>
                                 <Box py={3}>
                                     <Flex align="center" justify="space-between" gap={3} wrap="wrap" mb={1}>
-                                        <Text fontWeight="600" fontSize="sm">{request.menteeName || "Membro"} → {request.mentorName || "Mentor"}</Text>
+                                        <Text fontWeight="600" fontSize="sm">{request.menteeName || t("admin.mentorships.memberFallback")} → {request.mentorName || t("admin.mentorships.mentorFallback")}</Text>
                                         <Badge colorPalette={statusColorMap[request.status]} borderRadius="full" px={2} py={1} fontSize="xs">
                                             {statusLabelMap[request.status]}
                                         </Badge>
                                     </Flex>
                                     <Text fontSize="sm" mb={1}>{request.message}</Text>
                                     <Text fontSize="xs" color="fg.muted" mb={2}>
-                                        Contato: {request.contactInfo || "Não informado"} | {formatDateTime(request.createdAt)}
+                                        {t("admin.mentorships.contactLabel", { contact: request.contactInfo || t("admin.mentorships.notProvided"), date: formatDateTime(request.createdAt) })}
                                     </Text>
                                     <Text fontSize="xs" color="fg.muted">
-                                        Status controlado entre mentor e mentorado.
+                                        {t("admin.mentorships.statusNote")}
                                     </Text>
                                 </Box>
                                 {idx < requests.length - 1 && <Separator />}

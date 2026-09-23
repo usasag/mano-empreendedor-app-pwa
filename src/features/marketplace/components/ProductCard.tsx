@@ -1,13 +1,15 @@
 "use client";
 
 import { Box, Flex, Text, Badge, Icon } from "@chakra-ui/react";
-import Image from "next/image";
+import { FitImage } from "@/components/ui/fit-image";
 import { Product } from "@/types/store";
 import { motion } from "framer-motion";
 import { LuShoppingCart, LuCheck, LuStar, LuSparkles } from "react-icons/lu";
 import { useCartStore } from "@/features/cart/store";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { formatProductPrice, isPriceOnRequest } from "@/features/marketplace/price";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const MotionBox = motion.create(Box);
 
@@ -38,6 +40,7 @@ function isProductFeatured(product: Product): boolean {
 }
 
 export function ProductCard({ product, showStoreName = false }: ProductCardProps) {
+    const { locale } = useLanguage();
     const addItem = useCartStore((s) => s.addItem);
     const items = useCartStore((s) => s.items);
     const [justAdded, setJustAdded] = useState(false);
@@ -86,16 +89,9 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
                 }
             }}
         >
-            <Box h="140px" bg="bg.panel" position="relative" overflow="hidden">
+            <Box aspectRatio={1} bg="bg.panel" position="relative" overflow="hidden">
                 {product.images?.[0] ? (
-                    <Image
-                        src={product.images[0]}
-                        alt={product.title}
-                        fill
-                        sizes="(max-width: 768px) 50vw, 220px"
-                        loading="lazy"
-                        style={{ objectFit: "cover" }}
-                    />
+                    <FitImage src={product.images[0]} alt={product.title} kind="productPhoto" w="100%" h="100%" />
                 ) : (
                     <Flex w="100%" h="100%" align="center" justify="center" color="fg.muted" fontSize="sm" bg="bg.panel" direction="column" gap="1">
                         <Icon as={LuShoppingCart} boxSize="24px" opacity={0.4} />
@@ -176,11 +172,13 @@ export function ProductCard({ product, showStoreName = false }: ProductCardProps
                 </Text>
 
                 <Flex align="center" justify="space-between" mt="auto">
-                    <Text fontWeight="800" fontSize="md" color="brand.primary">
-                        {new Intl.NumberFormat("pt-BR", {
-                            style: "currency",
-                            currency: "BRL",
-                        }).format(product.price)}
+                    <Text
+                        fontWeight="800"
+                        fontSize={isPriceOnRequest(product) ? "sm" : "md"}
+                        color="brand.primary"
+                        lineClamp={1}
+                    >
+                        {formatProductPrice(product, locale)}
                     </Text>
                     <Box
                         as="button"

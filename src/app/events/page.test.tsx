@@ -24,12 +24,17 @@ const mockSetCategoryFilter = vi.fn();
 const mockSetSearchFilter = vi.fn();
 const mockRegisterUserForEvent = vi.fn();
 
+// Dates are relative: past events no longer offer registration, so a fixture
+// pinned to 2024 would silently stop exercising the register button.
+const daysFromNow = (days: number) =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 const mockEvents = [
   {
     id: "1",
     title: "Workshop de Gestão Financeira",
     description: "Aprenda a organizar as finanças do seu negócio e planejar o crescimento.",
-    date: "2024-05-15",
+    date: daysFromNow(30),
     time: "14:00",
     region: "Sudeste",
     location: "São Paulo, SP",
@@ -39,7 +44,7 @@ const mockEvents = [
     id: "2",
     title: "Feira de Artesanato Regional",
     description: "Exponha seus produtos e conheça outros artesãos da região.",
-    date: "2024-06-10",
+    date: daysFromNow(45),
     time: "09:00",
     region: "Nordeste",
     location: "Recife, PE",

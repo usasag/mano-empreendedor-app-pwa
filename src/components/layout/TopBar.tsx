@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, Text, Image, Icon } from "@chakra-ui/react";
+import { Box, Flex, Image, Icon } from "@chakra-ui/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ColorModeButton } from "@/components/ui/color-mode";
@@ -9,13 +9,11 @@ import { LuShoppingCart } from "react-icons/lu";
 import { useSyncExternalStore } from "react";
 import { useCartCount } from "@/features/cart/store";
 import { MobileMenu } from "./MobileMenu";
-import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 import { LanguageToggle } from "./LanguageToggle";
 
 export function TopBar() {
     const pathname = usePathname();
-    const { t } = useLanguage();
     const itemCount = useCartCount();
     const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
     const cartCount = hydrated ? itemCount : 0;
@@ -54,27 +52,27 @@ export function TopBar() {
                 <Flex align="center" gap="8px">
                     <MobileMenu />
                     <Link href="/">
-                        <Flex align="center" gap="8px">
+                        {/* Wordmark instead of seal + name text: on a 56px bar,
+                            next to the hamburger, the written name was cramped —
+                            and the wordmark already carries it. */}
+                        <Flex align="center">
                             <Image
-                                src="/pro-familia-logo-light.png"
-                                alt="Mercado Pró-Familia"
-                                w="32px"
-                                h="32px"
+                                src="/pro-familia-wordmark-light.png"
+                                alt="Rede Pró-Família"
+                                h="26px"
+                                w="auto"
                                 objectFit="contain"
                                 _dark={{ display: "none" }}
                             />
                             <Image
-                                src="/pro-familia-logo-dark.png"
-                                alt="Mercado Pró-Familia"
-                                w="32px"
-                                h="32px"
+                                src="/pro-familia-wordmark-dark.png"
+                                alt="Rede Pró-Família"
+                                h="26px"
+                                w="auto"
                                 objectFit="contain"
                                 display="none"
                                 _dark={{ display: "block" }}
                             />
-                            <Text fontSize="md" fontWeight="700" color="brand.primary">
-                                {t("common.appName")}
-                            </Text>
                         </Flex>
                     </Link>
                 </Flex>

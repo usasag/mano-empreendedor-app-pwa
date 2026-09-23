@@ -20,12 +20,13 @@ import { registerStore, updateStore } from "../services";
 import { Store } from "@/types/store";
 import type { OwnerRef, UDVRegion } from "@/types/user";
 import { ImageUpload } from "./ImageUpload";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toaster";
-import { REGIONS, CATEGORIES, validateProhibitedContent } from "@/lib/constants";
+import { REGIONS, CATEGORIES, isOutsideBrazilRegion, validateProhibitedContent } from "@/lib/constants";
 import { createLogger } from "@/lib/logger";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
+import { fetchStates, fetchCitiesByStateSigla, type IBGEState, type IBGECity } from "@/lib/ibge";
 
 const log = createLogger("store-form");
 
@@ -35,6 +36,11 @@ const storeSchema = z.object({
     region: z.string().min(1, "Selecione uma região"),
     categories: z.string().min(1, "Selecione pelo menos uma categoria"),
     whatsappPhone: z.string().min(10, "WhatsApp deve ter pelo menos 10 dígitos (ex: 11999998888)").max(15, "Número inválido"),
+    // Optional so that saving an existing shop never becomes impossible, but
+    // this is what the "cidade/estado" filter in the Mercado searches on: a
+    // shop that leaves it blank will not show up under any city.
+    state: z.string(),
+    city: z.string(),
 }).superRefine((data, ctx) => {
     const nameViolations = validateProhibitedContent(data.name);
     if (nameViolations.length > 0) {
@@ -71,6 +77,8 @@ export function StoreForm({ initialData, onSuccess }: StoreFormProps) {
     const {
         register,
         handleSubmit,
+        watch,
+        setValue,
         formState: { errors },
     } = useForm<StoreFormData>({
         resolver: zodResolver(storeSchema),
@@ -80,8 +88,49 @@ export function StoreForm({ initialData, onSuccess }: StoreFormProps) {
             region: initialData?.region || "",
             categories: initialData?.categories?.[0] || "",
             whatsappPhone: initialData?.whatsappPhone || "",
+            // Prefilled from the owner's own address when the shop has none,
+            // so most sellers only have to confirm it.
+            state: initialData?.state || profile?.state || "",
+            city: initialData?.city || profile?.city || "",
         },
     });
+
+    const selectedState = watch("state");
+    const selectedCity = watch("city");
+    // The 18ª and 19ª Regiões are outside Brazil, so the IBGE list has nothing
+    // for them. Without this they saw a state picker that could not contain
+    // their state, a city picker locked shut, and a note telling them to fill
+    // in an address they had no way to enter.
+    const outsideBrazil = isOutsideBrazilRegion(watch("region") as UDVRegion | "");
+    const [states, setStates] = useState<IBGEState[]>([]);
+    const [cities, setCities] = useState<IBGECity[]>([]);
+    const [loadingCities, setLoadingCities] = useState(false);
+
+    useEffect(() => {
+        fetchStates()
+            .then(setStates)
+            .catch((err) => log.error("Failed to load states:", err));
+    }, []);
+
+    useEffect(() => {
+        if (outsideBrazil || !selectedState) {
+            setCities([]);
+            return;
+        }
+        let cancelled = false;
+        setLoadingCities(true);
+        fetchCitiesByStateSigla(selectedState)
+            .then((list) => {
+                if (!cancelled) setCities(list);
+            })
+            .catch((err) => log.error("Failed to load cities:", err))
+            .finally(() => {
+                if (!cancelled) setLoadingCities(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [outsideBrazil, selectedState]);
 
     const onSubmit = async (data: StoreFormData) => {
         if (!user) return;
@@ -101,6 +150,8 @@ export function StoreForm({ initialData, onSuccess }: StoreFormProps) {
                 name: data.name,
                 description: data.description,
                 region: data.region as UDVRegion,
+                state: data.state,
+                city: data.city,
                 categories: [data.categories],
                 whatsappPhone: data.whatsappPhone.replace(/\D/g, ""),
                 logoImage: logoUrl,
@@ -147,12 +198,14 @@ export function StoreForm({ initialData, onSuccess }: StoreFormProps) {
             <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
                 <ImageUpload
                     label="Logotipo da Loja"
+                    kind="storeLogo"
                     path={`stores/${user?.uid}/logo`}
                     currentImage={logoUrl}
                     onImageUploaded={setLogoUrl}
                 />
                 <ImageUpload
                     label="Imagem de Capa"
+                    kind="storeCover"
                     path={`stores/${user?.uid}/cover`}
                     currentImage={coverUrl}
                     onImageUploaded={setCoverUrl}
@@ -228,7 +281,86 @@ export function StoreForm({ initialData, onSuccess }: StoreFormProps) {
                     </Box>
                     {errors.categories && <Text color="error" fontSize="sm" mt={1}>{errors.categories.message}</Text>}
                 </Box>
+
+                {outsideBrazil ? (
+                    <Box gridColumn={{ md: "span 2" }}>
+                        <Text fontWeight="medium" mb={2}>Cidade e país</Text>
+                        <Input
+                            p={3}
+                            value={selectedCity}
+                            onChange={(e) => {
+                                setValue("city", e.target.value);
+                                // No UF exists outside Brazil; keeping a stale
+                                // one would file the shop under a Brazilian state.
+                                setValue("state", "");
+                            }}
+                            placeholder="Ex: Amsterdã, Holanda"
+                            aria-label="Cidade e país da loja"
+                        />
+                    </Box>
+                ) : (
+                <>
+                <Box>
+                    <Text fontWeight="medium" mb={2}>Estado</Text>
+                    <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
+                        <NativeSelectRoot size="sm">
+                            <NativeSelectField
+                                aria-label="Estado da loja"
+                                value={selectedState}
+                                onChange={(e) => {
+                                    // A city belongs to one state; keeping the old
+                                    // one would save a pair that does not exist.
+                                    setValue("state", e.target.value);
+                                    setValue("city", "");
+                                }}
+                            >
+                                <option value="">Selecione o estado</option>
+                                {states.map((uf) => (
+                                    <option key={uf.id} value={uf.sigla}>
+                                        {uf.nome} ({uf.sigla})
+                                    </option>
+                                ))}
+                            </NativeSelectField>
+                        </NativeSelectRoot>
+                    </Box>
+                </Box>
+
+                <Box>
+                    <Text fontWeight="medium" mb={2}>Cidade</Text>
+                    <Box border="1px solid" borderColor="border.default" borderRadius="md" px={3} py={2}>
+                        <NativeSelectRoot size="sm" disabled={!selectedState || loadingCities}>
+                            <NativeSelectField
+                                aria-label="Cidade da loja"
+                                value={selectedCity}
+                                onChange={(e) => setValue("city", e.target.value)}
+                            >
+                                <option value="">
+                                    {!selectedState
+                                        ? "Selecione o estado primeiro"
+                                        : loadingCities
+                                            ? "Carregando cidades..."
+                                            : "Selecione a cidade"}
+                                </option>
+                                {cities.map((c) => (
+                                    <option key={c.id} value={c.nome}>
+                                        {c.nome}
+                                    </option>
+                                ))}
+                            </NativeSelectField>
+                        </NativeSelectRoot>
+                    </Box>
+                </Box>
+                </>
+                )}
             </SimpleGrid>
+
+            <Box colorPalette="blue" bg="colorPalette.subtle" borderWidth="1px" borderColor="colorPalette.muted" borderRadius="lg" px={4} py={3}>
+                <Text fontSize="xs" color="fg.default">
+                    Informe a cidade e o estado para que sua loja apareça quando alguém
+                    filtrar o Mercado por localização. Sem isso, ela só aparece em buscas
+                    sem filtro de cidade.
+                </Text>
+            </Box>
 
             <Button
                 type="submit"

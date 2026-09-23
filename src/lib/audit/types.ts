@@ -69,3 +69,15 @@ export interface AuditLogInput {
     metadata?: Record<string, unknown>;
     context?: AuditContext;
 }
+
+/** A stored audit log as returned to callers. `timestamp` is an ISO string. */
+export interface AuditLogRecord {
+    id: string;
+    action?: string;
+    entityType?: string;
+    entityId?: string;
+    entityName?: string;
+    metadata?: Record<string, unknown>;
+    context?: AuditContext;
+    timestamp?: string;
+}

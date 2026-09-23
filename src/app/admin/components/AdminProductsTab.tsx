@@ -5,12 +5,8 @@ import { Badge, Box, Button, Flex, Icon, Separator, Text, Input } from "@chakra-
 import { LuCheck, LuFilter, LuListOrdered, LuX } from "react-icons/lu";
 import type { Product } from "@/types/store";
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
-
-const productStatusLabels: Record<string, string> = {
-    pending: "Pendente",
-    approved: "Aprovado",
-    rejected: "Rejeitado",
-};
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
+import { formatProductPrice } from "@/features/marketplace/price";
 
 const productStatusColors: Record<string, string> = {
     pending: "yellow",
@@ -44,6 +40,7 @@ function formatCurrency(value: number) {
 }
 
 export function AdminProductsTab({ products, onProductStatus, onRequestRejection }: AdminProductsTabProps) {
+    const { t, locale } = useLanguage();
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<Product["status"] | "">("");
     const [regionFilter, setRegionFilter] = useState<string>("");
@@ -145,7 +142,7 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
         <Box>
             <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
                 <Flex align="center" justify="space-between" gap={3} wrap="wrap">
-                    <Text fontWeight="700">Produtos ({filteredProducts.length})</Text>
+                    <Text fontWeight="700">{t("admin.products.heading", { count: filteredProducts.length })}</Text>
                     <Flex gap={2} wrap="wrap">
                         <Button
                             size="sm"
@@ -154,7 +151,7 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                             borderRadius="xl"
                             onClick={() => setShowFiltersPanel((prev) => !prev)}
                         >
-                            <Icon as={LuFilter} mr={2} /> Filtros
+                            <Icon as={LuFilter} /> {t("admin.products.filters")}
                         </Button>
                         <Button
                             size="sm"
@@ -163,7 +160,7 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                             borderRadius="xl"
                             onClick={() => setShowSortingPanel((prev) => !prev)}
                         >
-                            <Icon as={LuListOrdered} mr={2} /> Ordenar
+                            <Icon as={LuListOrdered} /> {t("admin.products.sort")}
                         </Button>
                     </Flex>
                 </Flex>
@@ -175,34 +172,34 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                         {showFiltersPanel && (
                             <Flex gap={3} wrap="wrap">
                                 <Box minW="220px" flex="1">
-                                    <Text fontSize="xs" color="fg.muted" mb={1}>Busca</Text>
+                                    <Text fontSize="xs" color="fg.muted" mb={1}>{t("admin.products.searchLabel")}</Text>
                                     <Input
                                         size="sm"
                                         px={3}
                                         borderRadius="lg"
-                                        placeholder="Buscar por produto, loja ou tag"
+                                        placeholder={t("admin.products.searchPlaceholder")}
                                         value={search}
                                         onChange={(e) => setSearch(e.currentTarget.value)}
                                     />
                                 </Box>
 
                                 <Box minW="180px">
-                                    <Text fontSize="xs" color="fg.muted" mb={1}>Status</Text>
+                                    <Text fontSize="xs" color="fg.muted" mb={1}>{t("admin.products.statusLabel")}</Text>
                                     <NativeSelectRoot size="sm">
                                         <NativeSelectField value={statusFilter} onChange={(e) => setStatusFilter(e.currentTarget.value as Product["status"] | "") }>
-                                            <option value="">Todos</option>
-                                            <option value="pending">Pendente</option>
-                                            <option value="approved">Aprovado</option>
-                                            <option value="rejected">Rejeitado</option>
+                                            <option value="">{t("admin.products.allStatuses")}</option>
+                                            <option value="pending">{t("admin.products.status.pending")}</option>
+                                            <option value="approved">{t("admin.products.status.approved")}</option>
+                                            <option value="rejected">{t("admin.products.status.rejected")}</option>
                                         </NativeSelectField>
                                     </NativeSelectRoot>
                                 </Box>
 
                                 <Box minW="180px">
-                                    <Text fontSize="xs" color="fg.muted" mb={1}>Loja</Text>
+                                    <Text fontSize="xs" color="fg.muted" mb={1}>{t("admin.products.storeLabel")}</Text>
                                     <NativeSelectRoot size="sm">
                                         <NativeSelectField value={storeFilter} onChange={(e) => setStoreFilter(e.currentTarget.value)}>
-                                            <option value="">Todas</option>
+                                            <option value="">{t("admin.products.allStores")}</option>
                                             {storeOptions.map((store) => (
                                                 <option key={store.value} value={store.value}>{store.label}</option>
                                             ))}
@@ -211,10 +208,10 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                                 </Box>
 
                                 <Box minW="160px">
-                                    <Text fontSize="xs" color="fg.muted" mb={1}>Região</Text>
+                                    <Text fontSize="xs" color="fg.muted" mb={1}>{t("admin.products.regionLabel")}</Text>
                                     <NativeSelectRoot size="sm">
                                         <NativeSelectField value={regionFilter} onChange={(e) => setRegionFilter(e.currentTarget.value)}>
-                                            <option value="">Todas</option>
+                                            <option value="">{t("admin.products.allRegions")}</option>
                                             {regionOptions.map((region) => (
                                                 <option key={region} value={region}>{region}</option>
                                             ))}
@@ -223,10 +220,10 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                                 </Box>
 
                                 <Box minW="180px">
-                                    <Text fontSize="xs" color="fg.muted" mb={1}>Categoria</Text>
+                                    <Text fontSize="xs" color="fg.muted" mb={1}>{t("admin.products.categoryLabel")}</Text>
                                     <NativeSelectRoot size="sm">
                                         <NativeSelectField value={categoryFilter} onChange={(e) => setCategoryFilter(e.currentTarget.value)}>
-                                            <option value="">Todas</option>
+                                            <option value="">{t("admin.products.allCategories")}</option>
                                             {categoryOptions.map((category) => (
                                                 <option key={category} value={category}>{category}</option>
                                             ))}
@@ -239,24 +236,24 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                         {showSortingPanel && (
                             <Flex gap={3} wrap="wrap">
                                 <Box minW="260px" flex="1">
-                                    <Text fontSize="xs" color="fg.muted" mb={1}>Ordenação das lojas</Text>
+                                    <Text fontSize="xs" color="fg.muted" mb={1}>{t("admin.products.groupSortLabel")}</Text>
                                     <NativeSelectRoot size="sm">
                                         <NativeSelectField value={groupSort} onChange={(e) => setGroupSort(e.currentTarget.value as GroupSort)}>
-                                            <option value="catalog_value_desc">Maior valor de catálogo</option>
-                                            <option value="catalog_value_asc">Menor valor de catálogo</option>
-                                            <option value="item_count_desc">Mais itens por loja</option>
-                                            <option value="store_name_asc">Nome da loja (A-Z)</option>
+                                            <option value="catalog_value_desc">{t("admin.products.sortCatalogValueDesc")}</option>
+                                            <option value="catalog_value_asc">{t("admin.products.sortCatalogValueAsc")}</option>
+                                            <option value="item_count_desc">{t("admin.products.sortItemCountDesc")}</option>
+                                            <option value="store_name_asc">{t("admin.products.sortStoreNameAsc")}</option>
                                         </NativeSelectField>
                                     </NativeSelectRoot>
                                 </Box>
 
                                 <Box minW="260px" flex="1">
-                                    <Text fontSize="xs" color="fg.muted" mb={1}>Ordenação dos itens</Text>
+                                    <Text fontSize="xs" color="fg.muted" mb={1}>{t("admin.products.itemSortLabel")}</Text>
                                     <NativeSelectRoot size="sm">
                                         <NativeSelectField value={itemSort} onChange={(e) => setItemSort(e.currentTarget.value as ItemSort)}>
-                                            <option value="price_desc">Maior preço por item</option>
-                                            <option value="price_asc">Menor preço por item</option>
-                                            <option value="title_asc">Nome do produto (A-Z)</option>
+                                            <option value="price_desc">{t("admin.products.sortPriceDesc")}</option>
+                                            <option value="price_asc">{t("admin.products.sortPriceAsc")}</option>
+                                            <option value="title_asc">{t("admin.products.sortTitleAsc")}</option>
                                         </NativeSelectField>
                                     </NativeSelectRoot>
                                 </Box>
@@ -267,7 +264,7 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
             )}
 
             {groupedProducts.length === 0 ? (
-                <Text p={8} textAlign="center" color="fg.muted">Nenhum produto encontrado com os filtros selecionados.</Text>
+                <Text p={8} textAlign="center" color="fg.muted">{t("admin.products.empty")}</Text>
             ) : (
                 groupedProducts.map((group, groupIdx) => (
                     <Box key={group.storeId}>
@@ -277,10 +274,10 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                                     <Text fontWeight="700">{group.storeName}</Text>
                                     <Flex gap={2} mt={1} wrap="wrap">
                                         <Badge borderRadius="full" px={2} py={1} fontSize="xs" colorPalette="blue">
-                                            {group.products.length} item(ns)
+                                            {t("admin.products.itemCount", { count: group.products.length })}
                                         </Badge>
                                         <Badge borderRadius="full" px={2} py={1} fontSize="xs" colorPalette="green">
-                                            Catálogo: {formatCurrency(group.catalogValue)}
+                                            {t("admin.products.catalogValue", { value: formatCurrency(group.catalogValue) })}
                                         </Badge>
                                         {group.region && (
                                             <Badge borderRadius="full" px={2} py={1} fontSize="xs" variant="outline">
@@ -299,10 +296,10 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                                         <Flex align="center" gap={2}>
                                             <Text fontWeight="600" fontSize="sm">{product.title}</Text>
                                             <Badge p={1} colorPalette={productStatusColors[product.status]} fontSize="xs">
-                                                {productStatusLabels[product.status]}
+                                                {t(`admin.products.status.${product.status}`)}
                                             </Badge>
                                         </Flex>
-                                        <Text fontSize="xs" color="fg.muted">Preço: {formatCurrency(Number(product.price || 0))}</Text>
+                                        <Text fontSize="xs" color="fg.muted">{t("admin.products.price", { value: formatProductPrice(product, locale) })}</Text>
                                         {(product.tags || []).length > 0 && (
                                             <Flex mt={1} gap={1} wrap="wrap">
                                                 {product.tags.slice(0, 3).map((tag) => (
@@ -324,7 +321,7 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                                                 _hover={{ bg: "green.600" }}
                                                 onClick={() => onProductStatus(product.storeId, product.id, "approved")}
                                             >
-                                                <Icon as={LuCheck} mr={2} /> Aprovar
+                                                <Icon as={LuCheck} /> {t("admin.products.approve")}
                                             </Button>
                                         )}
                                         {product.status !== "rejected" && (
@@ -337,7 +334,7 @@ export function AdminProductsTab({ products, onProductStatus, onRequestRejection
                                                 _hover={{ bg: "red.600" }}
                                                 onClick={() => onRequestRejection(product.id, "product", product.title, product.storeId)}
                                             >
-                                                <Icon as={LuX} mr={2} /> Rejeitar
+                                                <Icon as={LuX} /> {t("admin.products.reject")}
                                             </Button>
                                         )}
                                     </Flex>

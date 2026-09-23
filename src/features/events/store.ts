@@ -20,6 +20,7 @@ interface EventsState {
     registering: boolean;
     loadingRegistrations: boolean;
     hasLoaded: boolean;
+    error: boolean;
     
     // Actions
     fetchEvents: (force?: boolean) => Promise<void>;
@@ -44,16 +45,18 @@ export const useEventsStore = create<EventsState>((set, get) => ({
     registering: false,
     loadingRegistrations: false,
     hasLoaded: false,
-    
+    error: false,
+
     fetchEvents: async (force = false) => {
         if (get().hasLoaded && !force) return;
-        
-        set({ loadingEvents: true });
+
+        set({ loadingEvents: true, error: false });
         try {
             const events = await listEvents();
             set({ events, hasLoaded: true });
         } catch (error) {
             log.error("Failed to fetch events:", error);
+            set({ error: true });
         } finally {
             set({ loadingEvents: false });
         }
@@ -97,7 +100,7 @@ export const useEventsStore = create<EventsState>((set, get) => ({
             return;
         }
 
-        set({ loadingRegistrations: true });
+        set({ loadingRegistrations: true, error: false });
         try {
             const checks = await Promise.all(
                 events.map(async (event) => {
@@ -110,6 +113,7 @@ export const useEventsStore = create<EventsState>((set, get) => ({
             set({ registrationsByEvent });
         } catch (error) {
             log.error("Failed to fetch event registrations:", error);
+            set({ error: true });
         } finally {
             set({ loadingRegistrations: false });
         }

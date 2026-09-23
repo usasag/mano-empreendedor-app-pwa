@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Flex, Text, Icon, Badge } from "@chakra-ui/react";
-import Image from "next/image";
+import { FitImage } from "@/components/ui/fit-image";
 import { LuStore, LuMapPin, LuStar } from "react-icons/lu";
 import { Store } from "@/types/store";
 import { formatStoreLocation } from "@/features/marketplace/utils/formatStoreLocation";
@@ -35,16 +35,9 @@ export function StoreCard({ store }: StoreCardProps) {
                 position="relative"
             >
                 {/* Store Cover */}
-                <Box h="100px" bg={store.coverImage ? "transparent" : "bg.panel"} position="relative" overflow="hidden">
+                <Box aspectRatio={16 / 9} bg="bg.panel" position="relative">
                     {store.coverImage ? (
-                        <Image
-                            src={store.coverImage}
-                            alt={store.name}
-                            fill
-                            sizes="(max-width: 768px) 50vw, 280px"
-                            loading="lazy"
-                            style={{ objectFit: "cover" }}
-                        />
+                        <FitImage src={store.coverImage} alt={store.name} kind="storeCover" w="100%" h="100%" />
                     ) : (
                         <Flex w="100%" h="100%" align="center" justify="center" bg="brand.primary">
                             <Icon as={LuStore} boxSize="40px" color="white" opacity={0.5} />
@@ -65,14 +58,7 @@ export function StoreCard({ store }: StoreCardProps) {
                     >
                         <Box w="100%" h="100%" borderRadius="13px" overflow="hidden" bg="bg.panel" position="relative">
                             {store.logoImage ? (
-                                <Image
-                                    src={store.logoImage}
-                                    alt={store.name}
-                                    fill
-                                    sizes="56px"
-                                    loading="lazy"
-                                    style={{ objectFit: "cover" }}
-                                />
+                                <FitImage src={store.logoImage} alt={store.name} kind="storeLogo" w="100%" h="100%" />
                             ) : (
                                 <Flex w="100%" h="100%" align="center" justify="center">
                                     <Icon as={LuStore} boxSize="24px" color="fg.muted" />

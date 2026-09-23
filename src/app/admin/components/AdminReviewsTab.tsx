@@ -6,6 +6,7 @@ import { LuBookOpen, LuCheck, LuEye, LuMessageCircle, LuStore, LuX } from "react
 import type { Course, CourseStatus } from "@/types/course";
 import type { Store, StoreStatus } from "@/types/store";
 import { OwnerInfo } from "./shared/OwnerInfo";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 type ReviewItem = (Store & { _type: "store" }) | (Course & { _type: "course" });
 
@@ -18,20 +19,21 @@ interface AdminReviewsTabProps {
 }
 
 export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequestRevision, onRequestRejection }: AdminReviewsTabProps) {
+    const { t } = useLanguage();
     return (
         <Box>
-            <Box px={5} py={4} bg="yellow.50" borderBottom="1px solid" borderColor="yellow.100">
+            <Box px={5} py={4} colorPalette="yellow" bg="colorPalette.subtle" borderBottom="1px solid" borderColor="colorPalette.muted">
                 <Flex align="center" gap={2}>
-                    <Icon as={LuEye} color="yellow.700" />
-                    <Text fontWeight="700" color="yellow.800">Revisão final ({reviews.length})</Text>
+                    <Icon as={LuEye} color="fg.default" />
+                    <Text fontWeight="700" color="colorPalette.fg">{t("admin.reviews.finalReviewCount", { count: reviews.length })}</Text>
                 </Flex>
                 <Text fontSize="xs" color="yellow.600" mt={1}>
-                    Lojas e cursos preenchidos aguardando aprovação final.
+                    {t("admin.reviews.subtitle")}
                 </Text>
             </Box>
 
             {reviews.length === 0 ? (
-                <Text p={8} textAlign="center" color="fg.muted">Nenhuma revisão pendente.</Text>
+                <Text p={8} textAlign="center" color="fg.muted">{t("admin.reviews.noReviews")}</Text>
             ) : (
                 reviews.map((item, idx) => {
                     const isStore = item._type === "store";
@@ -47,7 +49,7 @@ export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequ
                                     <Icon as={isStore ? LuStore : LuBookOpen} boxSize="18px" color={isStore ? "brand.primary" : "purple.500"} />
                                     <Text fontWeight="700" fontSize="sm">{name}</Text>
                                     <Badge p={1} colorPalette={isStore ? "blue" : "purple"} fontSize="xs">
-                                        {isStore ? "Loja" : "Curso"}
+                                        {isStore ? t("admin.reviews.typeStore") : t("admin.reviews.typeCourse")}
                                     </Badge>
                                 </Flex>
 
@@ -56,16 +58,16 @@ export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequ
                                 <Box mt={3} p={3} bg="bg.panel" borderRadius="lg" border="1px solid" borderColor="border.default">
                                     {store && (
                                         <>
-                                            <Text fontSize="xs" color="fg.muted"><strong>Descrição:</strong> {store.description || "Não preenchida"}</Text>
-                                            <Text fontSize="xs" color="fg.muted"><strong>Região:</strong> {store.region || "Não informada"} | <strong>WhatsApp:</strong> {store.whatsappPhone || "Não informado"}</Text>
-                                            <Text fontSize="xs" color="fg.muted"><strong>Categorias:</strong> {store.categories?.join(", ") || "Nenhuma"}</Text>
+                                            <Text fontSize="xs" color="fg.muted"><strong>{t("admin.reviews.descriptionLabel")}</strong> {store.description || t("admin.reviews.notFilled")}</Text>
+                                            <Text fontSize="xs" color="fg.muted"><strong>{t("admin.reviews.regionLabel")}</strong> {store.region || t("admin.reviews.notProvidedRegion")} | <strong>{t("admin.reviews.whatsappLabel")}</strong> {store.whatsappPhone || t("admin.reviews.notProvided")}</Text>
+                                            <Text fontSize="xs" color="fg.muted"><strong>{t("admin.reviews.categoriesLabel")}</strong> {store.categories?.join(", ") || t("admin.reviews.none")}</Text>
                                         </>
                                     )}
                                     {course && (
                                         <>
-                                            <Text fontSize="xs" color="fg.muted"><strong>Descrição:</strong> {course.description || "Não preenchida"}</Text>
-                                            <Text fontSize="xs" color="fg.muted"><strong>Nível:</strong> {course.level} | <strong>Módulos:</strong> {course.modules?.length || 0} | <strong>Alunos:</strong> {course.enrollmentCount || 0}</Text>
-                                            <Text fontSize="xs" color="fg.muted"><strong>Categorias:</strong> {course.categories?.join(", ") || "Nenhuma"}</Text>
+                                            <Text fontSize="xs" color="fg.muted"><strong>{t("admin.reviews.descriptionLabel")}</strong> {course.description || t("admin.reviews.notFilled")}</Text>
+                                            <Text fontSize="xs" color="fg.muted"><strong>{t("admin.reviews.levelLabel")}</strong> {course.level} | <strong>{t("admin.reviews.modulesLabel")}</strong> {course.modules?.length || 0} | <strong>{t("admin.reviews.studentsLabel")}</strong> {course.enrollmentCount || 0}</Text>
+                                            <Text fontSize="xs" color="fg.muted"><strong>{t("admin.reviews.categoriesLabel")}</strong> {course.categories?.join(", ") || t("admin.reviews.none")}</Text>
                                         </>
                                     )}
                                 </Box>
@@ -73,7 +75,7 @@ export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequ
                                 <Flex gap={2} mt={3} flexWrap="wrap">
                                     <Link href={isStore ? `/marketplace/${id}` : `/learn/${id}`}>
                                         <Button size="sm" variant="outline" px={4} borderRadius="xl">
-                                            <Icon as={LuEye} mr={2} /> {isStore ? "Ver loja" : "Ver curso"}
+                                            <Icon as={LuEye} /> {isStore ? t("admin.reviews.viewStore") : t("admin.reviews.viewCourse")}
                                         </Button>
                                     </Link>
                                     <Button
@@ -85,7 +87,7 @@ export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequ
                                         _hover={{ bg: "green.600" }}
                                         onClick={() => (isStore ? onStoreAction(id, "approved") : onCourseAction(id, "approved"))}
                                     >
-                                        <Icon as={LuCheck} mr={2} /> Aprovar
+                                        <Icon as={LuCheck} /> {t("admin.reviews.approve")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -96,7 +98,7 @@ export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequ
                                         _hover={{ bg: "orange.600" }}
                                         onClick={() => onRequestRevision({ id, type: isStore ? "store" : "course" })}
                                     >
-                                        <Icon as={LuMessageCircle} mr={2} /> Solicitar revisão
+                                        <Icon as={LuMessageCircle} /> {t("admin.reviews.requestRevision")}
                                     </Button>
                                     <Button
                                         size="sm"
@@ -107,7 +109,7 @@ export function AdminReviewsTab({ reviews, onStoreAction, onCourseAction, onRequ
                                         _hover={{ bg: "red.600" }}
                                         onClick={() => onRequestRejection(id, isStore ? "store" : "course", name)}
                                     >
-                                        <Icon as={LuX} mr={2} /> Rejeitar
+                                        <Icon as={LuX} /> {t("admin.reviews.reject")}
                                     </Button>
                                 </Flex>
                             </Box>

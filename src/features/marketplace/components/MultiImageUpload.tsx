@@ -1,21 +1,24 @@
 "use client";
 
-import { Box, Flex, Text, Icon, Image, Spinner } from "@chakra-ui/react";
+import { Box, Flex, Text, Icon, Spinner, chakra } from "@chakra-ui/react";
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import imageCompression from "browser-image-compression";
 import { LuUpload, LuX, LuPlus } from "react-icons/lu";
-import { deleteObject, ref } from "firebase/storage";
-import { storage } from "@/lib/firebase";
-import { resolveStorageObjectPath } from "@/lib/firebase/storagePaths";
-import { uploadImage } from "../services";
+import { uploadToR2, deleteFromR2 } from "@/lib/storage/r2";
 import { createLogger } from "@/lib/logger";
+import { compressionFor, type ImageKind } from "@/lib/images/specs";
+import { FitImage } from "@/components/ui/fit-image";
+import { ImageSizeHint } from "@/components/ui/image-size-hint";
+import { toaster } from "@/components/ui/toaster";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 const log = createLogger("multi-image-upload");
 
 interface MultiImageUploadProps {
     onImagesChanged: (urls: string[]) => void;
     basePath: string; // e.g., "products/{storeId}"
+    kind?: ImageKind;
     label?: string;
     description?: string;
     currentImages?: string[];
@@ -25,12 +28,16 @@ interface MultiImageUploadProps {
 export function MultiImageUpload({
     onImagesChanged,
     basePath,
-    label = "Fotos do Produto",
-    description = "Arraste ou clique para enviar (max 5 imagens)",
+    kind = "productPhoto",
+    label,
+    description,
     currentImages = [],
     maxImages = 5,
 }: MultiImageUploadProps) {
+    const { t } = useLanguage();
     const [images, setImages] = useState<string[]>(currentImages);
+    // Photos already saved on the product stay in storage until the form is saved.
+    const [savedImages] = useState(() => new Set(currentImages));
     const [uploading, setUploading] = useState(false);
 
     const onDrop = useCallback(
@@ -42,16 +49,12 @@ export function MultiImageUpload({
             setUploading(true);
 
             try {
-                const options = {
-                    maxSizeMB: 1,
-                    maxWidthOrHeight: 1280,
-                    useWebWorker: true,
-                };
+                const options = compressionFor(kind);
 
                 const uploadPromises = filesToUpload.map(async (file) => {
-                    const path = `${basePath}/${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
                     const compressedFile = await imageCompression(file, options);
-                    return uploadImage(compressedFile, path);
+                    const { url } = await uploadToR2(compressedFile, basePath);
+                    return url;
                 });
 
                 const newUrls = await Promise.all(uploadPromises);
@@ -60,11 +63,12 @@ export function MultiImageUpload({
                 onImagesChanged(updated);
             } catch (error) {
                 log.error("Upload failed:", error);
+                toaster.error({ title: t("images.uploadError") });
             } finally {
                 setUploading(false);
             }
         },
-        [images, maxImages, basePath, onImagesChanged]
+        [images, maxImages, basePath, kind, onImagesChanged, t]
     );
 
     const removeImage = (index: number) => {
@@ -73,10 +77,9 @@ export function MultiImageUpload({
         setImages(updated);
         onImagesChanged(updated);
 
-        const objectPath = removedUrl ? resolveStorageObjectPath(removedUrl) : null;
-        if (objectPath) {
-            deleteObject(ref(storage, objectPath)).catch((error) => {
-                log.warn("Failed to delete storage object:", objectPath, error);
+        if (removedUrl && !savedImages.has(removedUrl)) {
+            deleteFromR2(removedUrl).catch((error) => {
+                log.warn("Failed to delete R2 object:", removedUrl, error);
             });
         }
     };
@@ -93,31 +96,27 @@ export function MultiImageUpload({
 
     return (
         <Box w="100%">
-            <Text fontSize="sm" fontWeight="600" color="fg.default" mb="8px">
-                {label}
-            </Text>
+            {label && (
+                <Text fontSize="sm" fontWeight="600" color="fg.default" mb="2px">
+                    {label}
+                </Text>
+            )}
+            <ImageSizeHint kind={kind} mb="8px" />
 
             {/* Image thumbnails */}
             {images.length > 0 && (
                 <Flex gap={3} mb={3} flexWrap="wrap">
                     {images.map((url, idx) => (
-                        <Box
+                        <FitImage
                             key={`${url}-${idx}`}
-                            position="relative"
+                            src={url}
+                            alt={t("images.imageAlt", { index: idx + 1 })}
+                            kind={kind}
                             w="100px"
-                            h="100px"
                             borderRadius="12px"
-                            overflow="hidden"
                             border="2px solid"
                             borderColor="border.default"
                         >
-                            <Image
-                                src={url}
-                                alt={`Imagem ${idx + 1}`}
-                                w="100%"
-                                h="100%"
-                                objectFit="cover"
-                            />
                             {idx === 0 && (
                                 <Box
                                     position="absolute"
@@ -131,16 +130,16 @@ export function MultiImageUpload({
                                     py="1px"
                                     fontWeight="600"
                                 >
-                                    Principal
+                                    {t("images.mainBadge")}
                                 </Box>
                             )}
-                            <Box
-                                as="button"
+                            <chakra.button
+                                type="button"
                                 position="absolute"
                                 top={1}
                                 right={1}
-                                w="20px"
-                                h="20px"
+                                w="28px"
+                                h="28px"
                                 borderRadius="full"
                                 bg="red.500"
                                 color="white"
@@ -150,11 +149,11 @@ export function MultiImageUpload({
                                 cursor="pointer"
                                 _hover={{ bg: "red.600" }}
                                 onClick={() => removeImage(idx)}
-                                aria-label={`Remover imagem ${idx + 1}`}
+                                aria-label={t("images.removeImage", { index: idx + 1 })}
                             >
-                                <LuX size={12} />
-                            </Box>
-                        </Box>
+                                <LuX size={14} />
+                            </chakra.button>
+                        </FitImage>
                     ))}
 
                     {/* Inline add button when there are already images but room for more */}
@@ -176,7 +175,7 @@ export function MultiImageUpload({
                             <input {...getInputProps()} />
                             <Flex direction="column" align="center" color="fg.muted">
                                 <LuPlus size={20} />
-                                <Text fontSize="2xs" mt={1}>Adicionar</Text>
+                                <Text fontSize="2xs" mt={1}>{t("images.add")}</Text>
                             </Flex>
                         </Box>
                     )}
@@ -217,7 +216,7 @@ export function MultiImageUpload({
                     {uploading ? (
                         <Flex h="100%" align="center" justify="center" direction="column" gap="8px">
                             <Spinner color="brand.primary" size="lg" />
-                            <Text fontSize="sm" color="fg.muted">Enviando...</Text>
+                            <Text fontSize="sm" color="fg.muted">{t("images.uploading")}</Text>
                         </Flex>
                     ) : (
                         <Flex
@@ -230,7 +229,7 @@ export function MultiImageUpload({
                         >
                             <Icon as={LuUpload} boxSize="32px" />
                             <Text fontSize="sm" textAlign="center" px="16px">
-                                {isDragActive ? "Solte aqui..." : description}
+                                {isDragActive ? t("images.dropHere") : description || t("images.multiDescription", { max: maxImages })}
                             </Text>
                         </Flex>
                     )}
@@ -238,7 +237,7 @@ export function MultiImageUpload({
             )}
 
             <Text fontSize="xs" color="fg.muted" mt={2}>
-                {images.length}/{maxImages} imagens · A primeira imagem sera a principal
+                {t("images.multiCounter", { count: images.length, max: maxImages })}
             </Text>
         </Box>
     );

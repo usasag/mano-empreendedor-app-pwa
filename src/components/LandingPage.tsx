@@ -32,7 +32,7 @@ const fadeInUp = {
 const features = [
     {
         icon: LuStore,
-        title: "Mercado Pró-Familia",
+        title: "Rede Pró-Família",
         descriptionKey: "landing.featureMarketplaceDesc",
     },
     {
@@ -139,14 +139,14 @@ export function LandingPage() {
                                 justify={{ base: "center", lg: "flex-start" }}
                             >
                                 <Image
-                                    src="/pro-familia-logo-light.png"
+                                    src="/pro-familia-wordmark-light.png"
                                     alt={t("common.appName")}
                                     h="48px"
                                     objectFit="contain"
                                     _dark={{ display: "none" }}
                                 />
                                 <Image
-                                    src="/pro-familia-logo-dark.png"
+                                    src="/pro-familia-wordmark-dark.png"
                                     alt={t("common.appName")}
                                     h="48px"
                                     objectFit="contain"
@@ -223,6 +223,7 @@ export function LandingPage() {
                                     onClick={handleGoogleSignIn}
                                     loading={loading}
                                     bg="white"
+                                    aria-label="Entrar com o Google"
                                     _hover={{ bg: "whiteAlpha.800" }}
                                     p="8px"
                                 >
@@ -249,34 +250,6 @@ export function LandingPage() {
                             />
                         </MotionBox>
                     </Flex>
-                </Box>
-            </Box>
-
-            {/* Stats Section */}
-            <Box bg="bg.surface" py={{ base: "40px", md: "60px" }}>
-                <Box maxW="1200px" mx="auto" px={{ base: "20px", md: "40px" }}>
-                    <SimpleGrid columns={{ base: 2, md: 4 }} gap="24px">
-                        {[
-                            { value: "500+", label: t("landing.statsEntrepreneurs") },
-                            { value: "50+", label: t("landing.statsCourses") },
-                            { value: "15", label: t("landing.statsRegions") },
-                            { value: "100%", label: t("landing.statsFree") },
-                        ].map((stat, i) => (
-                            <MotionBox
-                                key={stat.label}
-                                {...fadeInUp}
-                                transition={{ delay: 0.1 + i * 0.1 }}
-                                textAlign="center"
-                            >
-                                <Text fontSize={{ base: "3xl", md: "4xl" }} fontWeight="900" color="brand.primary">
-                                    {stat.value}
-                                </Text>
-                                <Text fontSize="sm" color="fg.muted" fontWeight="500">
-                                    {stat.label}
-                                </Text>
-                            </MotionBox>
-                        ))}
-                    </SimpleGrid>
                 </Box>
             </Box>
 
@@ -480,14 +453,14 @@ export function LandingPage() {
                     >
                         <Flex align="center" gap="12px">
                             <Image
-                                src="/pro-familia-logo-light.png"
+                                src="/pro-familia-wordmark-light.png"
                                 alt={t("common.appName")}
                                 h="32px"
                                 objectFit="contain"
                                 _dark={{ display: "none" }}
                             />
                             <Image
-                                src="/pro-familia-logo-dark.png"
+                                src="/pro-familia-wordmark-dark.png"
                                 alt={t("common.appName")}
                                 h="32px"
                                 objectFit="contain"

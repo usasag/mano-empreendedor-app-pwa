@@ -16,6 +16,12 @@ interface ReviewsSectionProps {
     currentUserId?: string;
     currentUser?: OwnerRef;
     parentDocId?: string;
+    /**
+     * Hides the rating form for someone who owns the thing being rated — an
+     * instructor previewing their own course, for instance. They can still read
+     * and reply to what students wrote; they just should not score their own work.
+     */
+    canReview?: boolean;
 }
 
 export function ReviewsSection({
@@ -24,6 +30,7 @@ export function ReviewsSection({
     currentUserId,
     currentUser,
     parentDocId,
+    canReview = true,
 }: ReviewsSectionProps) {
     const {
         reviews,
@@ -86,7 +93,7 @@ export function ReviewsSection({
 
             <ReviewSummary stats={stats} />
 
-            {currentUserId && currentUser && !userReview && (
+            {currentUserId && currentUser && !userReview && canReview && (
                 <Box mt="16px">
                     <ReviewForm onSubmit={handleSubmit} isSubmitting={submitting} />
                 </Box>
@@ -110,7 +117,7 @@ export function ReviewsSection({
                         </Text>
                         <Button
                             size="xs"
-                            variant="ghost"
+                            variant="outline"
                             colorPalette="red"
                             onClick={() => handleDelete(userReview.id)}
                             loading={submitting}
@@ -125,7 +132,7 @@ export function ReviewsSection({
                 <Box
                     mt="16px"
                     p="16px"
-                    bg="gray.50"
+                    bg="bg.subtle"
                     borderRadius="16px"
                     textAlign="center"
                 >

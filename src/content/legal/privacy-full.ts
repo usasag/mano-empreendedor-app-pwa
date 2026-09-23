@@ -11,11 +11,11 @@ export const privacyFullContent: Record<AppLocale, PrivacySection[]> = {
     "pt-BR": [
         {
             title: "1. Introdução",
-            intro: "O Mercado Pró-Familia (\"nós\", \"nosso\" ou \"Plataforma\") está comprometido em proteger sua privacidade. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos suas informações pessoais quando você utiliza nossa Plataforma, em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018).",
+            intro: "A Rede Pró-Família (\"nós\", \"nosso\" ou \"Plataforma\") está comprometido em proteger sua privacidade. Esta Política de Privacidade descreve como coletamos, usamos, armazenamos e protegemos suas informações pessoais quando você utiliza nossa Plataforma, em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018).",
         },
         {
             title: "2. Controlador de Dados",
-            intro: "A Plataforma Mercado Pró-Familia atua como controladora de dados pessoais para os fins da LGPD. Para questões relacionadas ao tratamento de dados pessoais, você pode entrar em contato através da administração da Plataforma.",
+            intro: "A Plataforma Rede Pró-Família atua como controladora de dados pessoais para os fins da LGPD. Para questões relacionadas ao tratamento de dados pessoais, você pode entrar em contato através da administração da Plataforma.",
         },
         {
             title: "3. Dados Coletados",
@@ -178,11 +178,11 @@ export const privacyFullContent: Record<AppLocale, PrivacySection[]> = {
     "en-US": [
         {
             title: "1. Introduction",
-            intro: "Mercado Pró-Familia (\"we\", \"our\", or \"Platform\") is committed to protecting your privacy. This Privacy Policy describes how we collect, use, store, and protect your personal information when you use our Platform, in compliance with the General Data Protection Law (LGPD - Law No. 13,709/2018).",
+            intro: "Rede Pró-Família (\"we\", \"our\", or \"Platform\") is committed to protecting your privacy. This Privacy Policy describes how we collect, use, store, and protect your personal information when you use our Platform, in compliance with the General Data Protection Law (LGPD - Law No. 13,709/2018).",
         },
         {
             title: "2. Data Controller",
-            intro: "Mercado Pró-Familia Platform acts as the data controller for purposes of the LGPD. For questions related to personal data processing, you can contact Platform administration.",
+            intro: "Rede Pró-Família Platform acts as the data controller for purposes of the LGPD. For questions related to personal data processing, you can contact Platform administration.",
         },
         {
             title: "3. Data Collected",

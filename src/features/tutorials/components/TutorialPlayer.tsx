@@ -48,15 +48,16 @@ export function TutorialPlayer({ tutorial, onClose }: TutorialPlayerProps) {
             >
                 {/* Header */}
                 <Flex align="center" justify="space-between" p="16px" borderBottom="1px solid" borderColor="border.default">
-                    <Text fontWeight="700" fontSize="md" lineClamp={1} flex="1" mr="12px">
+                    <Text fontWeight="700" fontSize="md" flex="1" minW={0} mr="12px" wordBreak="break-word">
                         {tutorial.title}
                     </Text>
                     <Flex
                         as="button"
+                        aria-label="Fechar"
                         align="center"
                         justify="center"
-                        w="32px"
-                        h="32px"
+                        w="44px"
+                        h="44px"
                         borderRadius="full"
                         bg="bg.muted"
                         cursor="pointer"

@@ -13,8 +13,10 @@ import { MetricsFiltersBar } from "@/features/metrics/components/MetricsFiltersB
 import type { MetricsFilters } from "@/features/metrics/types";
 import { FunnelView } from "@/features/metrics/components/FunnelView";
 import { MarketingSourcesList } from "@/features/metrics/components/MarketingSourcesList";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 
 export default function MyCoursesMetricsPage() {
+    const { t } = useLanguage();
     const { loading, initialized } = useRequireRole(["instrutor", "administrador"]);
     const [filters, setFilters] = useState<MetricsFilters>({ periodDays: 30 });
     const { data, isLoading } = useInstructorDashboardMetrics(filters);
@@ -41,16 +43,16 @@ export default function MyCoursesMetricsPage() {
                     <Flex align="center" gap={3}>
                         <Icon as={LuGraduationCap} boxSize="28px" />
                         <Box>
-                            <Text fontSize="2xl" fontWeight="800">Métricas dos Meus Cursos</Text>
+                            <Text fontSize="2xl" fontWeight="800">{t("metrics.courseDashboard.title")}</Text>
                             <Text fontSize="sm" opacity={0.9}>
-                                Engajamento, progresso de aulas e interesse nos cursos.
+                                {t("metrics.courseDashboard.subtitle")}
                             </Text>
                         </Box>
                     </Flex>
                 </Container>
             </Box>
 
-            <Container maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
+            <Container px={4} maxW="container.xl" mt="-30px" position="relative" zIndex={1}>
                 {isLoading || !data ? (
                     <Flex justify="center" py={20}>
                         <Spinner size="xl" color="brand.primary" />
@@ -64,23 +66,23 @@ export default function MyCoursesMetricsPage() {
                             ))}
                         </SimpleGrid>
                         <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
-                            <TimelineBars title="Engajamento e vendas recentes" points={data.salesTimeline} />
-                            <SegmentBars title="Cursos por segmento" items={data.coursesBySegment} />
+                            <TimelineBars title={t("metrics.courseDashboard.salesTimelineTitle")} points={data.salesTimeline} />
+                            <SegmentBars title={t("metrics.courseDashboard.coursesBySegmentTitle")} items={data.coursesBySegment} />
                         </SimpleGrid>
                         <TopItemsList
-                            title="Itens com maior interesse (vendas/engajamento)"
+                            title={t("metrics.courseDashboard.topPurchasedItemsTitle")}
                             items={data.topPurchasedItems}
                             mode="purchases"
                         />
                         <SimpleGrid columns={{ base: 1, lg: 2 }} gap={4}>
-                            <FunnelView title="Funil dos cursos" steps={data.funnel} />
-                            <MarketingSourcesList title="Origem do tráfego" sources={data.acquisitionSources} />
+                            <FunnelView title={t("metrics.courseDashboard.funnelTitle")} steps={data.funnel} />
+                            <MarketingSourcesList title={t("metrics.courseDashboard.acquisitionSourcesTitle")} sources={data.acquisitionSources} />
                         </SimpleGrid>
                     </Flex>
                 )}
                 <Flex align="center" gap={2} mt={5} color="fg.muted">
                     <Icon as={LuChartNoAxesCombined} />
-                    <Text fontSize="xs">Dados filtrados para os seus cursos e seus sinais de engajamento recentes.</Text>
+                    <Text fontSize="xs">{t("metrics.courseDashboard.footnote")}</Text>
                 </Flex>
             </Container>
         </Box>

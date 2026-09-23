@@ -16,11 +16,11 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(function (payload) {
-    const title = payload.notification?.title || "Mercado Pró-Familia";
+    const title = payload.notification?.title || "Rede Pró-Família";
     const options = {
         body: payload.notification?.body || "",
-        icon: "/icons/icon-192x192.png",
-        badge: "/icons/icon-72x72.png",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-48.png",
         data: payload.data || {},
         tag: payload.data?.type || "default",
         renotify: true,

@@ -5,6 +5,7 @@ import { Badge, Box, Button, Flex, Icon, Input, Separator, Text, Textarea } from
 import { LuPencil, LuPlay, LuPlus, LuTrash2 } from "react-icons/lu";
 import { DialogBody, DialogCloseTrigger, DialogContent, DialogFooter, DialogHeader, DialogRoot, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
+import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import type { Tutorial, TutorialCategory } from "@/types/tutorial";
 
 interface AdminTutorialsTabProps {
@@ -38,6 +39,7 @@ const emptyForm = {
 };
 
 export function AdminTutorialsTab({ tutorials, onCreate, onUpdate, onDelete }: AdminTutorialsTabProps) {
+    const { t } = useLanguage();
     const [open, setOpen] = useState(false);
     const [editingTutorial, setEditingTutorial] = useState<Tutorial | null>(null);
     const [form, setForm] = useState(emptyForm);
@@ -60,6 +62,13 @@ export function AdminTutorialsTab({ tutorials, onCreate, onUpdate, onDelete }: A
         });
         setOpen(true);
     };
+
+    const missingFields = [
+        !form.title.trim() && t("admin.tutorials.titlePlaceholder"),
+        !form.description.trim() && t("admin.tutorials.descriptionPlaceholder"),
+        !form.videoUrl.trim() && t("admin.tutorials.videoUrlPlaceholder"),
+        !form.category && t("admin.tutorials.categoryField"),
+    ].filter((field): field is string => Boolean(field));
 
     const handleSave = async () => {
         const payload = {
@@ -90,15 +99,15 @@ export function AdminTutorialsTab({ tutorials, onCreate, onUpdate, onDelete }: A
         <Box>
             <Box px={5} py={4} bg="bg.panel" borderBottom="1px solid" borderColor="border.default">
                 <Flex align="center" justify="space-between" gap={3} wrap="wrap">
-                    <Text fontWeight="700">Tutoriais ({tutorials.length})</Text>
+                    <Text fontWeight="700">{t("admin.tutorials.header", { count: tutorials.length })}</Text>
                     <Button size="sm" bg="brand.primary" color="white" _hover={{ bg: "brand.primary.dark" }} px={4} borderRadius="xl" onClick={openCreate}>
-                        <Icon as={LuPlus} mr={2} /> Novo tutorial
+                        <Icon as={LuPlus} /> {t("admin.tutorials.create")}
                     </Button>
                 </Flex>
             </Box>
 
             {tutorials.length === 0 ? (
-                <Text p={8} textAlign="center" color="fg.muted">Nenhum tutorial cadastrado.</Text>
+                <Text p={8} textAlign="center" color="fg.muted">{t("admin.tutorials.empty")}</Text>
             ) : (
                 tutorials.map((tutorial, idx) => (
                     <Box key={tutorial.id}>
@@ -111,21 +120,21 @@ export function AdminTutorialsTab({ tutorials, onCreate, onUpdate, onDelete }: A
                                 <Flex gap={2}>
                                     <Badge colorPalette="teal" borderRadius="full" px={2} py={1} fontSize="xs">{tutorial.category}</Badge>
                                     {tutorial.adminOnly && (
-                                        <Badge colorPalette="red" borderRadius="full" px={2} py={1} fontSize="xs">Admin</Badge>
+                                        <Badge colorPalette="red" borderRadius="full" px={2} py={1} fontSize="xs">{t("admin.tutorials.adminBadge")}</Badge>
                                     )}
                                 </Flex>
                             </Flex>
                             <Text fontSize="sm" mb={2}>{tutorial.description}</Text>
                             {tutorial.videoUrl && (
-                                <Text fontSize="xs" color="fg.muted" lineClamp={1}>URL: {tutorial.videoUrl}</Text>
+                                <Text fontSize="xs" color="fg.muted" wordBreak="break-all">{t("admin.tutorials.urlLabel", { url: tutorial.videoUrl })}</Text>
                             )}
 
                             <Flex mt={3} gap={2} wrap="wrap">
                                 <Button size="sm" variant="outline" px={4} borderRadius="xl" onClick={() => openEdit(tutorial)}>
-                                    <Icon as={LuPencil} mr={2} /> Editar
+                                    <Icon as={LuPencil} /> {t("admin.tutorials.edit")}
                                 </Button>
                                 <Button size="sm" variant="outline" colorPalette="red" px={4} borderRadius="xl" onClick={() => onDelete(tutorial.id)}>
-                                    <Icon as={LuTrash2} mr={2} /> Excluir
+                                    <Icon as={LuTrash2} /> {t("admin.tutorials.delete")}
                                 </Button>
                             </Flex>
                         </Box>
@@ -138,20 +147,20 @@ export function AdminTutorialsTab({ tutorials, onCreate, onUpdate, onDelete }: A
                 <DialogContent maxW="lg" borderRadius="xl" boxShadow="xl">
                     <DialogHeader p={6} pb={2}>
                         <DialogTitle fontSize="lg" fontWeight="700">
-                            {editingTutorial ? "Editar tutorial" : "Novo tutorial"}
+                            {editingTutorial ? t("admin.tutorials.dialogTitleEdit") : t("admin.tutorials.dialogTitleCreate")}
                         </DialogTitle>
                     </DialogHeader>
                     <DialogBody px={6} py={4}>
                         <Flex direction="column" gap={3}>
-                            <Input placeholder="Título" p={3} border="1px solid" borderColor="border.default" value={form.title} onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))} borderRadius="lg" />
-                            <Textarea placeholder="Descrição" p={3} border="1px solid" borderColor="border.default" value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} borderRadius="lg" rows={4} />
-                            <Input placeholder="URL do YouTube" p={3} border="1px solid" borderColor="border.default" value={form.videoUrl} onChange={(e) => setForm((prev) => ({ ...prev, videoUrl: e.target.value }))} borderRadius="lg" />
+                            <Input placeholder={t("admin.tutorials.titlePlaceholder")} p={3} border="1px solid" borderColor="border.default" value={form.title} onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))} borderRadius="lg" />
+                            <Textarea placeholder={t("admin.tutorials.descriptionPlaceholder")} p={3} border="1px solid" borderColor="border.default" value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} borderRadius="lg" rows={4} />
+                            <Input placeholder={t("admin.tutorials.videoUrlPlaceholder")} p={3} border="1px solid" borderColor="border.default" value={form.videoUrl} onChange={(e) => setForm((prev) => ({ ...prev, videoUrl: e.target.value }))} borderRadius="lg" />
                             <NativeSelectRoot>
                                 <NativeSelectField
                                     value={form.category}
                                     onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
                                 >
-                                    <option value="">Selecione a categoria</option>
+                                    <option value="">{t("admin.tutorials.selectCategory")}</option>
                                     {tutorialCategories.map((category) => (
                                         <option key={category} value={category}>{category}</option>
                                     ))}
@@ -167,15 +176,20 @@ export function AdminTutorialsTab({ tutorials, onCreate, onUpdate, onDelete }: A
                                     cursor="pointer"
                                     onClick={() => setForm((prev) => ({ ...prev, adminOnly: !prev.adminOnly }))}
                                 >
-                                    {form.adminOnly ? "Admin Only: Sim" : "Admin Only: Não"}
+                                    {form.adminOnly ? t("admin.tutorials.adminOnlyYes") : t("admin.tutorials.adminOnlyNo")}
                                 </Badge>
                             </Flex>
-                            <Input placeholder="Ordem" type="number" p={3} border="1px solid" borderColor="border.default" value={form.order} onChange={(e) => setForm((prev) => ({ ...prev, order: Number(e.target.value) }))} borderRadius="lg" />
+                            <Input placeholder={t("admin.tutorials.orderPlaceholder")} type="number" p={3} border="1px solid" borderColor="border.default" value={form.order} onChange={(e) => setForm((prev) => ({ ...prev, order: Number(e.target.value) }))} borderRadius="lg" />
+                            {missingFields.length > 0 && (
+                                <Text fontSize="xs" color="fg.muted">
+                                    {t("admin.tutorials.missingHint", { fields: missingFields.join(", ") })}
+                                </Text>
+                            )}
                         </Flex>
                     </DialogBody>
                     <DialogFooter p={6} pt={4} gap={3}>
                         <Button variant="outline" px={4} borderRadius="xl" onClick={() => setOpen(false)}>
-                            Cancelar
+                            {t("admin.tutorials.cancel")}
                         </Button>
                         <Button
                             bg="brand.primary"
@@ -184,9 +198,9 @@ export function AdminTutorialsTab({ tutorials, onCreate, onUpdate, onDelete }: A
                             px={4}
                             borderRadius="xl"
                             onClick={handleSave}
-                            disabled={!form.title.trim() || !form.description.trim() || !form.videoUrl.trim() || !form.category}
+                            disabled={missingFields.length > 0}
                         >
-                            Salvar
+                            {t("admin.tutorials.save")}
                         </Button>
                     </DialogFooter>
                     <DialogCloseTrigger />

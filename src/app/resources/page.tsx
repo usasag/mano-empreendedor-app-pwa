@@ -257,14 +257,14 @@ export default function ResourcesPage() {
                                                 >
                                                     <Icon as={LuFileText} boxSize="20px" />
                                                 </Flex>
-                                                <Box>
-                                                    <Text fontWeight="700" fontSize="md" lineClamp={2}>
+                                                <Box minW={0}>
+                                                    <Text fontWeight="700" fontSize="md" wordBreak="break-word">
                                                         {resource.title}
                                                     </Text>
                                                 </Box>
                                             </Flex>
 
-                                            <Text fontSize="sm" color="fg.muted" mb="20px" lineClamp={3} flex="1" pl="52px">
+                                            <Text fontSize="sm" color="fg.muted" mb="20px" flex="1" pl="52px" wordBreak="break-word" whiteSpace="pre-line">
                                                 {resource.description}
                                             </Text>
 

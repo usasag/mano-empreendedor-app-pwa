@@ -21,7 +21,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     const isLandingPage = pathname === "/" && !user;
 
-    if (isAuthPage || isLandingPage) {
+    // Legal/info pages are reachable straight from the login screen. Without
+    // this, a signed-out visitor opening "Termos de Uso" got the full app
+    // chrome — a sidebar of links they cannot use, implying they are signed in.
+    // Signed-in users keep the chrome so they can navigate back into the app.
+    // `user` is null until auth initializes, so the standalone view is what
+    // renders first and the sidebar never flashes for a signed-out visitor.
+    const isPublicInfoPage =
+        pathname.startsWith("/termos") ||
+        pathname.startsWith("/privacidade") ||
+        pathname.startsWith("/faq");
+
+    if (isAuthPage || isLandingPage || (isPublicInfoPage && !user)) {
         return <>{children}</>;
     }
 

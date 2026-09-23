@@ -1,4 +1,4 @@
-export type UserRole = "membro" | "vendedor" | "instrutor" | "moderador" | "administrador";
+export type UserRole = "membro" | "vendedor" | "instrutor" | "organizador" | "moderador" | "administrador";
 
 import type { NotificationPreferences } from "./notification";
 
@@ -23,6 +23,9 @@ export type UDVRegion =
     | "17ª Região"
     | "18ª Região"
     | "19ª Região"
+    // Formação administrativa, não uma região geográfica: quem pertence à Sede
+    // Geral não tem núcleo local, e o cadastro não pede um.
+    | "Sede Geral"
     | "Outros";
 
 export type UserInterest = "vendedor" | "comprador" | "instrutor";
