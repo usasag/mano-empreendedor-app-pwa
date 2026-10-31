@@ -1,7 +1,8 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "rede-profamilia",
-	"main": ".open-next/worker.js",
+	// Wraps .open-next/worker.js to also export our Durable Objects.
+	"main": "worker.ts",
 	// Pinned so a wrangler session authenticated against a different Cloudflare
 	// account cannot deploy this app or create its resources by mistake.
 	// Account: Webmaster@casadauniao.org.br
@@ -33,6 +34,15 @@
 			"binding": "WORKER_SELF_REFERENCE",
 			"service": "rede-profamilia"
 		}
+	],
+	"durable_objects": {
+		"bindings": [
+			// Keeps one warm MongoDB connection across requests (src/lib/mongodb-connection.ts).
+			{ "name": "MONGO_CONNECTION", "class_name": "MongoConnection" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["MongoConnection"] }
 	],
 	"r2_buckets": [
 		// User uploads (avatars, product/desapega images, course material).
