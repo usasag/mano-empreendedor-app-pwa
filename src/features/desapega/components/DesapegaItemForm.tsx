@@ -21,7 +21,6 @@ import { DESAPEGA_CATEGORIES, type DesapegaItem, type DesapegaItemCondition } fr
 import { toaster } from "@/components/ui/toaster";
 import { FitImage } from "@/components/ui/fit-image";
 import { ImageSizeHint } from "@/components/ui/image-size-hint";
-import { validateProhibitedContent } from "@/lib/constants";
 import { compressionFor } from "@/lib/images/specs";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
@@ -138,17 +137,6 @@ export function DesapegaItemForm({ item }: DesapegaItemFormProps) {
         const city = selectedCity;
         if (!state || !city) {
             toaster.error({ title: t(state ? "desapega.selectCityError" : "desapega.completeProfileError") });
-            return;
-        }
-
-        const titleViolations = validateProhibitedContent(title);
-        if (titleViolations.length > 0) {
-            toaster.error({ title: t("desapega.titleProhibitedError", { terms: titleViolations.join(", ") }) });
-            return;
-        }
-        const descViolations = validateProhibitedContent(description);
-        if (descViolations.length > 0) {
-            toaster.error({ title: t("desapega.descProhibitedError", { terms: descViolations.join(", ") }) });
             return;
         }
 

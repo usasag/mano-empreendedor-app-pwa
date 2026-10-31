@@ -23,7 +23,7 @@ import { ImageUpload } from "./ImageUpload";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toaster";
-import { REGIONS, CATEGORIES, isOutsideBrazilRegion, validateProhibitedContent } from "@/lib/constants";
+import { REGIONS, CATEGORIES, isOutsideBrazilRegion } from "@/lib/constants";
 import { createLogger } from "@/lib/logger";
 import { NativeSelectRoot, NativeSelectField } from "@/components/ui/native-select";
 import { fetchStates, fetchCitiesByStateSigla, type IBGEState, type IBGECity } from "@/lib/ibge";
@@ -41,23 +41,6 @@ const storeSchema = z.object({
     // shop that leaves it blank will not show up under any city.
     state: z.string(),
     city: z.string(),
-}).superRefine((data, ctx) => {
-    const nameViolations = validateProhibitedContent(data.name);
-    if (nameViolations.length > 0) {
-        ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Nome contém termos proibidos: ${nameViolations.join(", ")}. Bebidas alcoólicas, sex shop e itens similares não são permitidos.`,
-            path: ["name"],
-        });
-    }
-    const descViolations = validateProhibitedContent(data.description);
-    if (descViolations.length > 0) {
-        ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Descrição contém termos proibidos: ${descViolations.join(", ")}. Bebidas alcoólicas, sex shop e itens similares não são permitidos.`,
-            path: ["description"],
-        });
-    }
 });
 
 type StoreFormData = z.infer<typeof storeSchema>;
