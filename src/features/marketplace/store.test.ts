@@ -5,6 +5,8 @@ import {
     listStoreProducts,
     listStores,
     listAllProducts,
+    countStores,
+    countProducts,
 } from "./services";
 
 vi.mock("./services", () => ({
@@ -13,6 +15,8 @@ vi.mock("./services", () => ({
     listStores: vi.fn(),
     listAllProducts: vi.fn(),
     listStoreLocations: vi.fn(),
+    countStores: vi.fn(),
+    countProducts: vi.fn(),
 }));
 
 vi.mock("@/lib/logger", () => ({
@@ -43,7 +47,12 @@ const initialState = {
     loadingUserStores: false,
     marketStores: [],
     marketProducts: [],
+    marketStoresTotal: 0,
+    marketProductsTotal: 0,
+    marketQuery: null,
     loadingMarket: false,
+    loadingMoreStores: false,
+    loadingMoreProducts: false,
     error: false,
     regionFilter: "",
     categoryFilter: "",
@@ -125,6 +134,19 @@ describe("Marketplace Store", () => {
 
             expect(useMarketplaceStore.getState().selectedStoreId).toBeNull();
             expect(window.localStorage.getItem(KEY_U1)).toBeNull();
+        });
+
+        it("reports the full match count, not just the first page", async () => {
+            mockListStores.mockResolvedValue([] as never);
+            mockListAllProducts.mockResolvedValue([{ id: "p1" }] as never);
+            vi.mocked(countStores).mockResolvedValue(57);
+            vi.mocked(countProducts).mockResolvedValue(249);
+
+            await useMarketplaceStore.getState().fetchMarketData();
+
+            const state = useMarketplaceStore.getState();
+            expect(state.marketProductsTotal).toBe(249);
+            expect(state.marketStoresTotal).toBe(57);
         });
 
         it("sets error true, loading false on failure", async () => {
@@ -289,6 +311,60 @@ describe("Marketplace Store", () => {
             const state = useMarketplaceStore.getState();
             expect(state.error).toBe(true);
             expect(state.loadingMarket).toBe(false);
+        });
+    });
+describe("loadMoreProducts", () => {
+        const page = (from: number, n: number) =>
+            Array.from({ length: n }, (_, i) => ({ id: `p${from + i}` })) as never;
+
+        beforeEach(async () => {
+            mockListStores.mockResolvedValue([] as never);
+            mockListAllProducts.mockResolvedValueOnce(page(0, 40));
+            vi.mocked(countStores).mockResolvedValue(0);
+            vi.mocked(countProducts).mockResolvedValue(70);
+            useMarketplaceStore.setState({ regionFilter: "4ª Região" });
+            await useMarketplaceStore.getState().fetchMarketData();
+        });
+
+        it("asks for the next page with the same filters and appends it", async () => {
+            mockListAllProducts.mockResolvedValueOnce(page(40, 30));
+
+            await useMarketplaceStore.getState().loadMoreProducts();
+
+            expect(mockListAllProducts).toHaveBeenLastCalledWith(
+                expect.objectContaining({ region: "4ª Região" }),
+                40,
+                40
+            );
+            expect(useMarketplaceStore.getState().marketProducts).toHaveLength(70);
+        });
+
+        it("drops a product that shifted into the next page", async () => {
+            mockListAllProducts.mockResolvedValueOnce([{ id: "p39" }, { id: "p40" }] as never);
+
+            await useMarketplaceStore.getState().loadMoreProducts();
+
+            const ids = useMarketplaceStore.getState().marketProducts.map((p) => p.id);
+            expect(ids).toHaveLength(41);
+            expect(new Set(ids).size).toBe(41);
+        });
+
+        it("discards a page that arrives after the buyer changed the filters", async () => {
+            let resolvePage: (v: unknown) => void = () => {};
+            mockListAllProducts.mockImplementationOnce(
+                () => new Promise((r) => { resolvePage = r; }) as never
+            );
+            const loading = useMarketplaceStore.getState().loadMoreProducts();
+
+            mockListAllProducts.mockResolvedValueOnce(page(100, 2));
+            vi.mocked(countProducts).mockResolvedValue(2);
+            await useMarketplaceStore.getState().fetchMarketData({ region: "1ª Região" });
+            resolvePage(page(40, 30));
+            await loading;
+
+            const state = useMarketplaceStore.getState();
+            expect(state.marketProducts.map((p) => p.id)).toEqual(["p100", "p101"]);
+            expect(state.loadingMoreProducts).toBe(false);
         });
     });
 });

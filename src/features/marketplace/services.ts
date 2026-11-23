@@ -163,10 +163,9 @@ function locationQuery(filters?: StoreLocationFilter): Record<string, unknown> {
     return query;
 }
 
-export const listStores = async (
-    filters?: StoreLocationFilter & { region?: string; category?: string },
-    limitCount: number = 20
-): Promise<Store[]> => {
+type StoreListFilter = StoreLocationFilter & { region?: string; category?: string };
+
+function storeListQuery(filters?: StoreListFilter): Record<string, unknown> {
     const queryFilter: Record<string, unknown> = { status: "approved", ...locationQuery(filters) };
 
     if (filters?.region) {
@@ -180,12 +179,25 @@ export const listStores = async (
     if (filters?.category) {
         queryFilter.categories = filters.category;
     }
+    return queryFilter;
+}
 
+export const listStores = async (
+    filters?: StoreListFilter,
+    limitCount: number = 20,
+    skip: number = 0
+): Promise<Store[]> => {
+    // `_id` breaks createdAt ties, so consecutive pages never overlap or skip.
     const docs = await mongoDb.collection<Store>(STORES_COLLECTION).find(
-        queryFilter,
-        { sort: { createdAt: -1 }, limit: limitCount }
+        storeListQuery(filters),
+        { sort: { createdAt: -1, _id: -1 }, limit: limitCount, skip }
     );
     return docs.map((d) => mapStore(d as Store & { _id?: string })!) ;
+};
+
+/** How many shops match, so the Mercado can tell the buyer there are more. */
+export const countStores = async (filters?: StoreListFilter): Promise<number> => {
+    return mongoDb.collection(STORES_COLLECTION).count(storeListQuery(filters));
 };
 
 export const listAllStores = async (limitCount: number = 50): Promise<Store[]> => {
@@ -357,15 +369,15 @@ export const listStoreLocations = async (): Promise<Array<{ state: string; city:
     );
 };
 
-export const listAllProducts = async (
-    filters?: StoreLocationFilter & { region?: string; search?: string },
-    limitCount: number = 40
-): Promise<Product[]> => {
+type ProductListFilter = StoreLocationFilter & { region?: string; search?: string };
+
+/** The product query, or null when no approved shop can match it. */
+async function productListQuery(filters?: ProductListFilter): Promise<Record<string, unknown> | null> {
     // Both gates: the product is approved AND its store cleared final review.
     // Location comes from the shop rather than being copied onto every product,
     // so a seller who moves does not leave a trail of stale addresses.
     const approvedStoreIds = await getApprovedStoreIds(filters);
-    if (approvedStoreIds.length === 0) return [];
+    if (approvedStoreIds.length === 0) return null;
     const queryFilter: Record<string, unknown> = {
         status: "approved",
         storeId: { $in: approvedStoreIds },
@@ -387,12 +399,30 @@ export const listAllProducts = async (
         queryFilter.titleLower = { $regex: "^" + searchLower };
     }
 
-    const sortOrder = filters?.search ? { titleLower: 1 } : { createdAt: -1 };
+    return queryFilter;
+}
+
+export const listAllProducts = async (
+    filters?: ProductListFilter,
+    limitCount: number = 40,
+    skip: number = 0
+): Promise<Product[]> => {
+    const queryFilter = await productListQuery(filters);
+    if (!queryFilter) return [];
+    // `_id` breaks ties, so consecutive pages never overlap or skip.
+    const sortOrder = filters?.search ? { titleLower: 1, _id: 1 } : { createdAt: -1, _id: -1 };
 
     return mongoDb.collection<Product>(PRODUCTS_COLLECTION).find(
         queryFilter,
-        { sort: sortOrder, limit: limitCount }
+        { sort: sortOrder, limit: limitCount, skip }
     );
+};
+
+/** How many products match, so the Mercado can tell the buyer there are more. */
+export const countProducts = async (filters?: ProductListFilter): Promise<number> => {
+    const queryFilter = await productListQuery(filters);
+    if (!queryFilter) return 0;
+    return mongoDb.collection(PRODUCTS_COLLECTION).count(queryFilter);
 };
 
 /** List ALL products across all stores for admin (no status filter). */

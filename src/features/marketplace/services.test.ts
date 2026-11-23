@@ -3,6 +3,8 @@ import {
     listStores,
     listAllProducts,
     listStoreLocations,
+    countStores,
+    countProducts,
     getStoresByOwner,
     registerStore,
     updateStore,
@@ -424,5 +426,46 @@ describe('listStoreLocations', () => {
 
         const [filter] = (find as Mock).mock.calls[0];
         expect(filter).toEqual({ status: 'approved' });
+    });
+});
+
+describe('pagination', () => {
+    it('passes the offset through so the next page starts where the last ended', async () => {
+        find.mockResolvedValueOnce([{ _id: 's1' }]);
+        find.mockResolvedValueOnce([]);
+
+        await listAllProducts(undefined, 40, 80);
+
+        const [, options] = (find as Mock).mock.calls[1];
+        expect(options).toMatchObject({ limit: 40, skip: 80 });
+    });
+
+    it('counts products with exactly the query it lists them with', async () => {
+        find.mockResolvedValue([{ _id: 's1' }]);
+        count.mockResolvedValue(249);
+
+        await listAllProducts({ region: '4ª Região', state: 'SP' });
+        await expect(countProducts({ region: '4ª Região', state: 'SP' })).resolves.toBe(249);
+
+        const [listFilter] = (find as Mock).mock.calls[1];
+        const [countFilter] = (count as Mock).mock.calls[0];
+        expect(countFilter).toEqual(listFilter);
+    });
+
+    it('counts no products when no shop matches, without asking for them', async () => {
+        find.mockResolvedValueOnce([]);
+
+        await expect(countProducts({ city: 'Cidade Sem Loja' })).resolves.toBe(0);
+        expect(count).not.toHaveBeenCalled();
+    });
+
+    it('counts stores with exactly the query it lists them with', async () => {
+        find.mockResolvedValue([]);
+        count.mockResolvedValue(57);
+
+        await listStores({ region: '4ª Região', category: 'Moda' });
+        await expect(countStores({ region: '4ª Região', category: 'Moda' })).resolves.toBe(57);
+
+        expect((count as Mock).mock.calls[0][0]).toEqual((find as Mock).mock.calls[0][0]);
     });
 });

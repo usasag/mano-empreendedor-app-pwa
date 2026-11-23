@@ -34,9 +34,15 @@ export default function MarketplacePage() {
     const {
         marketStores,
         marketProducts,
+        marketStoresTotal,
+        marketProductsTotal,
         loadingMarket,
+        loadingMoreStores,
+        loadingMoreProducts,
         error,
         fetchMarketData,
+        loadMoreStores,
+        loadMoreProducts,
         regionFilter,
         categoryFilter,
         stateFilter,
@@ -355,9 +361,9 @@ export default function MarketplacePage() {
                 ) : activeTab === "products" ? (
                     <>
                         <Text fontSize="sm" color="fg.muted" mb="16px">
-                            {marketProducts.length === 1
+                            {marketProductsTotal === 1
                                 ? t("marketplace.productsFound")
-                                : t("marketplace.productsFoundPlural", { count: marketProducts.length })}
+                                : t("marketplace.productsFoundPlural", { count: marketProductsTotal })}
                         </Text>
 
                         {/* Featured Products Section */}
@@ -400,13 +406,21 @@ export default function MarketplacePage() {
                                 </SimpleGrid>
                             </>
                         )}
+
+                        {marketProducts.length < marketProductsTotal && (
+                            <Flex justify="center" mt="24px">
+                                <Button variant="outline" onClick={loadMoreProducts} loading={loadingMoreProducts}>
+                                    {t("marketplace.loadMoreProducts")}
+                                </Button>
+                            </Flex>
+                        )}
                     </>
                 ) : (
                     <>
                         <Text fontSize="sm" color="fg.muted" mb="16px">
-                            {marketStores.length === 1
+                            {marketStoresTotal === 1
                                 ? t("marketplace.storesFound")
-                                : t("marketplace.storesFoundPlural", { count: marketStores.length })}
+                                : t("marketplace.storesFoundPlural", { count: marketStoresTotal })}
                         </Text>
                         {marketStores.length === 0 ? (
                             <Flex direction="column" align="center" py="60px" gap="12px" color="fg.muted">
@@ -420,6 +434,14 @@ export default function MarketplacePage() {
                                     <StoreCard key={store.id} store={store} />
                                 ))}
                             </SimpleGrid>
+                        )}
+
+                        {marketStores.length < marketStoresTotal && (
+                            <Flex justify="center" mt="24px">
+                                <Button variant="outline" onClick={loadMoreStores} loading={loadingMoreStores}>
+                                    {t("marketplace.loadMoreStores")}
+                                </Button>
+                            </Flex>
                         )}
                     </>
                 )}

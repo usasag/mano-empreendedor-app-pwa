@@ -6,10 +6,31 @@ import {
     listStores,
     listAllProducts,
     listStoreLocations,
+    countStores,
+    countProducts,
 } from "./services";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("marketplace.store");
+
+const STORES_PAGE_SIZE = 20;
+const PRODUCTS_PAGE_SIZE = 40;
+
+type MarketQuery = {
+    storeFilters: Parameters<typeof listStores>[0];
+    productFilters: Parameters<typeof listAllProducts>[0];
+};
+
+// Bumped by every fresh search, so a "ver mais" still in flight when the
+// buyer changes a filter cannot append results from the old search.
+let marketGeneration = 0;
+
+function appendNew<T extends { id: string }>(current: T[], page: T[]): T[] {
+    // A listing published between two pages shifts the offset by one, which
+    // would repeat the last item of the previous page.
+    const seen = new Set(current.map((item) => item.id));
+    return [...current, ...page.filter((item) => !seen.has(item.id))];
+}
 
 /**
  * Which store the seller was last working on.
@@ -61,7 +82,14 @@ interface MarketplaceState {
     // Public Marketplace (Buyer Mode)
     marketStores: Store[];
     marketProducts: Product[];
+    /** Everything that matches the filters, not just the pages loaded so far. */
+    marketStoresTotal: number;
+    marketProductsTotal: number;
+    /** The filters behind the current results, reused by "ver mais". */
+    marketQuery: MarketQuery | null;
     loadingMarket: boolean;
+    loadingMoreStores: boolean;
+    loadingMoreProducts: boolean;
     error: boolean;
 
     // Filters
@@ -79,6 +107,8 @@ interface MarketplaceState {
     selectStore: (storeId: string) => Promise<void>;
     clearSelectedStore: () => void;
     fetchMarketData: (filters?: { region?: string; category?: string; search?: string; state?: string; city?: string }) => Promise<void>;
+    loadMoreStores: () => Promise<void>;
+    loadMoreProducts: () => Promise<void>;
     setRegionFilter: (region: string) => void;
     setCategoryFilter: (category: string) => void;
     setSearchFilter: (search: string) => void;
@@ -97,7 +127,12 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
 
     marketStores: [],
     marketProducts: [],
+    marketStoresTotal: 0,
+    marketProductsTotal: 0,
+    marketQuery: null,
     loadingMarket: false,
+    loadingMoreStores: false,
+    loadingMoreProducts: false,
     error: false,
 
     regionFilter: "",
@@ -171,7 +206,8 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
     },
 
     fetchMarketData: async (filters) => {
-        set({ loadingMarket: true, error: false });
+        const generation = ++marketGeneration;
+        set({ loadingMarket: true, loadingMoreStores: false, loadingMoreProducts: false, error: false });
         try {
             // `??` rather than `||`: an empty string here means "the buyer
             // cleared this filter", which must not fall back to the old value.
@@ -190,16 +226,58 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
                 ...location,
             };
 
-            const [stores, products] = await Promise.all([
-                listStores(storeFilters, 20),
-                listAllProducts(productFilters, 40),
+            const [stores, products, storesTotal, productsTotal] = await Promise.all([
+                listStores(storeFilters, STORES_PAGE_SIZE),
+                listAllProducts(productFilters, PRODUCTS_PAGE_SIZE),
+                countStores(storeFilters),
+                countProducts(productFilters),
             ]);
-            set({ marketStores: stores, marketProducts: products });
+            if (generation !== marketGeneration) return;
+            set({
+                marketStores: stores,
+                marketProducts: products,
+                marketStoresTotal: storesTotal,
+                marketProductsTotal: productsTotal,
+                marketQuery: { storeFilters, productFilters },
+            });
         } catch (error) {
+            if (generation !== marketGeneration) return;
             log.error("Error fetching market data:", error);
             set({ error: true });
         } finally {
-            set({ loadingMarket: false });
+            if (generation === marketGeneration) set({ loadingMarket: false });
+        }
+    },
+
+    loadMoreStores: async () => {
+        const { marketQuery, marketStores, loadingMoreStores } = get();
+        if (!marketQuery || loadingMoreStores) return;
+        const generation = marketGeneration;
+        set({ loadingMoreStores: true });
+        try {
+            const page = await listStores(marketQuery.storeFilters, STORES_PAGE_SIZE, marketStores.length);
+            if (generation !== marketGeneration) return;
+            set({ marketStores: appendNew(get().marketStores, page) });
+        } catch (error) {
+            log.error("Error loading more stores:", error);
+        } finally {
+            if (generation === marketGeneration) set({ loadingMoreStores: false });
+        }
+    },
+
+    loadMoreProducts: async () => {
+        const { marketQuery, marketProducts, loadingMoreProducts } = get();
+        if (!marketQuery || loadingMoreProducts) return;
+        const generation = marketGeneration;
+        set({ loadingMoreProducts: true });
+        try {
+            const page = await listAllProducts(marketQuery.productFilters, PRODUCTS_PAGE_SIZE, marketProducts.length);
+            if (generation !== marketGeneration) return;
+            set({ marketProducts: appendNew(get().marketProducts, page) });
+        } catch (error) {
+            log.error("Error loading more products:", error);
+        } finally {
+            if (generation === marketGeneration) set({ loadingMoreProducts: false });
         }
     },
 
